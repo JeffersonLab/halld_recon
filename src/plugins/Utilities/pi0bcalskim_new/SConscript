@@ -1,0 +1,13 @@
+
+import sbms
+
+# get env object and clone it
+Import('*')
+env = env.Clone()
+
+sbms.AddJANA(env)
+sbms.AddDANA(env)
+sbms.AddROOT(env)
+# evio_writer headers (not installed when building only this plugin)
+env.AppendUnique(CPPPATH = ['#plugins/Utilities'])
+sbms.plugin(env)

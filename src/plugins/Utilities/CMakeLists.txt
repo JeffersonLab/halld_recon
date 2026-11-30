@@ -5,6 +5,7 @@ set (utilities_plugins
         evio-hddm
         2trackskim
         pi0bcalskim
+        pi0bcalskim_new
         pi0fcalskim
         twogamma_fcal_skim
         run_summary
