@@ -153,14 +153,17 @@ void DFDCPseudo_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
 
   double a_scale = 0.2;
   map<string, double> fdcparms;
+
+  jcalib->Get("FDC/digi_scales",fdcparms);
+  a_scale =fdcparms["FDC_ADC_ASCALE"];
   
   if (CHARGE_THRESHOLD < 0) {
       // Make the charge threshold appropriate for calibrated pulse-height
-      jcalib->Get("FDC/digi_scales",fdcparms);
-      a_scale =fdcparms["FDC_ADC_ASCALE"];
       CHARGE_THRESHOLD = 0.3*a_scale;    // previously the default threshold was 0.3, applied to cluster combined pulse height 
   }
   
+  if (CHARGE_THRESHOLD != 0) jout << "Applying FDC pseudo charge threshold of " << CHARGE_THRESHOLD << endl;
+
   // Get FDC resolution parameters from database
   FDC_RES_PAR1=0.;
   FDC_RES_PAR2=0.;
@@ -552,9 +555,6 @@ void DFDCPseudo_factory::makePseudo(vector<const DFDCHit*>& x,
                     double dE=charge_to_energy*q_cathodes;
                     double q_from_clusters=5.0e-4*(upeaks[i].q_from_clusters
                           +vpeaks[j].q_from_clusters);
-
-
-
 
 		    if (q_from_clusters<CHARGE_THRESHOLD) continue;
 		    double dE_amp=charge_to_energy*q_from_clusters;
