@@ -1034,7 +1034,7 @@ void DL1MCTrigger_factory_DATA::Process(const std::shared_ptr<const JEvent>& eve
 
 	//cerr << "find triggers" << endl;
 
-	// l1_found = FindTriggers(trigger);
+	FindTriggers(trigger); // sets trig_mask and trig_time; the call went out with the unused l1_found in 847e9f92f2
 
 // 	  int fcal_gtp_max = 0;
 // 	  int bcal_gtp_max = 0;
