@@ -78,6 +78,8 @@ void DFMWPCCluster_factory::BeginRun(const std::shared_ptr<const JEvent> &event)
 //------------------
 void DFMWPCCluster_factory::Process(const std::shared_ptr<const JEvent> &event)
 {
+  // no geometry was loaded in BeginRun (FMWPC not installed)
+  if (zvec.empty() || fmwpc_wire_orientation.empty()) return;
 
   vector<const DFMWPCHit*> allHits;
   vector<vector<const DFMWPCHit*> >thisLayer;
