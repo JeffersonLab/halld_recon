@@ -1408,7 +1408,8 @@ bool DParticleID::Distance_ToTrack(const vector<DTrackFitter::Extrapolation_t> &
   // Correct the flight path and flight time to this point
   double v=(extrapolations[1].s-extrapolations[0].s)/(extrapolations[1].t-extrapolations[0].t);
   double ds=dz/cos(locProjMom.Theta());
-  double dt=ds/v;
+  // two extrapolation points at the same s and t give v = 0/0: no speed, no time correction
+  double dt=(std::isfinite(v) && v>0.) ? ds/v : 0.;
   locFlightTime+=dt;
   locPathLength+=ds;
 
