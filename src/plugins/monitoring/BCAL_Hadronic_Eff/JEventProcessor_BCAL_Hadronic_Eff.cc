@@ -528,26 +528,26 @@ void JEventProcessor_BCAL_Hadronic_Eff::Process(const std::shared_ptr<const JEve
 		dTreeFillData.Fill_Single<UChar_t>("ProjectedBCALSectors_Layer1", locProjectedSectorsMap[1]);
 		dTreeFillData.Fill_Single<UChar_t>("NearestBCALSectors_Layer1_Downstream", locNearestSectorsMap_Downstream[1]);
 		dTreeFillData.Fill_Single<UChar_t>("NearestBCALSectors_Layer1_Upstream", locNearestSectorsMap_Upstream[1]);
-		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer1_Downstream", locNearestHitEnergy_Upstream[1]);
-		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer1_Upstream", locNearestHitEnergy_Downstream[1]);
+		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer1_Downstream", locNearestHitEnergy_Downstream[1]);
+		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer1_Upstream", locNearestHitEnergy_Upstream[1]);
 		//LAYER 2:
 		dTreeFillData.Fill_Single<UChar_t>("ProjectedBCALSectors_Layer2", locProjectedSectorsMap[2]);
 		dTreeFillData.Fill_Single<UChar_t>("NearestBCALSectors_Layer2_Downstream", locNearestSectorsMap_Downstream[2]);
 		dTreeFillData.Fill_Single<UChar_t>("NearestBCALSectors_Layer2_Upstream", locNearestSectorsMap_Upstream[2]);
-		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer2_Downstream", locNearestHitEnergy_Upstream[2]);
-		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer2_Upstream", locNearestHitEnergy_Downstream[2]);
+		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer2_Downstream", locNearestHitEnergy_Downstream[2]);
+		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer2_Upstream", locNearestHitEnergy_Upstream[2]);
 		//LAYER 3:
 		dTreeFillData.Fill_Single<UChar_t>("ProjectedBCALSectors_Layer3", locProjectedSectorsMap[3]);
 		dTreeFillData.Fill_Single<UChar_t>("NearestBCALSectors_Layer3_Downstream", locNearestSectorsMap_Downstream[3]);
 		dTreeFillData.Fill_Single<UChar_t>("NearestBCALSectors_Layer3_Upstream", locNearestSectorsMap_Upstream[3]);
-		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer3_Downstream", locNearestHitEnergy_Upstream[3]);
-		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer3_Upstream", locNearestHitEnergy_Downstream[3]);
+		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer3_Downstream", locNearestHitEnergy_Downstream[3]);
+		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer3_Upstream", locNearestHitEnergy_Upstream[3]);
 		//LAYER 4:
 		dTreeFillData.Fill_Single<UChar_t>("ProjectedBCALSectors_Layer4", locProjectedSectorsMap[4]);
 		dTreeFillData.Fill_Single<UChar_t>("NearestBCALSectors_Layer4_Downstream", locNearestSectorsMap_Downstream[4]);
 		dTreeFillData.Fill_Single<UChar_t>("NearestBCALSectors_Layer4_Upstream", locNearestSectorsMap_Upstream[4]);
-		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer4_Downstream", locNearestHitEnergy_Upstream[4]);
-		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer4_Upstream", locNearestHitEnergy_Downstream[4]);
+		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer4_Downstream", locNearestHitEnergy_Downstream[4]);
+		dTreeFillData.Fill_Single<Float_t>("NearestBCALEnergy_Layer4_Upstream", locNearestHitEnergy_Upstream[4]);
 
 		//FILL TTREE
 		dTreeInterface->Fill(dTreeFillData);
