@@ -1561,7 +1561,7 @@ void DEVIOWorkerThread::ParseHelicityDecoderBank(uint32_t rocid, uint32_t* &iptr
 	if(VERBOSE>7) cout << "      Helicity Decoder Trigger time low word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")"<<endl;
 	iptr++;
 	if(((*iptr>>31) & 0x1) == 0){
-	  t += ((*iptr)&0xFFFFFF)<<24; // from word on the street: second trigger time word is optional!!??
+	  t += ((uint64_t)((*iptr)&0xFFFFFF))<<24; // from word on the street: second trigger time word is optional!!??
 	  if(VERBOSE>7) cout << "      Helicity Decoder Trigger time high word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")  iptr=0x"<<hex<<iptr<<dec<<endl;
 	}else{
 	  iptr--;
@@ -1783,7 +1783,7 @@ void DEVIOWorkerThread::Parsef250Bank(uint32_t rocid, uint32_t* &iptr, uint32_t 
 	if(VERBOSE>7) cout << "      FADC250 Trigger time low word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")"<<endl;
 	iptr++;
 	if(((*iptr>>31) & 0x1) == 0){
-	  t += ((*iptr)&0xFFFFFF)<<24; // from word on the street: second trigger time word is optional!!??
+	  t += ((uint64_t)((*iptr)&0xFFFFFF))<<24; // from word on the street: second trigger time word is optional!!??
 	  if(VERBOSE>7) cout << "      FADC250 Trigger time high word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")  iptr=0x"<<hex<<iptr<<dec<<endl;
 	}else{
 	  iptr--;
@@ -2107,7 +2107,7 @@ void DEVIOWorkerThread::Parsef125Bank(uint32_t rocid, uint32_t* &iptr, uint32_t 
       break;
     case 3: // Trigger Time
       {
-	uint64_t t = ((*iptr)&0xFFFFFF)<<24;
+	uint64_t t = ((uint64_t)((*iptr)&0xFFFFFF))<<24;
 	iptr++;
 	if(((*iptr>>31) & 0x1) == 0){
 	  t += ((*iptr)&0xFFFFFF)<<0;  
@@ -2572,7 +2572,7 @@ void DEVIOWorkerThread::ParseF1TDCBank(uint32_t rocid, uint32_t* &iptr, uint32_t
 					uint64_t t = ((*iptr)&0xFFFFFF)<<0;
 					iptr++;
 					if(((*iptr>>31) & 0x1) == 0){
-						t += ((*iptr)&0xFFFFFF)<<24; // from word on the street: second trigger time word is optional!!??
+						t += ((uint64_t)((*iptr)&0xFFFFFF))<<24; // from word on the street: second trigger time word is optional!!??
 					}else{
 						iptr--;
 					}
@@ -2724,7 +2724,7 @@ void DEVIOWorkerThread::ParseSSPBank(uint32_t rocid, uint32_t* &iptr, uint32_t *
 					if(VERBOSE>7) cout << "      SSP Trigger time low word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")"<<endl;
 					iptr++;
 					if(((*iptr>>31) & 0x1) == 0){   // Confirm that continuation word is present
-						t += ((*iptr)&0xFFFFFF)<<24;
+						t += ((uint64_t)((*iptr)&0xFFFFFF))<<24;
 						if(VERBOSE>7) cout << "      SSP Trigger time high word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")  iptr=0x"<<hex<<iptr<<dec<<endl;
 					}else{
 						iptr--;
