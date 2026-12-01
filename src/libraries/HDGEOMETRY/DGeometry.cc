@@ -2208,7 +2208,10 @@ bool DGeometry::GetGEMTRDz(double &z_gemtrd) const
   }
 
   vector<double>readout;
-  Get("//posXYZ[@volume='GTRO']/@X_Y_Z",readout);
+  if(!Get("//posXYZ[@volume='GTRO']/@X_Y_Z",readout) || readout.size()<3 || origin.size()<3){
+    _DBG_<<"Unable to retrieve GEMTRD readout position."<<endl;
+    return false;
+  }
  
   z_gemtrd=origin[2]+readout[2];
   
@@ -2237,6 +2240,10 @@ bool DGeometry::GetGEMTRDxy_vec(vector<double>&xvec, vector<double>&yvec) const
   Get("//posXYZ[@volume='gemTRDmodule']/@X_Y_Z/layer[@value='1']", TRDModulePos);
   vector<double>TRDModuleCenter;
   Get("//posXYZ[@volume='gemSensitiveVolume']/@X_Y_Z", TRDModuleCenter);
+  if(TRDorigin.size()<2 || TRDModulePos.size()<2 || TRDModuleCenter.size()<2){
+    _DBG_<<"Unable to retrieve GEMTRD module position."<<endl;
+    return false;
+  }
   
   xvec.push_back(TRDorigin[0]+TRDModulePos[0]+TRDModuleCenter[0]);
   yvec.push_back(TRDorigin[1]+TRDModulePos[1]+TRDModuleCenter[1]);
