@@ -406,7 +406,7 @@ void JEventProcessor_BCAL_Eff::Process(const std::shared_ptr<const JEvent> &locE
 		
 		// assume program is run with plugin -PTRKFIT:MASS_HYPOTHESES_NEGATIVE=0.13957 -PTRKFIT:MASS_HYPOTHESES_POSITIVE=0.13957
 		// if(dZ < 30.0 && dPhi < 0.18 && mypos.Perp() == R) {
-		if(dZ < 30.0 && fabs(dPhi) < 0.18 && trkmass < 0.15) {   // select pion hypothesis only
+		if(dZ < 30.0 && fabs(dPhi) < 0.18 && trkmass > 0.1 && trkmass < 0.15) {   // select pion hypothesis only (the e+/e- hypotheses are also below 0.15)
 		  matchedShowers.push_back(locBCALShowers[j]);
 		  matchedTracks.push_back(locTrackTimeBased[i]);
 		  // printf ("Matched event=%d, i=%d, j=%d, p=%f, Ztrk=%f Zshr=%f, Phitrk=%f Phishw=%f\n",locEventNumber,i,j,p,mypos.Z(),z,mypos.Phi(),pos_bcal.Phi());
