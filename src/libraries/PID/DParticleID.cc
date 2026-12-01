@@ -1243,7 +1243,7 @@ bool DParticleID::ProjectTo_SC(const DReferenceTrajectory* rt, unsigned int locS
 
 	// Check that the intersection isn't upstream of the paddle
 	double locProjectionZTolerance = 5.0;
-	if (locProjPos.Z() < sc_pos_soss + locProjectionZTolerance)
+	if (locProjPos.Z() < sc_pos_soss - locProjectionZTolerance)
 		return false;
 	if (locProjPos.Z() < sc_pos_soss) //unphysical, adjust: due to track projection uncertainty (or it really did miss)
 		locProjPos.SetZ(sc_pos_soss);
