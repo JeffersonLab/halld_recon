@@ -180,6 +180,16 @@ void DFCALShower_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
   // Look in CCDB which non-linear correction version should be used
   nonlinear_correction_type.clear();
   DEvent::GetCalib(event, "FCAL/nonlinear_correction_type", nonlinear_correction_type);
+  if (USE_NONLINEAR_CORRECTION_TYPE < 0) {
+    // Start each run from the parameter values: the flags a previous run's correction type set must not carry over
+    // into a run whose type sets fewer of them (type 0 sets none) or that has no type at all. Not done when
+    // FCAL:USE_NONLINEAR_CORRECTION_TYPE is set: Init then set the flags from that parameter.
+    auto run_app = GetApplication();
+    SHOWER_POSITION_LOG = run_app->GetParameterValue<bool>("FCAL:SHOWER_POSITION_LOG");
+    USE_RING_E_CORRECTION_V1 = run_app->GetParameterValue<bool>("FCAL:USE_RING_E_CORRECTION_V1");
+    USE_RING_E_CORRECTION_V2 = run_app->GetParameterValue<bool>("FCAL:USE_RING_E_CORRECTION_V2");
+    USE_CPP_E_CORRECTION = run_app->GetParameterValue<bool>("FCAL:USE_CPP_CORRECTION");
+  }
   if (nonlinear_correction_type.size() > 0 && USE_NONLINEAR_CORRECTION_TYPE < 0) {
     if (debug_level > 0) {
       TString str_coef[] = {"A"};
