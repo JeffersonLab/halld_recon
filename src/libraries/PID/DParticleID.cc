@@ -3913,7 +3913,13 @@ double DParticleID::Calc_TimingChiSq(const DNeutralParticleHypothesis* locNeutra
 		locTimeDifferenceVariance = (*(locNeutralHypo->Get_NeutralShower()->dCovarianceMatrix))(4, 4);
 	}
 	else
-		locTimeDifferenceVariance = (*locNeutralHypo->errorMatrix())(6, 6) + locStartTimeError*locStartTimeError;
+	{
+		//a photon from a kinematic fit that did not update the covariance matrices (the default) keeps the shower's
+		//5x5 matrix (E, x, y, z, t): the time variance is at (4, 4) there, at (6, 6) in the 7x7 (px, py, pz, x, y, z, t)
+		const auto& locErrorMatrix = *locNeutralHypo->errorMatrix();
+		int locTIndex = (locErrorMatrix.GetNrows() == 5) ? 4 : 6;
+		locTimeDifferenceVariance = locErrorMatrix(locTIndex, locTIndex) + locStartTimeError*locStartTimeError;
+	}
 
 	locTimingPull = locDeltaT/sqrt(locTimeDifferenceVariance);
 	locNDF = 1;
