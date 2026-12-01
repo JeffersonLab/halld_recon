@@ -226,9 +226,9 @@ void DL1MCTrigger_factory::Init()
   
   app->SetDefaultParameter("TRIG:ECAL_OFFSET", ECAL_OFFSET,
 			   "Timing offset of the ECAL energies at GTP (sampels)");	   
-  app->SetDefaultParameter("TRIG:ECAL_OFFSET", FCAL_ECAL_OFFSET,
+  app->SetDefaultParameter("TRIG:FCAL_ECAL_OFFSET", FCAL_ECAL_OFFSET,
 			   "Timing offset of the FCAL energies at GTP (sampels)");
-  app->SetDefaultParameter("TRIG:ECAL_OFFSET", BCAL_ECAL_OFFSET,
+  app->SetDefaultParameter("TRIG:BCAL_ECAL_OFFSET", BCAL_ECAL_OFFSET,
 			   "Timing offset of the BCAL energies at GTP (sampels)");	  
   app->SetDefaultParameter("TRIG:SC_OFFSET", SC_OFFSET,
 			   "Timing offset between SC and FCAL and BCAL energies at GTP (sampels)");	    
