@@ -128,6 +128,10 @@ void DECALShower_factory::Process(const std::shared_ptr<const JEvent>& event)
       cov(0,0)=E*E_VAR1+E_VAR2+E_VAR3*E*E;
       cov(3,3)=X0_over_E*X0_over_E*cov(0,0);
       cov(3,0)=cov(0,3)=X0_over_E*cov(0,0);
+      // Time variance (was never set, i.e. 0). Placeholder resolution of
+      // 0.3 ns until a measured parameterization is available.
+      const double ECAL_TIME_RES=0.3; // ns
+      cov(4,4)=ECAL_TIME_RES*ECAL_TIME_RES;
       shower->ExyztCovariance.ResizeTo(5,5);
       shower->ExyztCovariance=cov;
 
