@@ -435,7 +435,8 @@ void DFCALShower_factory::Process(const std::shared_ptr<const JEvent>& event)
 	
 	DVector3 fcalFacePos = ( shower->getPosition() - vertex );
 	//if (SHOWER_POSITION_LOG) fcalFacePos = ( shower->getPosition_log() - vertex );
-	fcalFacePos.SetMag( fcalFacePos.Mag() * projPos.Z() / fcalFacePos.Z() );
+	fcalFacePos *= ( projPos.Z() - vertex.Z() ) / fcalFacePos.Z();
+	fcalFacePos += vertex;
  
 	double distance = ( fcalFacePos - projPos ).Mag();
 	
