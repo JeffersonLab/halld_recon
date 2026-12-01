@@ -97,7 +97,7 @@ inline double DKinFitConstraint_Spacetime::Get_CommonTime(void) const
 {
 	if(dFullConstrainParticles.empty())
 		return -1;
-	return (*dFullConstrainParticles.begin())->Get_CommonVxParamIndex();
+	return (*dFullConstrainParticles.begin())->Get_CommonTime();
 }
 
 inline void DKinFitConstraint_Spacetime::Set_CommonTime(double locTime)
