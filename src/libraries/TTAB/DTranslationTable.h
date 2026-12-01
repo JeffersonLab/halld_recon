@@ -703,6 +703,12 @@ class DTranslationTable:public JObject{
 		pthread_mutex_t& Get_TT_Mutex(void) const;
 		bool& Get_TT_Initialized(void) const;
 		map<DTranslationTable::csc_t, DTranslationTable::DChannelInfo>& Get_TT(void) const;
+		// Tables read so far in this job, one per distinct XML text; never freed, so objects of an
+		// earlier run in other threads keep a valid table. TT_ptr is this object's run's table.
+		map<string, map<DTranslationTable::csc_t, DTranslationTable::DChannelInfo>*>& Get_TT_Cache(void) const;
+		// rocid by system map that goes with each cached table (filled while parsing it)
+		map<string, map<DTranslationTable::Detector_t, set<uint32_t> > >& Get_ROCID_By_System_Cache(void) const;
+		map<DTranslationTable::csc_t, DTranslationTable::DChannelInfo> *TT_ptr = nullptr;
 		map<uint32_t, uint32_t>& Get_ROCID_Map(void) const;
 		map<uint32_t, uint32_t>& Get_ROCID_Inv_Map(void) const;
 };
