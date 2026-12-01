@@ -44,9 +44,9 @@ void DTRDHit_factory::Init()
     app->SetDefaultParameter("TRD:HIT_SIZE_MAX", HIT_SIZE_MAX, 
                   "Maximum number of hits on a strip in either X or Y in an event, for noise cleaning (default: 100000.)");
 	
-	CDIFF_MIN = 17;
+	CDIFF_MIN = 2;   // the circular phase difference is at most nfreq/2 = 8, so 17 never passed
     app->SetDefaultParameter("TRD:CDIFF_MIN", CDIFF_MIN, 
-                  "Maximum circular difference between phases for X or Y hits (default: 17)");
+                  "Maximum circular difference between phases for X or Y hits (default: 2)");
 	
 	FREQ_COUNT = 10;
     app->SetDefaultParameter("TRD:FREQ_COUNT", FREQ_COUNT,
