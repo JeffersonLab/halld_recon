@@ -6,6 +6,7 @@
  */
 
 #include <iostream>
+#include <map>
 
 using namespace std;
 
@@ -193,6 +194,7 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
   //but we need a different (higher) minimum seed energy.
   float layer4_minSeed = 50*k_MeV;
   float tracked_phi = 0.;
+  std::map<const DBCALPoint*, float> point_track_phi; // track phi of each track-matched point
   float matched_dphi = .175;
   float matched_dtheta = .087; 
   
@@ -227,6 +229,7 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
 	  if(fabs(dPhi) < matched_dphi && dTheta < matched_dtheta){
 	    q = 1; // if point and track are matched then set q = 1
 	    tracked_phi = extrapolations[0].position.Phi();
+	    point_track_phi[*pt] = tracked_phi;
 	    break;
 	  }
 	}
@@ -237,7 +240,13 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
 	   ++clust ){
 	
 	if((**clust).Q()==1){
-	  if(overlap_charged( **clust,*pt, tracked_phi ) ){
+	  // use the phi of the track matched to this cluster's own points, not the last matched point of the event
+	  float clust_track_phi = tracked_phi;
+	  for( const DBCALPoint* cpt : (**clust).points() ){
+	    auto it = point_track_phi.find( cpt );
+	    if( it != point_track_phi.end() ){ clust_track_phi = it->second; break; }
+	  }
+	  if(overlap_charged( **clust,*pt, clust_track_phi ) ){
 	    usedPoints.push_back( *pt );
 	    int point_q = 1;
 	    (**clust).addPoint( *pt, point_q );
