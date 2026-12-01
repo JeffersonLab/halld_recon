@@ -114,6 +114,12 @@ class DEventSourceREST:public JEventSource
 
 	uint32_t Convert_SignedIntToUnsigned(int32_t locSignedInt) const;
 
+	// The detector matches of a REST record refer to tracks by their position
+	// in the file. The reader drops some tracks (NaN momentum, duplicates), so
+	// this gives, for each file position, the position of the DTrackTimeBased
+	// that the reader made from it, or -1 if it was dropped.
+	vector<int> Get_TrackIndexMap(hddm_r::HDDM *record, const string& tag) const;
+
 	bool USE_CCDB_BCAL_COVARIANCE;
 	bool USE_CCDB_FCAL_COVARIANCE;
 	
