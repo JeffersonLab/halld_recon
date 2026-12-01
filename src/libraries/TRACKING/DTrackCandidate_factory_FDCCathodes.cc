@@ -526,7 +526,7 @@ DTrackCandidate_factory_FDCCathodes::GetPositionAndMomentum(
   if (FactorForSenseOfRotation*segment->q<0) dphi1+=M_PI;
 
   // Find Bz at x,y,zmin
-  double Bz=bfield->GetBz(x,y,zmin);
+  double Bz=fabs(bfield->GetBz(x,y,zmin));
   
   // Momentum 
   double pt=0.003*Bz*segment->rc; 
