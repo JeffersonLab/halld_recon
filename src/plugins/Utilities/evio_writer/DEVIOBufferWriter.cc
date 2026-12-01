@@ -1816,10 +1816,11 @@ void DEVIOBufferWriter::Writef125Data(vector<uint32_t> &buff,
 			buff.push_back( 0x80080101 + (slot<<22) ); // Block Header 0x80=data defining, 0x08=FADC125, 0x01=event block number,0x01=number of events in block
 			buff.push_back( 0x90000000 + itrigger);    // Event Header
 
-			// Write Trigger Time (only when the event has one for this module)
+			// Write Trigger Time (only when the event has one for this module). For the FADC125 the first word holds the high 24 bits, as
+			// DEVIOWorkerThread.cc reads it (JEventSource_EVIO.cc: "Documentation is incorrect! This is opposite of f250")
 			if(tt != NULL){
-				buff.push_back(0x98000000 + ((trig_time>>0 )&0x00FFFFFF));
-				buff.push_back(0x00000000 + ((trig_time>>24)&0x00FFFFFF));
+				buff.push_back(0x98000000 + ((trig_time>>24)&0x00FFFFFF));
+				buff.push_back(0x00000000 + ((trig_time>>0 )&0x00FFFFFF));
 			}
 			
 			// Write Pulse Integral (+Pedestal and Time) data
