@@ -498,7 +498,14 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
 	  if (index>0){
 	    const HitInfo &myHitInfo=clusterHits[index-1];
 	    // This peak's fitted contribution to this hit's energy
-	    double hitE_thisPeak=peaks[k].E*CalcClusterEDeriv(b,myHitInfo,peaks[k]);
+	    // Share the MEASURED hit energy among the peaks by their fitted
+	    // fractions (for a single peak this is the measured energy, as in 5.9.0)
+	    double fk=peaks[k].E*CalcClusterEDeriv(b,myHitInfo,peaks[k]);
+	    double fsum=0.;
+	    for (unsigned int m=0;m<npeaks;m++){
+	      fsum+=peaks[m].E*CalcClusterEDeriv(b,myHitInfo,peaks[m]);
+	    }
+	    double hitE_thisPeak=(fsum>0.) ? myHitInfo.E*fk/fsum : 0.;
 
 	    E5x5+=hitE_thisPeak;
 	    if (abs(my_ic-ic_peak_max)<=1 && abs(my_ir-ir_peak_max)<=1){
