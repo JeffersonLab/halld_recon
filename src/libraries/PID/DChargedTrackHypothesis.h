@@ -295,7 +295,7 @@ inline double DChargedTrackHypothesis::Get_PathLength(void) const
 		return std::numeric_limits<double>::quiet_NaN();
 
 	//correct for the fact that t0 is reported at the poca to the vertex, and the path length above is to the POCA to the beamline
-	return locPathLength + (time() - Get_TimeAtPOCAToVertex())/(29.9792458*lorentzMomentum().Beta());
+	return locPathLength + (time() - Get_TimeAtPOCAToVertex())*(29.9792458*lorentzMomentum().Beta());
 }
 
 inline double DChargedTrackHypothesis::t1(void) const
