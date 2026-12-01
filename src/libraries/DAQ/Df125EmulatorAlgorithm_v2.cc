@@ -210,7 +210,7 @@ void Df125EmulatorAlgorithm_v2::EmulateFirmware(const Df125WindowRawData *rawDat
         IBIT = (BORConfig->fe[0].ped_sf & FA125_FE_PED_SF_IBIT_MASK)>>16;
         ABIT = (BORConfig->fe[0].ped_sf & FA125_FE_PED_SF_ABIT_MASK)>>19;
         PBIT = (BORConfig->fe[0].ped_sf & FA125_FE_PED_SF_PBIT_MASK)>>22;
-        if (BORConfig->fe[0].ped_sf & FA125_FE_PED_SF_PBIT_MASK) PBIT = -1*PBIT;
+        if (BORConfig->fe[0].ped_sf & FA125_FE_PED_SF_PBIT_SIGN) PBIT = -1*PBIT;
     }
 
     // Set defaults if BORConfig missing or if forced
