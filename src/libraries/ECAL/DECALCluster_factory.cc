@@ -586,7 +586,8 @@ void DECALCluster_factory::FindClusterCandidates(vector<HitInfo>&hits,
 	hits_left--;
       }
     }
-    if (clusterCandidate.size()>1){
+    // keep single-hit candidates until after the merge pass below
+    if (clusterCandidate.size()>0){
       clusterCandidates.push_back(clusterCandidate);
     }
     clusterCandidate.clear();
@@ -602,7 +603,7 @@ void DECALCluster_factory::FindClusterCandidates(vector<HitInfo>&hits,
       }
     }
   }
-  if (clusterCandidate.size()>1){
+  if (clusterCandidate.size()>0){
     clusterCandidates.push_back(clusterCandidate);
   }
 
@@ -646,6 +647,11 @@ void DECALCluster_factory::FindClusterCandidates(vector<HitInfo>&hits,
     }
     if (matched==false) iter++;
   }
+  // Drop isolated single hits that did not merge into any candidate
+  clusterCandidates.erase(remove_if(clusterCandidates.begin(),
+				    clusterCandidates.end(),
+				    [](const vector<HitInfo>&c){return c.size()<2;}),
+			  clusterCandidates.end());
 }
 
 // Fit peaks within a cluster containing a list of hits contained in hitList
