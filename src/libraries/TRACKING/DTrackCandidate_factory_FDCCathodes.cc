@@ -516,7 +516,8 @@ DTrackCandidate_factory_FDCCathodes::GetPositionAndMomentum(
   double zmin=zhit-dz;
   double phi1=atan2(yhit-segment->yc,xhit-segment->xc);
   double q_over_rc_tanl=segment->q/(segment->rc*segment->tanl);
-  double dphi_s=dz*q_over_rc_tanl;
+  // the sense of rotation is that of q times the field sign (FactorForSenseOfRotation is -1 for Bz > 0)
+  double dphi_s=-FactorForSenseOfRotation*dz*q_over_rc_tanl;
   double dphi1=phi1-dphi_s;// was -
   double x=segment->xc+segment->rc*cos(dphi1);
   double y=segment->yc+segment->rc*sin(dphi1);
