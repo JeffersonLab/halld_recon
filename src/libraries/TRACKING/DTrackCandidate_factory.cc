@@ -535,7 +535,7 @@ void DTrackCandidate_factory::Process(const std::shared_ptr<const JEvent>& event
 				   fdccan->fdchits.begin(),
 				   fdccan->fdchits.end());
 	  mData[i]->LastPackage=fdccan->LastPackage;
-	  mData[i]->cdchits=std::move(cdchits);
+	  mData[i]->cdchits=cdchits;  // copy: cdchits is used again if another FDC candidate matches
 	  
 	  mData[i]->chisq=fit.chisq;
 	  mData[i]->Ndof=fit.ndof;
