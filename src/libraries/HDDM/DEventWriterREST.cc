@@ -428,6 +428,7 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 		tof().setZ(tofpoints[i]->pos(2));
 		tof().setT(tofpoints[i]->t);
 		tof().setDE(tofpoints[i]->dE);
+		tof().setTerr(tofpoints[i]->tErr);
 
 		//Status //Assume compiler optimizes multiplication
 		hddm_r::TofStatusList tofstatus = tof().addTofStatuses(1);
