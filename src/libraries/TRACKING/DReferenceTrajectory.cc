@@ -150,7 +150,7 @@ DReferenceTrajectory& DReferenceTrajectory::operator=(const DReferenceTrajectory
 	if(&rt == this)return *this; // protect against self copies
 
 	// Free memory if block is too small
-	if(own_swim_steps==true && max_swim_steps<rt.Nswim_steps){
+	if(own_swim_steps==true && max_swim_steps<rt.max_swim_steps){
 		delete[] swim_steps;
 		swim_steps=NULL;
 	}
