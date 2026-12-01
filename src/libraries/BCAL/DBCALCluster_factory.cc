@@ -360,7 +360,7 @@ DBCALCluster_factory::recycle_points( vector<const DBCALPoint*> usedPoints, vect
       }
     }
     
-    if(got_overlap==false) break;
+    if(got_overlap==false) continue;
 
     // Find the points closest cluster in distance along the sphere and in phi
     for( vector<DBCALCluster*>::iterator clust = clusters.begin();
