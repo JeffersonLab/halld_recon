@@ -858,7 +858,7 @@ void JEventProcessor_cal_cal::Process(const std::shared_ptr<const JEvent>& event
       float xc2 = posInCal2.Px();
       float yc2 = posInCal2.Py();
       double radiusc2 = sqrt(xc2 * xc2 + yc2 * yc2);;
-      int ring2_nb = (int) (radiusc2 / (4 * k_cm));
+      int ring2_nb = (int) (radiusc2 / (5 * k_cm));
       double thres_frac2 = 0;
       if (0 <= ring2_nb && ring2_nb <= 5) thres_frac2 = 0.5;
       if (6 <= ring2_nb && ring2_nb <= 13) thres_frac2 = 0.4;
