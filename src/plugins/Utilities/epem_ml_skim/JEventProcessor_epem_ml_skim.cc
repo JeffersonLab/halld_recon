@@ -191,6 +191,8 @@ void JEventProcessor_epem_ml_skim::Process(const std::shared_ptr<const JEvent>& 
     event->GetSingle(locEventWriterEVIO);
 
     // Physics loop over CPP e+e− candidates
+    // one DCPPEpEm per beam photon: write each event at most once per skim
+    bool write_ee = false, write_pi = false;
     for (auto* cppepem : locCPPEpEms) {
         const double Ebeam  = cppepem->Ebeam;
         const double weight = cppepem->weight;
@@ -245,23 +247,25 @@ void JEventProcessor_epem_ml_skim::Process(const std::shared_ptr<const JEvent>& 
         // ee bucket
         if (MLPClassifierPlus > ee_threshold_MLP && MLPClassifierMinus > ee_threshold_MLP) {
             fill_all(0, Jphi, FCALElasticity, W_2e, q2, weight);
-            if (epem_evio_bool && locEventWriterEVIO) {
-                // JANA2 writer accepts the shared_ptr<const JEvent>&
-                locEventWriterEVIO->Write_EVIOEvent(event, "epem_selection");
-                ++ee_events_written;
-            }
+            write_ee = true;
         }
         // pi bucket (mutually exclusive from ee by thresholds)
         else if (MLPClassifierPlus < pi_threshold_MLP && MLPClassifierMinus < pi_threshold_MLP) {
             fill_all(1, Jphi, FCALElasticity, W_2e, q2, weight);
-            if (pippim_evio_bool && locEventWriterEVIO) {
-                locEventWriterEVIO->Write_EVIOEvent(event, "pippim_selection");
-                ++pi_events_written;
-            }
+            write_pi = true;
         }
 
         // noPID bucket always filled
         fill_all(2, Jphi, FCALElasticity, W_2e, q2, weight);
+    }
+
+    if (write_ee && epem_evio_bool && locEventWriterEVIO) {
+        locEventWriterEVIO->Write_EVIOEvent(event, "epem_selection");
+        ++ee_events_written;
+    }
+    if (write_pi && pippim_evio_bool && locEventWriterEVIO) {
+        locEventWriterEVIO->Write_EVIOEvent(event, "pippim_selection");
+        ++pi_events_written;
     }
 }
 
