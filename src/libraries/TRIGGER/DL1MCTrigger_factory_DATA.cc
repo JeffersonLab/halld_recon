@@ -269,11 +269,18 @@ void DL1MCTrigger_factory_DATA::BeginRun(const std::shared_ptr<const JEvent>& ev
 
   int status   = 0;
 
-  fcal_trig_mask.clear();
-  bcal_trig_mask.clear();
-  ecal_trig_mask.clear();
-  
-  triggers_enabled.clear();
+  // The tables are static and Read_RCDB fills them once per job (RCDB_LOADED): clear them only before that,
+  // as the MC factory does, or every later BeginRun (each further thread, a second run) leaves them empty.
+  {
+  std::lock_guard<std::mutex> lock(rcdb_mutex);
+  if(!RCDB_LOADED) {
+    fcal_trig_mask.clear();
+    bcal_trig_mask.clear();
+    ecal_trig_mask.clear();
+
+    triggers_enabled.clear();
+  }
+  }
 
   // Only print messages for one thread whenever run number change
 
@@ -316,6 +323,8 @@ void DL1MCTrigger_factory_DATA::BeginRun(const std::shared_ptr<const JEvent>& ev
   }
 
   
+  {
+  std::lock_guard<std::mutex> lock(rcdb_mutex);  // the size test and push_back on the shared list
   if( (use_rcdb == 0) || (status > 0) || (triggers_enabled.size() == 0)){
 
     // Simulate FCAL & BCAL main production trigger only
@@ -330,6 +339,7 @@ void DL1MCTrigger_factory_DATA::BeginRun(const std::shared_ptr<const JEvent>& ev
 	
 	if(print_messages) 
 	    cout << " Do not use RCDB for the trigger simulation. Default (spring 2017) trigger settings are used " << endl;
+  }
   }
 
 
