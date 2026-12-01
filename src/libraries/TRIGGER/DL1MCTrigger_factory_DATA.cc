@@ -233,7 +233,7 @@ void DL1MCTrigger_factory_DATA::Init(void)
   time_shift = 0;  // I don't think we need this for real data?
 
   time_min  =  0;
-  time_max  =  (sample - 1)*max_adc_bins;
+  time_max  =  (sample - 1)*time_stamp;
   
   vector< vector<double > > fcal_gains_temp(DFCALGeometry::kBlocksTall, 
 					    vector<double>(DFCALGeometry::kBlocksWide));
@@ -558,6 +558,7 @@ void DL1MCTrigger_factory_DATA::Process(const std::shared_ptr<const JEvent>& eve
 	       
 
 	DL1MCTrigger *trigger = new DL1MCTrigger;
+	for(int kk = 0; kk < 32; kk++) trigger->trig_time[kk] = -1000;   // the constructor leaves trig_time unset (R6-2)
 
 	//  FCAL energy sum	
 	double fcal_hit_en = 0;
@@ -1044,7 +1045,9 @@ void DL1MCTrigger_factory_DATA::Process(const std::shared_ptr<const JEvent>& eve
 
 	//cerr << "find triggers" << endl;
 
-	FindTriggers(trigger); // sets trig_mask and trig_time; the call went out with the unused l1_found in 847e9f92f2
+	int l1_found = FindTriggers(trigger); // sets trig_mask and trig_time; the call went out with the unused l1_found in 847e9f92f2
+	// a BCAL-only (type 2) trigger sets only trig_time[2] (R6-2)
+	if(l1_found && (trigger->trig_time[0] == -1000)) trigger->trig_time[0] = trigger->trig_time[2];
 
 // 	  int fcal_gtp_max = 0;
 // 	  int bcal_gtp_max = 0;
@@ -1383,6 +1386,10 @@ auto runnumber = event->GetRunNumber();
 	  cout << " Incorrect Trigger type " << triggerTypes[jj][1] << endl;
 	}
 	
+	// FCAL_EMAX / BCAL_EMAX not given in the config line: no upper limit (the memset left 0, which clamps every sum to 0) (R6-25)
+	if(trigger_tmp.gtp.fcal_max == 0) trigger_tmp.gtp.fcal_max = 65535;
+	if(trigger_tmp.gtp.bcal_max == 0) trigger_tmp.gtp.bcal_max = 65535;
+
 	if(trig_found > 0){
 	  triggers_enabled.push_back(trigger_tmp);
 	}
