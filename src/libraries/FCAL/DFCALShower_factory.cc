@@ -520,7 +520,8 @@ void DFCALShower_factory::Process(const std::shared_ptr<const JEvent>& event)
   DVector3  posInCal = cluster->getCentroid();
   int block = cluster->getChannelEmax();
   int square_nb = -1;
-  if (USE_CPP_E_CORRECTION)
+  // block_to_square comes from CCDB and is empty for runs without an assignment
+  if (USE_CPP_E_CORRECTION && block >= 0 && block < (int)block_to_square.size())
     square_nb = block_to_square[block];
   
   float x0 = posInCal.Px();
@@ -634,7 +635,9 @@ void DFCALShower_factory::Process(const std::shared_ptr<const JEvent>& event)
     //cout <<"Eclust " << Eclust << " Egamma " << Egamma << " A " << A << " B " << B << " C " << C << " D " << D << " E " << E << endl;
   } // End Correction method I
   
-  if (USE_CPP_E_CORRECTION && !USE_RING_E_CORRECTION_V2 && !USE_RING_E_CORRECTION_V1) {
+  // nonlinear_correction_cpp holds 3 global terms and 3 per square (14 squares); an empty or short table (no CCDB
+  // assignment for the run) leaves the energy uncorrected instead of reading past it
+  if (USE_CPP_E_CORRECTION && !USE_RING_E_CORRECTION_V2 && !USE_RING_E_CORRECTION_V1 && nonlinear_correction_cpp.size() >= 3 + 3 * 14) {
     double scalef = nonlinear_correction_cpp[0];
     if (square_nb >= 0 && square_nb <= 13) {
       double Eshift = 0;
