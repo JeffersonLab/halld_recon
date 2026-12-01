@@ -59,6 +59,7 @@ void DNeutralShower_factory_PreSelect::BeginRun(const std::shared_ptr<const JEve
 	}
   	dFCALGeometry = fcalGeomVec[0];		
 
+	dFCALInnerChannels.clear();
 	if (haveInsert){
 	  const DECALGeometry *ecalGeometry=nullptr;
 	  event->GetSingle(ecalGeometry);
