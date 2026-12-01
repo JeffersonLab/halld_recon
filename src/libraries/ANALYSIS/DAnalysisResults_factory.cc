@@ -274,7 +274,7 @@ void DAnalysisResults_factory::Make_ControlHistograms(vector<const DReaction*>& 
 				if(loc1DHist == NULL)
 				{
 					locHistTitle = locReactionName + string(";;# Events Where True Combo Survived Action");
-					loc1DHist = new TH1D(locHistName.c_str(), locHistTitle.c_str(), locActionNames.size() + 1, -0.5, locActionNames.size() + 1.0 - 0.5); //+1 for # tracks
+					loc1DHist = new TH1D(locHistName.c_str(), locHistTitle.c_str(), locActionNames.size() + 2, -0.5, locActionNames.size() + 2.0 - 0.5); //+2: has combos, physics trigger
 					loc1DHist->GetXaxis()->SetBinLabel(1, "Has Particle Combos"); // at least one DParticleCombo object before any actions
 					loc1DHist->GetXaxis()->SetBinLabel(2, "Passed Physics Trigger"); // satisfied physics trigger requirements
 					for(size_t loc_j = 0; loc_j < locActionNames.size(); ++loc_j)
@@ -287,7 +287,7 @@ void DAnalysisResults_factory::Make_ControlHistograms(vector<const DReaction*>& 
 				if(loc2DHist == NULL)
 				{
 					locHistTitle = locReactionName + string(";;# Events Where True Combo Survived Action");
-					loc2DHist = new TH2D(locHistName.c_str(), locHistTitle.c_str(), locActionNames.size() + 1, -0.5, locActionNames.size() + 1.0 - 0.5, 30, 6., 12.); //+1 for # tracks
+					loc2DHist = new TH2D(locHistName.c_str(), locHistTitle.c_str(), locActionNames.size() + 2, -0.5, locActionNames.size() + 2.0 - 0.5, 30, 6., 12.); //+2: has combos, physics trigger
 					loc2DHist->GetXaxis()->SetBinLabel(1, "Has Particle Combos"); // at least one DParticleCombo object before any actions
 					loc2DHist->GetXaxis()->SetBinLabel(2, "Passed Physics Trigger"); // satisfied physics trigger requirements
 					for(size_t loc_j = 0; loc_j < locActionNames.size(); ++loc_j)
@@ -419,8 +419,8 @@ void DAnalysisResults_factory::Process(const std::shared_ptr<const JEvent>& locE
 				if(locTrueBeamE > 0.) {
 					int locYBin = dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->GetYaxis()->FindBin(locTrueBeamE);
 
-					auto locBinContent = dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->GetBinContent(0, locYBin);
-					dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->SetBinContent(0, locYBin, locBinContent + 1);
+					auto locBinContent = dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->GetBinContent(1, locYBin); //bin 1: has particle combos (bin 0 is the underflow)
+					dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->SetBinContent(1, locYBin, locBinContent + 1);
 				}
 			}
 /*
@@ -459,6 +459,8 @@ void DAnalysisResults_factory::Process(const std::shared_ptr<const JEvent>& locE
 					continue; //failed to converge
 				if(locIsKinFit)
 					++(locNumCombosSurvived[locActionIndex + 1]);
+				if(locIsKinFit && (locCombo == locTrueParticleCombo))
+					locLastActionTrueComboSurvives = locActionIndex; //the "KinFit Convergence" slot of the action-name list
 
 				//EXECUTE POST-KINFIT ACTIONS
 				if(!Execute_Actions(locEvent, locIsKinFit, locPostKinFitCombo, locTrueParticleCombo, false, locActions, locActionIndex, locNumCombosSurvived, locLastActionTrueComboSurvives))
@@ -527,8 +529,8 @@ void DAnalysisResults_factory::Process(const std::shared_ptr<const JEvent>& locE
 						dHistMap_NumEventsWhereTrueComboSurvivedAction[locReaction]->Fill(loc_j + 2);
 						if(locTrueBeamE > 0.) {
 							int locYBin = dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->GetYaxis()->FindBin(locTrueBeamE);
-							auto locBinContent = dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->GetBinContent(loc_j + 2, locYBin);
-							dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->SetBinContent(loc_j + 2, locYBin, locBinContent + 1);
+							auto locBinContent = dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->GetBinContent(loc_j + 3, locYBin); //bin numbers: the 1D fill above is by bin centre (loc_j + 2)
+							dHistMap_NumEventsWhereTrueComboSurvivedAction_BeamE[locReaction]->SetBinContent(loc_j + 3, locYBin, locBinContent + 1);
 						}
 					}
 				}
@@ -556,7 +558,7 @@ bool DAnalysisResults_factory::Execute_Actions(const std::shared_ptr<const JEven
 		auto locComboSurvivedIndex = (locIsKinFit && !locPreKinFitFlag) ? locActionIndex + 2 : locActionIndex + 1;
 		++(locNumCombosSurvived[locComboSurvivedIndex]);
 		if(locCombo == locTrueCombo)
-			locLastActionTrueComboSurvives = locActionIndex;
+			locLastActionTrueComboSurvives = locComboSurvivedIndex - 1; //slot in the action-name list, which holds "KinFit Convergence" before the first post-fit action
 	}
 	return true;
 }
