@@ -9703,6 +9703,7 @@ DTrackFitterKalmanSIMD::FindDoca(const DKalmanSIMDCDCHit_t *hit,
       // Check for exiting the straw
       if (newz>endplate_z){
 	dz=endplate_z-z;
+	newz=endplate_z;  // evaluate the wire at the same z as the track
       }
     }
   }
