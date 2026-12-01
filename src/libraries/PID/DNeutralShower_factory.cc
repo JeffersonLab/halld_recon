@@ -376,7 +376,8 @@ double DNeutralShower_factory::getFCALQuality( const DFCALShower* fcalShower, do
   mvaInputs[2] = fcalShower->getE1E9();
   mvaInputs[3] = fcalShower->getSumU();
   mvaInputs[4] = fcalShower->getSumV();
-  mvaInputs[5] = ( mvaInputs[3] - mvaInputs[4] ) / ( mvaInputs[3] + mvaInputs[4] );
+  double sumUV = mvaInputs[3] + mvaInputs[4];
+  mvaInputs[5] = ( sumUV > 0. ) ? ( mvaInputs[3] - mvaInputs[4] ) / sumUV : 0.; // 0/0 for single-block showers
   mvaInputs[6] = flightDistance / flightTime;
   mvaInputs[7] = fcalShower->getTime() - ( rfTime + fcalShower->getTimeTrack() );
   
