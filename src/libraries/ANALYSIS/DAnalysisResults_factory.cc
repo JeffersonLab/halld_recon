@@ -461,7 +461,9 @@ void DAnalysisResults_factory::Process(const std::shared_ptr<const JEvent>& locE
 					++(locNumCombosSurvived[locActionIndex + 1]);
 
 				//EXECUTE POST-KINFIT ACTIONS
-				if(!Execute_Actions(locEvent, locIsKinFit, locPostKinFitCombo, locTrueParticleCombo, false, locActions, locActionIndex, locNumCombosSurvived, locLastActionTrueComboSurvives))
+				//the true combo is the pre-fit object: after the fit, follow its post-fit combo
+				auto locTruePostKinFitCombo = ((locTrueParticleCombo != nullptr) && (locCombo == locTrueParticleCombo)) ? locPostKinFitCombo : nullptr;
+				if(!Execute_Actions(locEvent, locIsKinFit, locPostKinFitCombo, locTruePostKinFitCombo, false, locActions, locActionIndex, locNumCombosSurvived, locLastActionTrueComboSurvives))
 					continue; //failed: go to the next combo
 
 				//SAVE COMBO
