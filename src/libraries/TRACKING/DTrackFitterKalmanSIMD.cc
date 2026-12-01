@@ -5722,7 +5722,7 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToVertex(DVector2 &xy,
       // Get dEdx for the upcoming step
       double q_over_p=Sc(state_q_over_pt)*cos(atan(Sc(state_tanl)));
       if (CORRECT_FOR_ELOSS){
-         dedx=-GetdEdx(q_over_p,K_rho_Z_over_A,rho_Z_over_A,LnI,Z); 
+         dedx=GetdEdx(q_over_p,K_rho_Z_over_A,rho_Z_over_A,LnI,Z); 
       }
       // Adjust the step size
       double sign=(ds>0.0)?1.:-1.;
