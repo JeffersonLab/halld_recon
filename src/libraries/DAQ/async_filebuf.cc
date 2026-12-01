@@ -106,7 +106,7 @@ int async_filebuf::readloop()
    std::cout << THIS_ASYNCFB << "async_filebuf::readloop()" << std::endl;
 #endif
    int seg = 0;
-   while (readloop_active) {
+   while (true) {   // readloop_active is written by the owning thread under readloop_lock: test it under the lock
       std::unique_lock<std::mutex> lk(readloop_lock);
       while (readloop_active && segment_cond[seg] != sEmpty) {
          readloop_wake.wait(lk);
