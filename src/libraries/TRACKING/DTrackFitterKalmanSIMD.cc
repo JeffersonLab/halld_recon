@@ -7913,9 +7913,10 @@ jerror_t DTrackFitterKalmanSIMD::SmoothCentral(vector<pull_t>&cdc_pulls){
 	    H(state_z)=H_T(state_z);	    
 
             double Vhit=cdc_updates[id].variance;
-	    Cs=Jc*Cs*Jc.Transpose();
+	    // propagate a copy: Cs is the smoother state carried to the next step
+	    DMatrix5x5 myCs=Jc*Cs*Jc.Transpose();
             //double Vtrack = Cs.SandwichMultiply(Jc*H_T);
-	    double Vtrack=H*Cs*H_T;
+	    double Vtrack=H*myCs*H_T;
             double VRes;
 
             bool skip_ring=(my_cdchits[id]->hit->wire->ring==RING_TO_SKIP);
