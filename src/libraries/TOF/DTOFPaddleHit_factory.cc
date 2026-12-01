@@ -57,9 +57,6 @@ void DTOFPaddleHit_factory::BeginRun(const std::shared_ptr<const JEvent> &event)
   /// Retreive TOF parameters based on the TOF geometry for this run. This includes
   /// values like the number of bars in a plane the length of the bars, the effective
   /// speed of light in the bars and attenuation lengths.  
-  TOF_POINT_TAG = "";
-  GetApplication()->SetDefaultParameter("TOF:TOF_POINT_TAG", TOF_POINT_TAG, "Tag of the DTOFHit objects used to form paddle hits (TRUTH: unsmeared MC)");
-
   const DGeometry *geom = DEvent::GetDGeometry(event);
   
   // load values from geometry
@@ -122,7 +119,7 @@ void DTOFPaddleHit_factory::Process(const std::shared_ptr<const JEvent>& event)
   /// the time for a signal to traverse a full length paddle.
 
   vector<const DTOFHit*> hits;
-  event->Get(hits,TOF_POINT_TAG.c_str());
+  event->Get(hits);
 
   vector<const DTOFHit*> P1hitsL;
   vector<const DTOFHit*> P1hitsR;
