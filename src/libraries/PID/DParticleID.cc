@@ -1513,7 +1513,7 @@ bool DParticleID::Distance_ToTrack(const vector<DTrackFitter::Extrapolation_t>&e
 	locTOFHitMatchParams->dHitTime = locHitTime;
 	locTOFHitMatchParams->dHitTimeVariance = locHitTimeVariance;
 	locTOFHitMatchParams->dHitEnergy = locHitEnergy;
-	locTOFHitMatchParams->dEdx = locTOFPoint->dE/dx/2.;
+	locTOFHitMatchParams->dEdx = locTOFPoint->dE/dx;
 	locTOFHitMatchParams->dEdx1 = locTOFPoint->dE1/dx;
 	locTOFHitMatchParams->dEdx2 = locTOFPoint->dE2/dx;
 	locTOFHitMatchParams->dFlightTime = locFlightTime;
