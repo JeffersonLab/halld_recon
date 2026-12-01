@@ -294,7 +294,7 @@ void DReferenceTrajectory::FastSwim(const DVector3 &pos, const DVector3 &mom,
     double ptot=mymom.Mag();
     //    if (ploss_direction==kForward) ptot+=dP_dx*ds;
     //else ptot-=dP_dx*ds; 
-    ptot+=dP_dx*ds;
+    ptot-=dP_dx*fabs(ds);
 
     mymom.SetMag(ptot);
     stepper.SetStartingParams(q, &mypos, &mymom);
