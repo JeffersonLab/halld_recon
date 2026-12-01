@@ -853,6 +853,10 @@ DFCALDigiHit* DTranslationTable::MakeFCALDigiHit(const FCALIndex_t &idx,
 DECALDigiHit* DTranslationTable::MakeECALDigiHit(const ECALIndex_t &idx,
                                                  const Df250PulseData *pd) const
 {
+   // ECAL index convention is -20..-1, 1..20: skip a channel mapped outside it
+   // (row/column would otherwise be left uninitialised)
+   if(idx.col == 0 || idx.row == 0 || idx.col < -20 || idx.col > 20 || idx.row < -20 || idx.row > 20)
+      return nullptr;
    DECALDigiHit *h = new DECALDigiHit();
    CopyDf250Info(h, pd);
 
@@ -1109,6 +1113,10 @@ DECALDigiHit* DTranslationTable::MakeECALDigiHit(const ECALIndex_t &idx,
                                                  const Df250PulseTime *pt,
                                                  const Df250PulsePedestal *pp) const
 {
+   // ECAL index convention is -20..-1, 1..20: skip a channel mapped outside it
+   // (row/column would otherwise be left uninitialised)
+   if(idx.col == 0 || idx.row == 0 || idx.col < -20 || idx.col > 20 || idx.row < -20 || idx.row > 20)
+      return nullptr;
    DECALDigiHit *h = new DECALDigiHit();
    CopyDf250Info(h, pi, pt, pp);
 
