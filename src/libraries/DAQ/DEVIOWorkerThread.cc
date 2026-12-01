@@ -1774,6 +1774,11 @@ void DEVIOWorkerThread::Parsef250Bank(uint32_t rocid, uint32_t* &iptr, uint32_t 
       break;
     case 2: // Event Header
       itrigger = (*iptr>>0) & 0x3FFFFF;
+      if(pe_iter == current_parsed_events.end()) {
+        jerr << "FADC250 Event Header beyond the number of events in block for rocid="<<rocid<<" slot="<<slot<<endl;
+        pe = NULL;
+        break;
+      }
       pe = *pe_iter++;
       if(VERBOSE>7) cout << "      FADC250 Event Header: itrigger="<<itrigger<<", rocid="<<rocid<<", slot="<<slot<<")" <<" (0x"<<hex<<*iptr<<dec<<")" <<endl;
       break;
@@ -1868,7 +1873,7 @@ void DEVIOWorkerThread::Parsef250Bank(uint32_t rocid, uint32_t* &iptr, uint32_t 
 	itrigger = event_number_within_block; // is this right?
 	uint32_t pulse_number = 0;
 	
-	while( (*++iptr>>31) == 0 ){
+	while( (++iptr < iend) && ((*iptr>>31) == 0) ){
 	  
 	  if( (*iptr>>30) != 0x01) {
 	    jerr << "Bad f250 Pulse Data (word 1) for rocid="<<rocid<<" slot="<<slot<<" channel="<<channel<<endl;
