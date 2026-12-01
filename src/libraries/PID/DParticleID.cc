@@ -406,7 +406,9 @@ jerror_t DParticleID::GetDCdEdxHits(const DTrackTimeBased *track, vector<dedx_t>
     for (unsigned int i=0;i<cdchits.size();i++){ 
       if (cdchits[i]->dE <= 0.0) continue; // pedestal > signal
       
-      DVector3 pos,mom;
+      // default: the last extrapolation point (closest when doca keeps decreasing to the end of the list)
+      DVector3 pos=cdc_extrapolations.back().position;
+      DVector3 mom=cdc_extrapolations.back().momentum;
       double doca2_old=1e6;
       for (unsigned int j=0;j<cdc_extrapolations.size();j++){
 	double z=cdc_extrapolations[j].position.z();
