@@ -508,6 +508,13 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
 	      }
 	    }
 	    myCluster->AddAssociatedObject(ecal_hits[myHitInfo.id]);
+	    // a block can hold two hits of the candidate (two pulses); imap keeps one of them, associate the other too
+	    for (unsigned int jh=0;jh<clusterHits.size();jh++){
+	      if ((int)jh!=index-1 && clusterHits[jh].column-min_col+1==my_ic
+		  && clusterHits[jh].row-min_row+1==my_ir){
+		myCluster->AddAssociatedObject(ecal_hits[clusterHits[jh].id]);
+	      }
+	    }
 	  }
 	}
       }
