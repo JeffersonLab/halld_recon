@@ -1600,6 +1600,7 @@ bool DParticleID::Distance_ToTrack(const vector<DTrackFitter::Extrapolation_t> &
 	double z=locProjPos.z();
 	unsigned int locSCPlane=0;
 	if (z>sc_pos[sc_index][0].z()){
+		locSCPlane=sc_pos[sc_index].size()-2; // beyond the last point: last (nose) segment
 		for (unsigned int j=0;j<sc_pos[sc_index].size();j++){
 		  if (z>sc_pos[sc_index][j].z()) continue;
 
