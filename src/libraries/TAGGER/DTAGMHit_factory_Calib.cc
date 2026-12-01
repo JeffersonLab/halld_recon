@@ -271,9 +271,15 @@ void DTAGMHit_factory_Calib::Process(const std::shared_ptr<const JEvent>& event)
                 results[j]->time_fadc != 0 && results[j]->integral != 0 &&
                 fabs(T - results[j]->time_fadc) < DELTA_T_ADC_TDC_MAX)
             {
-                hit = results[j];
+                // take the fADC hit closest in time, not the last one
+                if (hit == nullptr || fabs(T - results[j]->time_fadc) < fabs(T - hit->time_fadc))
+                    hit = results[j];
             }
         }
+        // a TDC hit already matched to this fADC hit: keep the one closer to the fADC time
+        if (hit != nullptr && hit->has_TDC &&
+            fabs(T - hit->time_fadc) >= fabs(hit->time_tdc - hit->time_fadc))
+            continue;
         if (hit == nullptr) {
             hit = new DTAGMHit;
             hit->row = row;
