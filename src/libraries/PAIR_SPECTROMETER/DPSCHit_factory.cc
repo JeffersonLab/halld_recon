@@ -262,20 +262,22 @@ void DPSCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
       hit->has_TDC = true;
       // apply time-walk corrections
       if (hit->pulse_peak > 0) {
-         if (tw_parameters[module - 1][0] == 0) {
-            c1 = tw_parameters[module - 1][3];
-            c2 = tw_parameters[module - 1][4];
-            thresh = tw_parameters[module - 1][5];
-            P_0 = tw_parameters[module - 1][6];
+         // find the row of this hit's arm and module (columns: arm module c0 c1 c2 threshold MPV)
+         const vector<double> *tw_row = nullptr;
+         for (const auto &row : tw_parameters) {
+            if (row.size() >= 7 && int(row[0]) == int(arm) && int(row[1]) == module) {
+               tw_row = &row;
+               break;
+            }
          }
-         else {
-            c1 = tw_parameters[module + 7][3];
-            c2 = tw_parameters[module + 7][4];
-            thresh = tw_parameters[module + 7][5];
-            P_0 = tw_parameters[module + 7][6];
+         if (tw_row != nullptr) {
+            c1 = (*tw_row)[3];
+            c2 = (*tw_row)[4];
+            thresh = (*tw_row)[5];
+            P_0 = (*tw_row)[6];
+            double P = hit->pulse_peak;
+            T -= c1*(pow(P/thresh,c2) - pow(P_0/thresh,c2));
          }
-         double P = hit->pulse_peak;
-         T -= c1*(pow(P/thresh,c2) - pow(P_0/thresh,c2));
       }
       hit->t = T;
                 
