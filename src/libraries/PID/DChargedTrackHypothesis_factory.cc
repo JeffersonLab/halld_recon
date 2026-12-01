@@ -222,7 +222,8 @@ void DChargedTrackHypothesis_factory::Process(const std::shared_ptr<const JEvent
 DChargedTrackHypothesis* DChargedTrackHypothesis_factory::Create_ChargedTrackHypothesis(const std::shared_ptr<const JEvent>& event, const DTrackTimeBased* locTrackTimeBased, const DDetectorMatches* locDetectorMatches, const DEventRFBunch* locEventRFBunch)
 {
 	DChargedTrackHypothesis* locChargedTrackHypothesis = Get_Resource();
-	locChargedTrackHypothesis->Share_FromInput_Kinematics(static_cast<const DKinematicData*>(locTrackTimeBased));
+	// an independent copy: the hypothesis sets its own time below, which must not write into the DTrackTimeBased
+	*static_cast<DKinematicData*>(locChargedTrackHypothesis) = *static_cast<const DKinematicData*>(locTrackTimeBased);
 	locChargedTrackHypothesis->Set_TrackTimeBased(locTrackTimeBased);
 
 	auto locCovarianceMatrix = dResourcePool_TMatrixFSym->Get_SharedResource();
