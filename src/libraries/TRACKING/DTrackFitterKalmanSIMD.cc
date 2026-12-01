@@ -2288,7 +2288,7 @@ jerror_t DTrackFitterKalmanSIMD::StepJacobian(double oldz,double newz,
    J(state_ty,state_y)= kq_over_p_ds*(one_plus_ty2*myField.dBxdy-txty*myField.dBydy-tx*myField.dBzdy);
    J(state_tx,state_ty)=kqdz_over_p_over_dsdz
      *((Bxtx+myField.Bz)*(one_plus_twoty2_plus_tx2)-Byty*one_plus_tx2);
-   J(state_tx,state_y)= kq_over_p_ds*(tx*myField.dBzdy+txty*myField.dBxdy-one_plus_tx2*myField.dBydy);
+   J(state_tx,state_y)= kq_over_p_ds*(ty*myField.dBzdy+txty*myField.dBxdy-one_plus_tx2*myField.dBydy);
    J(state_ty,state_tx)=-kqdz_over_p_over_dsdz*((Byty+myField.Bz)*(one_plus_twotx2_plus_ty2)
          -Bxtx*one_plus_ty2);
    J(state_ty,state_x)=kq_over_p_ds*(one_plus_ty2*myField.dBxdx-txty*myField.dBydx-tx*myField.dBzdx);
