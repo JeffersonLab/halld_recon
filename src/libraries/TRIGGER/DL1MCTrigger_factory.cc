@@ -281,11 +281,14 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
 
   int status   = 0;
 
+  {
+  std::lock_guard<std::mutex> lock(rcdb_mutex);
   if(!RCDB_LOADED) {
     fcal_trig_mask.clear();
     bcal_trig_mask.clear();
 
     triggers_enabled.clear();
+  }
   }
 
   bcal_gains.clear();
@@ -352,6 +355,7 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
     
     // Simulate FCAL & BCAL main production trigger only
 
+    std::lock_guard<std::mutex> lock(rcdb_mutex);
     if(triggers_enabled.empty()) {   // Read_RCDB sets RCDB_LOADED before it can fail
       trigger_conf trig_tmp;
       trig_tmp.bit = 0;
