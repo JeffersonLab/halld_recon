@@ -170,6 +170,9 @@ void DBCALClump::AnalyzeClump(){
   }
   // now move from center down wards
   n = MaxD-1;
+  if (n<0){
+    n += 48*4;
+  }
   while (ED[n]>0.){
 
     int idx = n+CenterOffsetD;
@@ -260,11 +263,11 @@ void DBCALClump::AnalyzeClump(){
   }
 
   low = 0;
-  while (ProfileU[low]==0.){
+  while (ProfileD[low]==0.){
     low++;
   }
   high = low;
-  while (ProfileU[high]!=0){
+  while (ProfileD[high]!=0){
     high++;
   }
   low--;
@@ -301,7 +304,7 @@ void DBCALClump::AnalyzeClump(){
       //chi2D = 999.;    
   } else {
     cout<<"Error no data to fit D: this should never happen!!!"<<endl;
-    posU = 0;
+    posD = 0;
     //chi2U=999999;
   }
 
