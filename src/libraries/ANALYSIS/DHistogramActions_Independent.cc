@@ -2389,7 +2389,7 @@ bool DHistogramAction_DetectorPID::Perform_Action(const std::shared_ptr<const JE
 					double locdx = locSCHitMatchParams->dHitEnergy/locSCHitMatchParams->dEdx;
 					double locProbabledEdx = 0.0, locSigmadEdx = 0.0;
 					locParticleID->GetScintMPdEandSigma(locP, locChargedTrackHypothesis->mass(), locdx, locProbabledEdx, locSigmadEdx);
-					dHistMap_DeltadEdXVsP[SYS_START][locPID]->Fill(locP, (locSCHitMatchParams->dEdx - locProbabledEdx)*1.0E3);
+					dHistMap_DeltadEdXVsP[SYS_START][locPID]->Fill(locP, (locSCHitMatchParams->dEdx - locProbabledEdx/locdx)*1.0E3);
 				}
 			}
 			if(locTOFHitMatchParams != NULL)
@@ -2412,7 +2412,7 @@ bool DHistogramAction_DetectorPID::Perform_Action(const std::shared_ptr<const JE
 					double locdx = locTOFHitMatchParams->dHitEnergy/locTOFHitMatchParams->dEdx;
 					double locProbabledEdx = 0.0, locSigmadEdx = 0.0;
 					locParticleID->GetScintMPdEandSigma(locP, locChargedTrackHypothesis->mass(), locdx, locProbabledEdx, locSigmadEdx);
-					dHistMap_DeltadEdXVsP[SYS_TOF][locPID]->Fill(locP, (locTOFHitMatchParams->dEdx - locProbabledEdx)*1.0E3);
+					dHistMap_DeltadEdXVsP[SYS_TOF][locPID]->Fill(locP, (locTOFHitMatchParams->dEdx - locProbabledEdx/locdx)*1.0E3);
 				}
 			}
 			if(locBCALShowerMatchParams != NULL)

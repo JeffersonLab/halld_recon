@@ -669,7 +669,7 @@ void DHistogramAction_PID::Fill_ChargedHists(const DChargedTrackHypothesis* locC
 			double locdx = locSCHitMatchParams->dHitEnergy/locSCHitMatchParams->dEdx;
 			double locProbabledEdx = 0.0, locSigmadEdx = 0.0;
 			dParticleID->GetScintMPdEandSigma(locP, locChargedTrackHypothesis->mass(), locdx, locProbabledEdx, locSigmadEdx);
-			dHistMap_DeltadEdXVsP[locPID][SYS_START]->Fill(locP, (locSCHitMatchParams->dEdx - locProbabledEdx)*1.0E3);
+			dHistMap_DeltadEdXVsP[locPID][SYS_START]->Fill(locP, (locSCHitMatchParams->dEdx - locProbabledEdx/locdx)*1.0E3);
 		}
 
 		//TOF dE/dx
@@ -679,7 +679,7 @@ void DHistogramAction_PID::Fill_ChargedHists(const DChargedTrackHypothesis* locC
 			double locdx = locTOFHitMatchParams->dHitEnergy/locTOFHitMatchParams->dEdx;
 			double locProbabledEdx = 0.0, locSigmadEdx = 0.0;
 			dParticleID->GetScintMPdEandSigma(locP, locChargedTrackHypothesis->mass(), locdx, locProbabledEdx, locSigmadEdx);
-			dHistMap_DeltadEdXVsP[locPID][SYS_TOF]->Fill(locP, (locTOFHitMatchParams->dEdx - locProbabledEdx)*1.0E3);
+			dHistMap_DeltadEdXVsP[locPID][SYS_TOF]->Fill(locP, (locTOFHitMatchParams->dEdx - locProbabledEdx/locdx)*1.0E3);
 		}
 
 		//BCAL E/p
