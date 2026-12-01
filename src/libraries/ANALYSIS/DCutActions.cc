@@ -851,7 +851,7 @@ string DCutAction_TrackHitPattern::Get_ActionName(void) const
 
 bool DCutAction_TrackHitPattern::Perform_Action(const std::shared_ptr<const JEvent>& locEvent, const DParticleCombo* locParticleCombo)
 {
-	auto locParticles = locParticleCombo->Get_FinalParticles_Measured(Get_Reaction(), d_AllCharges);
+	auto locParticles = locParticleCombo->Get_FinalParticles_Measured(Get_Reaction(), d_Charged); //only charged particles have a track
 
 	const DParticleID* locParticleID = NULL;
 	locEvent->GetSingle(locParticleID);
