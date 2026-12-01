@@ -254,7 +254,7 @@ void JEventProcessor_CalCal2::Process(const std::shared_ptr<const JEvent> &event
     int row=dECALGeom->row(channel_Emax);
     int col=dECALGeom->column(channel_Emax);
     if (row==0 || col==0 || row==39 || col==39) continue;
-    if (row>=19 && row<=22 && col>=19 && col<=22) continue;
+    if (row>=18 && row<=21 && col>=18 && col<=21) continue;
     
     auto dir=diff.Unit();
     auto hits=cluster->Get<DECALHit>();
