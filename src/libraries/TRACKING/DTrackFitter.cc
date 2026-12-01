@@ -425,12 +425,9 @@ jerror_t DTrackFitter::CorrectForELoss(const DKinematicData &starting_params, DR
 	// Swim backwards to target, setting momentum to *increase* due to material
 	rt->SetMass(mass);
 	rt->SetPLossDirection(DReferenceTrajectory::kBackward);
-	rt->FastSwim(pos,-mom,pos,mom,-starting_params.charge(), 1000.0, 
+	rt->FastSwim(pos,mom,pos,mom,starting_params.charge(), 1000.0, 
 		     &target);
 	rt->SetPLossDirection(DReferenceTrajectory::kForward);
-	
-	// Reverse momentum
-	mom = -mom;
 
 	return NOERROR;
 }
