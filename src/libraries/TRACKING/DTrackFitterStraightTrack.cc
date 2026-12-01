@@ -1658,6 +1658,7 @@ jerror_t DTrackFitterStraightTrack::KalmanFilter(DMatrix4x1 &S,DMatrix4x4 &C,
       old_doca2=doca2;
     }
   }
+  if (ndof<=4) return VALUE_OUT_OF_RANGE;
   
   ndof-=4;
   
