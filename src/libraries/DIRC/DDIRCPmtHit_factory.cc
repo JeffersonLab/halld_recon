@@ -29,6 +29,7 @@ void DDIRCPmtHit_factory::Init()
 	app->SetDefaultParameter("DIRC:TIME_OFFSET",DIRC_TIME_OFFSET);
 	DIRC_TIMEWALK = true;
 	app->SetDefaultParameter("DIRC:TIMEWALK",DIRC_TIMEWALK);
+	t_base[0] = 0.; t_base[1] = 0.;
 
 	// Initialize calibration tables
 	vector<double> new_t0s(DIRC_MAX_CHANNELS);
@@ -48,6 +49,7 @@ void DDIRCPmtHit_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
 	auto calibration = app->GetService<JCalibrationManager>()->GetJCalibration(runnumber);
 
 	// check to see if the detector is install - don't load anything if it's not
+	DIRC_SKIP = app->GetParameterValue<bool>("DIRC:SKIP"); // user setting, not the previous run's
 	map<string,string> installed;
 	DEvent::GetCalib(event, "/DIRC/install_status", installed);
 	if(atoi(installed["status"].data()) == 0) {
