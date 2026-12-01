@@ -1246,7 +1246,8 @@ void DL1MCTrigger_factory::Process(const std::shared_ptr<const JEvent>& event){
 	int bcal_hit_adc_en = 0;
 	for(unsigned int ii = 0; ii < bcal_merged_hits.size(); ii++)	  
 	  for(int jj = 0; jj < sample; jj++)
-	    bcal_hit_adc_en += bcal_merged_hits[ii].adc_amp[jj];	  
+	    if( (bcal_merged_hits[ii].adc_amp[jj] - TRIG_BASELINE) > 0.)
+	      bcal_hit_adc_en += (bcal_merged_hits[ii].adc_amp[jj] - TRIG_BASELINE);
 	
 	
 	status = FADC_SSP(bcal_merged_hits, 2);
