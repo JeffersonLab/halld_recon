@@ -638,7 +638,9 @@ _DBG_<<"Components for compsite "<<name<<endl;
 		_DBG_<<"   "<<xpaths[i]<<"  fractionmass="<<fractionmass<<endl;
 	}
 	
-	return true;
+	// density and radlen are not computed from the components: report failure so no DMaterial
+	// is built from uninitialised values (halld_recon issue #1079)
+	return false;
 }
 
 //---------------------------------
