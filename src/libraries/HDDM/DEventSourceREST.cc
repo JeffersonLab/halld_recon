@@ -1459,6 +1459,16 @@ bool DEventSourceREST::Extract_DCCALShower(hddm_r::HDDM *record,
       shower->dime = iter->getDime();
       shower->id = iter->getId();
       shower->idmax = iter->getIdmax();
+
+      // REST stores no position or covariance errors: fill ExyztCovariance (order E, x, y, z, t, as the DCCALShower
+      // accessors read it) with the constant errors that DCCALShower_factory uses for every shower
+      shower->ExyztCovariance.ResizeTo(5,5);
+      shower->ExyztCovariance.Zero();
+      shower->ExyztCovariance(0,0) = 0.5*0.5;        // E
+      shower->ExyztCovariance(1,1) = 0.1016*0.1016;  // x
+      shower->ExyztCovariance(2,2) = 0.1016*0.1016;  // y
+      shower->ExyztCovariance(3,3) = 2.5*2.5;        // z
+      shower->ExyztCovariance(4,4) = 0.2*0.2;        // t
       
       data.push_back(shower);
    }
