@@ -1771,7 +1771,11 @@ jerror_t DTrackFitterKalmanSIMD::PropagateForward(int length,int &i,
       }
    }
 
-   double dz=stepped_to_endplate ? endplate_dz : ds*dz_ds;
+   double dz=ds*dz_ds;
+   if (stepped_to_endplate){ // one step through the endplate, then normal steps again
+      dz=endplate_dz;
+      stepped_to_endplate=false;
+   }
    double newz=z+dz; // new z position  
    // Check if we are stepping through the CDC endplate
    if (newz>endplate_z && z<endplate_z){
