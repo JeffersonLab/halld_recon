@@ -1135,18 +1135,18 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 		if(dDebugLevel > 50)
 			Get_DebugStream() << "jacobian: partials part 1" << endl;
 
-		locJacobian(0, locPxParamIndex) = 1.0;
-		locJacobian(1, locPxParamIndex + 1) = 1.0;
-		locJacobian(2, locPxParamIndex + 2) = 1.0;
+		locJacobian(0, locPxParamIndex) = locStateSignMultiplier;
+		locJacobian(1, locPxParamIndex + 1) = locStateSignMultiplier;
+		locJacobian(2, locPxParamIndex + 2) = locStateSignMultiplier;
 
-		locJacobian(0, locVxParamIndex + 1) = locA*locH.Z();
-		locJacobian(0, locVxParamIndex + 2) = -1.0*locA*locH.Y();
+		locJacobian(0, locVxParamIndex + 1) = locStateSignMultiplier*(locA*locH.Z());
+		locJacobian(0, locVxParamIndex + 2) = locStateSignMultiplier*(-1.0*locA*locH.Y());
 
-		locJacobian(1, locVxParamIndex) = -1.0*locA*locH.Z();
-		locJacobian(1, locVxParamIndex + 2) = locA*locH.X();
+		locJacobian(1, locVxParamIndex) = locStateSignMultiplier*(-1.0*locA*locH.Z());
+		locJacobian(1, locVxParamIndex + 2) = locStateSignMultiplier*(locA*locH.X());
 
-		locJacobian(2, locVxParamIndex) = locA*locH.Y();
-		locJacobian(2, locVxParamIndex + 1) = -1.0*locA*locH.X();
+		locJacobian(2, locVxParamIndex) = locStateSignMultiplier*(locA*locH.Y());
+		locJacobian(2, locVxParamIndex + 1) = locStateSignMultiplier*(-1.0*locA*locH.X());
 
 		locJacobian(0, locCommonVxParamIndex + 1) -= locJacobian(0, locVxParamIndex + 1);
 		locJacobian(0, locCommonVxParamIndex + 2) -= locJacobian(0, locVxParamIndex + 2);
@@ -1163,24 +1163,24 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 			Get_DebugStream() << "jacobian: partials part 2" << endl;
 
 		double locEOverPSq = locP4.E()/locP4.Vect().Mag2();
-		locJacobian(0, locEParamIndex) = locEOverPSq*locP4.Px();
-		locJacobian(1, locEParamIndex) = locEOverPSq*locP4.Py();
-		locJacobian(2, locEParamIndex) = locEOverPSq*locP4.Pz();
+		locJacobian(0, locEParamIndex) = locStateSignMultiplier*(locEOverPSq*locP4.Px());
+		locJacobian(1, locEParamIndex) = locStateSignMultiplier*(locEOverPSq*locP4.Py());
+		locJacobian(2, locEParamIndex) = locStateSignMultiplier*(locEOverPSq*locP4.Pz());
 
 		TVector3 locDeltaXOverMagDeltaXSq = locDeltaX*(1.0/locDeltaX.Mag2());
 
-		locJacobian(0, locVxParamIndex) = locP4.Px()*(locDeltaXOverMagDeltaXSq.X() - 1.0/locDeltaX.X());
-		locJacobian(1, locVxParamIndex + 1) = locP4.Py()*(locDeltaXOverMagDeltaXSq.Y() - 1.0/locDeltaX.Y());
-		locJacobian(2, locVxParamIndex + 2) = locP4.Pz()*(locDeltaXOverMagDeltaXSq.Z() - 1.0/locDeltaX.Z());
+		locJacobian(0, locVxParamIndex) = locStateSignMultiplier*(locP4.Px()*(locDeltaXOverMagDeltaXSq.X() - 1.0/locDeltaX.X()));
+		locJacobian(1, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Py()*(locDeltaXOverMagDeltaXSq.Y() - 1.0/locDeltaX.Y()));
+		locJacobian(2, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Pz()*(locDeltaXOverMagDeltaXSq.Z() - 1.0/locDeltaX.Z()));
 
-		locJacobian(0, locVxParamIndex + 1) = locP4.Px()*locDeltaXOverMagDeltaXSq.Y();
-		locJacobian(0, locVxParamIndex + 2) = locP4.Px()*locDeltaXOverMagDeltaXSq.Z();
+		locJacobian(0, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Px()*locDeltaXOverMagDeltaXSq.Y());
+		locJacobian(0, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Px()*locDeltaXOverMagDeltaXSq.Z());
 
-		locJacobian(1, locVxParamIndex) = locP4.Py()*locDeltaXOverMagDeltaXSq.X();
-		locJacobian(1, locVxParamIndex + 2) = locP4.Py()*locDeltaXOverMagDeltaXSq.Z();
+		locJacobian(1, locVxParamIndex) = locStateSignMultiplier*(locP4.Py()*locDeltaXOverMagDeltaXSq.X());
+		locJacobian(1, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Py()*locDeltaXOverMagDeltaXSq.Z());
 
-		locJacobian(2, locVxParamIndex) = locP4.Pz()*locDeltaXOverMagDeltaXSq.X();
-		locJacobian(2, locVxParamIndex + 1) = locP4.Pz()*locDeltaXOverMagDeltaXSq.Y();
+		locJacobian(2, locVxParamIndex) = locStateSignMultiplier*(locP4.Pz()*locDeltaXOverMagDeltaXSq.X());
+		locJacobian(2, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Pz()*locDeltaXOverMagDeltaXSq.Y());
 
 		locJacobian(0, locCommonVxParamIndex) -= locJacobian(0, locVxParamIndex);
 		locJacobian(1, locCommonVxParamIndex + 1) -= locJacobian(1, locVxParamIndex + 1);
@@ -1201,9 +1201,9 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 			Get_DebugStream() << "jacobian: partials part 3" << endl;
 
 		//missing or open-ended-decaying particle: p3 is unknown (not derivable)
-		locJacobian(0, locPxParamIndex) = 1.0;
-		locJacobian(1, locPxParamIndex + 1) = 1.0;
-		locJacobian(2, locPxParamIndex + 2) = 1.0;
+		locJacobian(0, locPxParamIndex) = locStateSignMultiplier;
+		locJacobian(1, locPxParamIndex + 1) = locStateSignMultiplier;
+		locJacobian(2, locPxParamIndex + 2) = locStateSignMultiplier;
 	}
 	else if(locKinFitParticleType == d_DecayingParticle)
 	{
@@ -1217,14 +1217,14 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 				Get_DebugStream() << "jacobian: partials part 4a" << endl;
 
 			//vertex factors
-			locJacobian(0, locVxParamIndex + 1) += locA*locH.Z();
-			locJacobian(0, locVxParamIndex + 2) += -1.0*locA*locH.Y();
+			locJacobian(0, locVxParamIndex + 1) += locStateSignMultiplier*(locA*locH.Z());
+			locJacobian(0, locVxParamIndex + 2) += locStateSignMultiplier*(-1.0*locA*locH.Y());
 
-			locJacobian(1, locVxParamIndex) += -1.0*locA*locH.Z();
-			locJacobian(1, locVxParamIndex + 2) += locA*locH.X();
+			locJacobian(1, locVxParamIndex) += locStateSignMultiplier*(-1.0*locA*locH.Z());
+			locJacobian(1, locVxParamIndex + 2) += locStateSignMultiplier*(locA*locH.X());
 
-			locJacobian(2, locVxParamIndex) += locA*locH.Y();
-			locJacobian(2, locVxParamIndex + 1) += -1.0*locA*locH.X();
+			locJacobian(2, locVxParamIndex) += locStateSignMultiplier*(locA*locH.Y());
+			locJacobian(2, locVxParamIndex + 1) += locStateSignMultiplier*(-1.0*locA*locH.X());
 
 			locJacobian(0, locCommonVxParamIndex + 1) -= locJacobian(0, locVxParamIndex + 1);
 			locJacobian(0, locCommonVxParamIndex + 2) -= locJacobian(0, locVxParamIndex + 2);
@@ -1265,9 +1265,9 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 			Get_DebugStream() << "jacobian: partials part 5" << endl;
 
 		// either no common vertex constraint, charged and detected but b-field = 0, or neutral particle with pre-ordained vertex (e.g. beam particle)
-		locJacobian(0, locPxParamIndex) = 1.0;
-		locJacobian(1, locPxParamIndex + 1) = 1.0;
-		locJacobian(2, locPxParamIndex + 2) = 1.0;
+		locJacobian(0, locPxParamIndex) = locStateSignMultiplier;
+		locJacobian(1, locPxParamIndex + 1) = locStateSignMultiplier;
+		locJacobian(2, locPxParamIndex + 2) = locStateSignMultiplier;
 	}
 }
 
