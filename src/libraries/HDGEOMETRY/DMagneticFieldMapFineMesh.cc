@@ -284,12 +284,12 @@ void DMagneticFieldMapFineMesh::GetFieldBicubic(double x,double y,double z,
   // on the coarse grid
   //if (true){
   if (z<zminFine || z>=zmaxFine || r>=rmaxFine){
-  // Get closest indices for this point
-    int index_x = (int)floor((r-xmin)*one_over_dx + 0.5);
+  // Get the indices of the lower corner of the cell holding this point
+    int index_x = (int)floor((r-xmin)*one_over_dx);
     //if(index_x<0 || index_x>=Nx)return;
     if (index_x>=Nx) return;
     else if (index_x<0) index_x=0;
-    int index_z = (int)floor((z-zmin)*one_over_dz + 0.5);	
+    int index_z = (int)floor((z-zmin)*one_over_dz);	
     if(index_z<0 || index_z>=Nz)return;
     
     int index_y = 0;
@@ -423,11 +423,11 @@ void DMagneticFieldMapFineMesh::InterpolateField(double r,double z,double &Br,
   double temp[16];
   double cl[16],coeff[4][4];
 
-    // Get closest indices for the point (r,z)
-  int index_x = (int)floor((r-xmin)*one_over_dx + 0.5);
+    // Get the indices of the lower corner of the cell holding the point (r,z)
+  int index_x = (int)floor((r-xmin)*one_over_dx);
   if (index_x>=Nx) return;
   else if (index_x<0) index_x=0;
-  int index_z = (int)floor((z-zmin)*one_over_dz + 0.5);	
+  int index_z = (int)floor((z-zmin)*one_over_dz);	
   if(index_z<0 || index_z>=Nz)return; 
   int index_y = 0;
     
