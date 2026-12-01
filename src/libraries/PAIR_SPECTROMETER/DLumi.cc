@@ -158,8 +158,8 @@ void DLumi::CalcLumi(){
   //  Microscope region 
   for(int ii = 0; ii <  TAGM_CH; ii++){
 
-    double tagm_emin = tagmGeomVect[0]->getElow(1); 
-    double tagm_emax = tagmGeomVect[0]->getEhigh(1);    
+    double tagm_emin = tagmGeomVect[0]->getElow(ii + 1); 
+    double tagm_emax = tagmGeomVect[0]->getEhigh(ii + 1);    
 
     double tagm_en   = (tagm_emin + tagm_emax)/2.;
 
@@ -187,8 +187,8 @@ void DLumi::CalcLumi(){
   //  Hodoscope region 
   for(int ii = 0; ii <  TAGH_CH; ii++){
 
-    double tagh_emin = taghGeomVect[0]->getElow(1); 
-    double tagh_emax = taghGeomVect[0]->getEhigh(1);
+    double tagh_emin = taghGeomVect[0]->getElow(ii + 1); 
+    double tagh_emax = taghGeomVect[0]->getEhigh(ii + 1);
     
     double tagh_en = (tagh_emin + tagh_emax) / 2.;
     
