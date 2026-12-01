@@ -853,7 +853,10 @@ DBCALCluster_factory::overlap_charged( const DBCALCluster& clust,
 	//very loose cuts to make sure the two hits are in time
 	bool time_match = fabs(clust.t() - point->t()) < m_timeCut;
 
-        bool phi_match = fabs( clust.phi() - point->phi() ) < phiCut;
+        float dphi_c = clust.phi() - point->phi();
+        while (dphi_c >  M_PI) dphi_c -= 2*M_PI;
+        while (dphi_c < -M_PI) dphi_c += 2*M_PI;
+        bool phi_match = fabs(dphi_c) < phiCut;
 
 	double clust_z = clust.rho()*cos(clust.theta());
 
