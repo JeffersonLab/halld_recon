@@ -892,13 +892,13 @@ bool DEventSourceREST::Extract_DTOFPoint(hddm_r::HDDM *record,
 	{
 	  for(; locStatusIterator != locTofStatusList.end(); ++locStatusIterator)
 	    {
-	      int locStatus = locStatusIterator->getStatus(); //horizontal_bar + 45*vertical_bar + 45*45*horizontal_status + 45*45*4*vertical_status
-	      tofpoint->dVerticalBarStatus = locStatus/(45*45*4);
-	      locStatus %= 45*45*4; //Assume compiler optimizes multiplication
-	      tofpoint->dHorizontalBarStatus = locStatus/(45*45);
-	      locStatus %= 45*45;
-	      tofpoint->dVerticalBar = locStatus/45;
-	      tofpoint->dHorizontalBar = locStatus % 45;
+	      int locStatus = locStatusIterator->getStatus(); //horizontal_bar + 47*vertical_bar + 47*47*horizontal_status + 47*47*4*vertical_status
+	      tofpoint->dVerticalBarStatus = locStatus/(47*47*4);
+	      locStatus %= 47*47*4; //Assume compiler optimizes multiplication
+	      tofpoint->dHorizontalBarStatus = locStatus/(47*47);
+	      locStatus %= 47*47;
+	      tofpoint->dVerticalBar = locStatus/47;
+	      tofpoint->dHorizontalBar = locStatus % 47;
 	    }
 	}
       // Energy deposition

@@ -432,8 +432,9 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 
 		//Status //Assume compiler optimizes multiplication
 		hddm_r::TofStatusList tofstatus = tof().addTofStatuses(1);
-		int locStatus = tofpoints[i]->dHorizontalBar + 45*tofpoints[i]->dVerticalBar;
-		locStatus += 45*45*tofpoints[i]->dHorizontalBarStatus + 45*45*4*tofpoints[i]->dVerticalBarStatus;
+		// base 47: the TOF has up to 46 paddles per plane (bars 1-46), base 45 cannot hold bars 45 and 46
+		int locStatus = tofpoints[i]->dHorizontalBar + 47*tofpoints[i]->dVerticalBar;
+		locStatus += 47*47*tofpoints[i]->dHorizontalBarStatus + 47*47*4*tofpoints[i]->dVerticalBarStatus;
 		tofstatus().setStatus(locStatus);
 		// Energy deposition for each plane
 		hddm_r::TofEnergyDepositionList tofEnergyDeposition = tof().addTofEnergyDepositions(1);
