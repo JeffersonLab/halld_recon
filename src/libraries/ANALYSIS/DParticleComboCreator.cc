@@ -780,7 +780,12 @@ DKinematicData* DParticleComboCreator::Build_KinematicData(const DKinFitResults*
 
 	//want: production vs decay vertex
 	//p4 & position defined at: production vs decay vertex
-	if((locProductionVertexFlag == locKinFitParticle->Get_VertexP4AtProductionVertex()) || (locKinFitParticle->Get_VxParamIndex() < 0) || !IsDetachedVertex(locPID))
+	//propagate to the other vertex only where there is one: Propagate_TrackInfoToCommonVertex returns false and sets nothing when the
+	//common vertex was not fit (e.g. the open-ended decaying particle of step 0, whose production vertex is not fit)
+	bool locPropagatedFlag = false;
+	if(!((locProductionVertexFlag == locKinFitParticle->Get_VertexP4AtProductionVertex()) || (locKinFitParticle->Get_VxParamIndex() < 0) || !IsDetachedVertex(locPID)))
+		locPropagatedFlag = dKinFitUtils->Propagate_TrackInfoToCommonVertex(locKinematicData, locKinFitParticle, &locKinFitResults->Get_VXi());
+	if(!locPropagatedFlag)
 	{
 		locKinematicData->setMomentum(DVector3(locKinFitParticle->Get_Momentum().X(),locKinFitParticle->Get_Momentum().Y(),locKinFitParticle->Get_Momentum().Z()));
 		if(locKinFitParticle->Get_VxParamIndex() < 0) //vertex not fit
@@ -796,8 +801,6 @@ DKinematicData* DParticleComboCreator::Build_KinematicData(const DKinFitResults*
 			locKinematicData->setTime(locKinFitParticle->Get_Time());
 		locKinematicData->setErrorMatrix(locKinFitParticle->Get_CovarianceMatrix());
 	}
-	else
-		dKinFitUtils->Propagate_TrackInfoToCommonVertex(locKinematicData, locKinFitParticle, &locKinFitResults->Get_VXi());
 
 	//We are NOT propagating the error matrix if it's at the wrong vertex!
 	return locKinematicData;
