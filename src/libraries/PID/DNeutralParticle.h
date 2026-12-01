@@ -31,7 +31,7 @@ class DNeutralParticle : public JObject
 
 		void Summarize(JObjectSummary& summary) const override
 		{
-			summary.add(dNeutralParticleHypotheses.size(), "%d", "Nhypotheses");
+			summary.add(dNeutralParticleHypotheses.size(), "Nhypotheses", "%d");
 
 			stringstream ss;
 			for(auto hypos : dNeutralParticleHypotheses) {
