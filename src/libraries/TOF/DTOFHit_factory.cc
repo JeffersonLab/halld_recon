@@ -258,6 +258,9 @@ void DTOFHit_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
       jout << "Error loading " << locTDCBadChannelsTable << " !" << endl;
     
     // check which walk correction to use:
+    USE_AMP_4WALKCORR = 0;
+    USE_NEWAMP_4WALKCORR = 0;
+    USE_NEW_WALK_NEW = 0;
     string locTOFWalkCorrectionType = tofGeom.Get_CCDB_DirectoryName() + "/walkcorr_type";
     vector<int> walkcorrtype;
     if(calibration->Get(locTOFWalkCorrectionType.c_str(), walkcorrtype)) {
