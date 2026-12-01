@@ -59,6 +59,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_BeamParticle(int locPID, int locC
 		return NULL; //is not 7x7
 
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -83,6 +84,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_BeamParticle(int locPID, int locC
 shared_ptr<DKinFitParticle> DKinFitUtils::Make_TargetParticle(int locPID, int locCharge, double locMass)
 {
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -105,6 +107,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_DetectedParticle(int locPID, int 
 		return NULL; //is not 7x7
 
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -131,6 +134,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_DetectedShower(int locPID, double
 		return NULL; //is not 5x5
 
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(0);
@@ -155,6 +159,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_DetectedShower(int locPID, double
 shared_ptr<DKinFitParticle> DKinFitUtils::Make_MissingParticle(int locPID, int locCharge, double locMass)
 {
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -174,6 +179,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_MissingParticle(int locPID, int l
 shared_ptr<DKinFitParticle> DKinFitUtils::Make_DecayingParticle(int locPID, int locCharge, double locMass, const set<shared_ptr<DKinFitParticle>>& locFromInitialState, const set<shared_ptr<DKinFitParticle>>& locFromFinalState)
 {
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -207,6 +213,7 @@ shared_ptr<DKinFitConstraint_Mass> DKinFitUtils::Make_MassConstraint(const share
 		return locIterator->second;
 
 	auto locConstraint = dResourcePool_MassConstraint->Get_SharedResource();
+	locConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locConstraint->Set_DebugStream(dDebugStream);
 	locConstraint->Set_DecayingParticle(locDecayingParticle);
 
@@ -223,6 +230,7 @@ shared_ptr<DKinFitConstraint_P4> DKinFitUtils::Make_P4Constraint(const set<share
 		return locIterator->second;
 
 	auto locConstraint = dResourcePool_P4Constraint->Get_SharedResource();
+	locConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locConstraint->Set_DebugStream(dDebugStream);
 	locConstraint->Set_InitialParticles(locInitialParticles);
 	locConstraint->Set_FinalParticles(locFinalParticles);
@@ -240,6 +248,7 @@ shared_ptr<DKinFitConstraint_Vertex> DKinFitUtils::Make_VertexConstraint(const s
 		return locIterator->second;
 
 	auto locConstraint = dResourcePool_VertexConstraint->Get_SharedResource();
+	locConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locConstraint->Set_DebugStream(dDebugStream);
 	locConstraint->Set_FullConstrainParticles(locFullConstrainParticles);
 	locConstraint->Set_NoConstrainParticles(locNoConstrainParticles);
@@ -261,6 +270,7 @@ shared_ptr<DKinFitConstraint_Spacetime> DKinFitUtils::Make_SpacetimeConstraint(c
 		return locIterator->second;
 
 	auto locConstraint = dResourcePool_SpacetimeConstraint->Get_SharedResource();
+	locConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locConstraint->Set_DebugStream(dDebugStream);
 	locConstraint->Set_FullConstrainParticles(locFullConstrainParticles);
 	locConstraint->Set_OnlyConstrainTimeParticles(locOnlyConstrainTimeParticles);
@@ -288,6 +298,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Clone_KinFitParticle(const shared_ptr<
 {
 	auto locClonedKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
 	*locClonedKinFitParticle = *locKinFitParticle;
+	locClonedKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	dParticleMap_OutputToInput[locClonedKinFitParticle] = locKinFitParticle;
 
 	if(dDebugLevel > 20)
@@ -306,6 +317,7 @@ shared_ptr<DKinFitConstraint_P4> DKinFitUtils::Clone_KinFitConstraint_P4(const D
 	//to be called PRIOR to a fit
 	auto locClonedConstraint = dResourcePool_P4Constraint->Get_SharedResource();
 	*locClonedConstraint = *locConstraint;
+	locClonedConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	return locClonedConstraint;
 }
 
@@ -314,6 +326,7 @@ shared_ptr<DKinFitConstraint_Mass> DKinFitUtils::Clone_KinFitConstraint_Mass(con
 	//to be called PRIOR to a fit
 	auto locClonedConstraint = dResourcePool_MassConstraint->Get_SharedResource();
 	*locClonedConstraint = *locConstraint;
+	locClonedConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	return locClonedConstraint;
 }
 
@@ -322,6 +335,7 @@ shared_ptr<DKinFitConstraint_Vertex> DKinFitUtils::Clone_KinFitConstraint_Vertex
 	//to be called PRIOR to a fit
 	auto locClonedConstraint = dResourcePool_VertexConstraint->Get_SharedResource();
 	*locClonedConstraint = *locConstraint;
+	locClonedConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	return locClonedConstraint;
 }
 
@@ -330,6 +344,7 @@ shared_ptr<DKinFitConstraint_Spacetime> DKinFitUtils::Clone_KinFitConstraint_Spa
 	//to be called PRIOR to a fit
 	auto locClonedConstraint = dResourcePool_SpacetimeConstraint->Get_SharedResource();
 	*locClonedConstraint = *locConstraint;
+	locClonedConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	return locClonedConstraint;
 }
 

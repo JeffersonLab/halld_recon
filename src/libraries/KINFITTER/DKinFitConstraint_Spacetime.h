@@ -55,6 +55,11 @@ class DKinFitConstraint_Spacetime : public DKinFitConstraint_Vertex
 		double dInitTimeGuess;
 };
 
+namespace std //R7-27: by creation order, not by address
+{
+	template<> struct less<shared_ptr<DKinFitConstraint_Spacetime>> {bool operator()(const shared_ptr<DKinFitConstraint_Spacetime>& lhs, const shared_ptr<DKinFitConstraint_Spacetime>& rhs) const{return DKinFit_CreationLess(lhs.get(), rhs.get());}};
+}
+
 inline DKinFitConstraint_Spacetime::DKinFitConstraint_Spacetime(void)
 {
 	Reset();

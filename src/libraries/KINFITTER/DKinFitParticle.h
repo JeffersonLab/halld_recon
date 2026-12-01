@@ -41,6 +41,18 @@ class DKinFitConstraint_P4;
 class DKinFitConstraint_Mass;
 class DKinFitUtils_GlueX;
 
+//R7-27: sets and maps of particles follow the creation order (DKinFitUtils), not the heap address (which changes from run to run);
+//declared before the class because the class itself holds sets of particles
+class DKinFitParticle;
+inline bool DKinFit_CreationLess(const DKinFitParticle* lhs, const DKinFitParticle* rhs);
+namespace std
+{
+	template<> struct less<shared_ptr<DKinFitParticle>> {bool operator()(const shared_ptr<DKinFitParticle>& lhs, const shared_ptr<DKinFitParticle>& rhs) const{return DKinFit_CreationLess(lhs.get(), rhs.get());}};
+	template<> struct less<shared_ptr<const DKinFitParticle>> {bool operator()(const shared_ptr<const DKinFitParticle>& lhs, const shared_ptr<const DKinFitParticle>& rhs) const{return DKinFit_CreationLess(lhs.get(), rhs.get());}};
+	template<> struct less<const DKinFitParticle*> {bool operator()(const DKinFitParticle* lhs, const DKinFitParticle* rhs) const{return DKinFit_CreationLess(lhs, rhs);}};
+	template<> struct less<DKinFitParticle*> {bool operator()(const DKinFitParticle* lhs, const DKinFitParticle* rhs) const{return DKinFit_CreationLess(lhs, rhs);}};
+}
+
 class DKinFitParticle : public DResettable
 {
 	friend class DKinFitter;
@@ -51,6 +63,12 @@ class DKinFitParticle : public DResettable
 	friend class DKinFitConstraint_Mass;
 	friend class DKinFitUtils_GlueX;
 
+	public:
+		//R7-27: order of creation (DKinFitUtils), used to order sets and maps of particles instead of their address
+		size_t Get_CreationIndex(void) const{return dCreationIndex;}
+		void Set_CreationIndex(size_t locCreationIndex){dCreationIndex = locCreationIndex;}
+	private:
+		size_t dCreationIndex = 0;
 	public:
 
 		//STRUCTORS
@@ -313,6 +331,15 @@ inline void DKinFitParticle::Print_ParticleParams(void) const
 	for(auto& locKinFitParticle : locFromAllParticles)
 		Get_DebugStream() << ", " << locKinFitParticle->Get_PID();
 	Get_DebugStream() << endl;
+}
+
+//R7-27: creation counter and the comparator used by the std::less specialisations above
+inline size_t& Get_KinFitCreationCounter(void){static thread_local size_t sCounter = 0; return sCounter;}
+inline bool DKinFit_CreationLess(const DKinFitParticle* lhs, const DKinFitParticle* rhs)
+{
+	if((lhs == nullptr) || (rhs == nullptr) || (lhs->Get_CreationIndex() == rhs->Get_CreationIndex()))
+		return lhs < rhs;
+	return lhs->Get_CreationIndex() < rhs->Get_CreationIndex();
 }
 
 #endif // _DKinFitParticle_
