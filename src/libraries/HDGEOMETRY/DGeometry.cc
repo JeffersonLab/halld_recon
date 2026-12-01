@@ -1517,13 +1517,14 @@ bool DGeometry::GetCDCAxialLength(double &cdc_axial_length) const
 {
    vector<double> Rio_Z;
    bool good = Get("//section[@name='CentralDC']/tubs[@name='STRW']/@Rio_Z", Rio_Z);
-   cdc_axial_length = Rio_Z[2];
+   if(good && Rio_Z.size()>2) cdc_axial_length = Rio_Z[2];
+   else good = false;
 
    if(!good){
       _DBG_<<"Unable to retrieve CDC axial wire length"<<endl;
    }
 
-   return false;
+   return good;
 }
 
 //---------------------------------
@@ -2303,7 +2304,7 @@ bool DGeometry::GetGEMTRDsize(double &xsize,double &ysize, double &zsize) const
     ysize=TRDdimensions[1];
     zsize=TRDdimensions[2];
   }
-  return false;
+  return good;
 }
 
 
