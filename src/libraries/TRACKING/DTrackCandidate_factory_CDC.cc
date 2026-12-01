@@ -999,6 +999,8 @@ void DTrackCandidate_factory_CDC::Reject_SuperLayerSeeds_HighSeedDensity(unsigne
 		{
 			locFirstIndex = locCurrentIndex;
 			locBeginIndex = locCurrentIndex;
+			locPreviousIndex = locCurrentIndex;
+			locEndIndex = locCurrentIndex;
 			locSeedsToNotReject.insert(locBeginIndex);
 			if(DEBUG_LEVEL > 15)
 				cout << "don't reject: " << locBeginIndex << endl;
@@ -1023,7 +1025,7 @@ void DTrackCandidate_factory_CDC::Reject_SuperLayerSeeds_HighSeedDensity(unsigne
 			cout << "Unmark for rejection: super layer, seed indexes = " << locSuperLayer << ", " << locBeginIndex << ", " << locPreviousIndex << endl;
 
 		//too many seeds in this region: in future super layers, don't assume unmatched seeds in this region are new tracks
-		dRejectedPhiRegions[locSuperLayer - 1].push_back(pair<double, double>(locMapPhiRanges[locBeginIndex].first, locMapPhiRanges[locPreviousIndex].second));
+		dRejectedPhiRegions[locSuperLayer].push_back(pair<double, double>(locMapPhiRanges[locBeginIndex].first, locMapPhiRanges[locPreviousIndex].second)); //key: super layer (1-based), as the readers use it
 
 		locSeedsToNotReject.insert(locPreviousIndex);
 		locSeedsToNotReject.insert(locCurrentIndex); //beginning of new section
@@ -1032,6 +1034,8 @@ void DTrackCandidate_factory_CDC::Reject_SuperLayerSeeds_HighSeedDensity(unsigne
 		locEndIndex = locCurrentIndex;
 	}
 	locSeedsToNotReject.insert(locEndIndex); //don't reject the last one //will check overlap below
+	if(locBeginIndex != -1) //the last dense region is not pushed inside the loop
+		dRejectedPhiRegions[locSuperLayer].push_back(pair<double, double>(locMapPhiRanges[locBeginIndex].first, locMapPhiRanges[locEndIndex].second));
 
 	if(DEBUG_LEVEL > 30)
 		cout << "first phis, last phis = " << locMapPhiRanges[locFirstIndex].first << ", " << locMapPhiRanges[locFirstIndex].second << ", " << locMapPhiRanges[locEndIndex].first << ", " << locMapPhiRanges[locEndIndex].second << endl;
