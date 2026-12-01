@@ -9067,7 +9067,7 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToInnerDetectors(){
     z=newz;
 
     if (got_fdc_hit){
-      AddExtrapolation(SYS_FDC,z,S,s,t,s_theta_ms_sum,theta2ms_sum);
+      AddExtrapolation(SYS_FDC,z,S,t,s,s_theta_ms_sum,theta2ms_sum);
       fdc_plane++;
     }          
   }
