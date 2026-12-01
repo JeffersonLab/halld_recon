@@ -126,6 +126,10 @@ class DTOFHit_factory:public JFactoryT<DTOFHit>{
   double CalcWalkCorrNEW5PAR(DTOFHit* hit); ///< apply walk correction v4
 
   bool CHECK_FADC_ERRORS;
+  bool COSMIC_DATA = false;
+  bool OVERRIDE_HIGH_TIME_CUT = false;
+  bool OVERRIDE_LOW_TIME_CUT = false;
+  int TOF_DEBUG = 0;
 };
 
 #endif // _DTOFHit_factory_

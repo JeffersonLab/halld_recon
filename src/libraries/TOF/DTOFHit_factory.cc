@@ -71,11 +71,9 @@ using namespace std;
 #include <DANA/DEvent.h>
 
 
-static bool COSMIC_DATA = false;
-static bool OVERRIDE_HIGH_TIME_CUT = false;
-static bool OVERRIDE_LOW_TIME_CUT = false;
-
-int TOF_DEBUG = 0;
+// COSMIC_DATA, OVERRIDE_HIGH_TIME_CUT, OVERRIDE_LOW_TIME_CUT and TOF_DEBUG are members of the factory (one
+// instance per processing thread): as file-scope variables every instance's Init wrote them while other threads
+// read them in BeginRun and Process.
 
 //------------------
 // Init
