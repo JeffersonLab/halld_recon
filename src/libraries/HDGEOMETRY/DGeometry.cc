@@ -15,6 +15,11 @@
 #include "FDC/DFDCGeometry.h"
 #include <ansi_escape.h>
 #include "TString.h"
+#include <mutex>
+
+// The getters below switch the verbosity of the one JGeometry shared by all threads off and on around optional
+// lookups; this mutex keeps two threads from doing it at once (it is recursive: getters call each other).
+static std::recursive_mutex& DGeometry_VerboseMutex(){ static std::recursive_mutex m; return m; }
 
 
 using namespace std;
@@ -1788,6 +1793,7 @@ bool DGeometry::GetECALZ(double &z_ecal) const
 {
   z_ecal=0;
   if (GetFCALZ(z_ecal)){    
+    std::lock_guard<std::recursive_mutex> locVerboseLock1(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
     jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
     vector<double>CrystalEcalpos;
     if (Get("//section/composition/posXYZ[@volume='CrystalECAL']/@X_Y_Z", CrystalEcalpos)){
@@ -1816,6 +1822,7 @@ bool DGeometry::GetECALZ(double &z_ecal) const
 bool DGeometry::GetCCALZ(double &z_ccal) const
 {
    vector<double> ComptonEMcalpos;
+   std::lock_guard<std::recursive_mutex> locVerboseLock2(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
    bool good = Get("//section/composition/posXYZ[@volume='ComptonEMcal']/@X_Y_Z", ComptonEMcalpos);
    jgeom->SetVerbose(1);   // reenable error messages
@@ -1839,6 +1846,7 @@ bool DGeometry::GetCCALZ(double &z_ccal) const
 bool DGeometry::GetCTOFZ(double &z) const {
   z=1000; // cm; initialize to a large value
   vector<double> CppScintPos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock3(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='CppScint']/@X_Y_Z", CppScintPos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -1855,6 +1863,7 @@ bool DGeometry::GetCTOFZ(double &z) const {
 //---------------------------------
 bool DGeometry::GetCTOFPositions(vector<DVector3>&posvec) const{
   vector<double>origin;
+  std::lock_guard<std::recursive_mutex> locVerboseLock4(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='CppScint']/@X_Y_Z",origin);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -1876,6 +1885,7 @@ bool DGeometry::GetCTOFPositions(vector<DVector3>&posvec) const{
 bool DGeometry::GetFMWPCZ_vec(vector<double>&zvec_fmwpc) const
 {
   vector<double> ForwardMWPCpos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock5(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='ForwardMWPC']/@X_Y_Z", ForwardMWPCpos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -1907,6 +1917,7 @@ bool DGeometry::GetFMWPCZ_vec(vector<double>&zvec_fmwpc) const
 bool DGeometry::GetFMWPCXY_vec(vector<double>&xvec_fmwpc, vector<double>&yvec_fmwpc) const
 {
   vector<double> ForwardMWPCpos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock6(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='ForwardMWPC']/@X_Y_Z", ForwardMWPCpos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -1962,6 +1973,7 @@ bool DGeometry::GetFMWPCXY_vec(vector<double>&xvec_fmwpc, vector<double>&yvec_fm
 bool DGeometry::GetFMWPCSize(double &xy_fmwpc) const
 {
   vector<double> ForwardMWPCdimensions;
+  std::lock_guard<std::recursive_mutex> locVerboseLock7(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section[@name='ForwardMWPC']/box[@name='CPPF']/@X_Y_Z", ForwardMWPCdimensions);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2049,6 +2061,7 @@ bool DGeometry::GetFCALPosition(double &x,double &y,double &z) const
 bool DGeometry::GetECALPosition(double &x,double &y,double &z) const
 {
   vector<double> CrystalEcalpos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock8(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='CrystalECAL']/@X_Y_Z", CrystalEcalpos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2072,6 +2085,7 @@ bool DGeometry::GetECALPosition(double &x,double &y,double &z) const
 bool DGeometry::GetCCALPosition(double &x,double &y,double &z) const
 {
   vector<double> ComptonEMcalpos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock9(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='ComptonEMcal']/@X_Y_Z", ComptonEMcalpos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2091,6 +2105,7 @@ bool DGeometry::GetCCALPosition(double &x,double &y,double &z) const
 // Check for presence of FCAL2 insert
 bool DGeometry::HaveInsert() const{
   int ncopy=0;
+  std::lock_guard<std::recursive_mutex> locVerboseLock10(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);
   bool have_insert
     =Get("//composition[@name='XTrow0']/mposX[@volume='XTModule']/@ncopy",
@@ -2104,6 +2119,7 @@ bool DGeometry::HaveInsert() const{
 //---------------------------------
 bool DGeometry::GetFCALInsertRowSize(int &insert_row_size) const
 {
+   std::lock_guard<std::recursive_mutex> locVerboseLock11(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
 
    bool good = Get("//composition[@name='XTrow0']/mposX[@volume='XTModule']/@ncopy",insert_row_size);
@@ -2142,6 +2158,7 @@ double DGeometry::GetFCALInsertSize() const{
 //---------------------------------
 bool DGeometry::GetFCALBlockSize(vector<double> &block) const
 {
+   std::lock_guard<std::recursive_mutex> locVerboseLock12(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
    bool good = Get("//box[@name='LGBU']/@X_Y_Z",block);
    jgeom->SetVerbose(1);   // reenable error messages
@@ -2160,6 +2177,7 @@ bool DGeometry::GetFCALBlockSize(vector<double> &block) const
 //---------------------------------
 bool DGeometry::GetFCALInsertBlockSize(vector<double> &block) const
 {
+   std::lock_guard<std::recursive_mutex> locVerboseLock13(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
    bool good = Get("//box[@name='XTMD']/@X_Y_Z",block);
    // for backward compatiblity
@@ -2179,6 +2197,7 @@ bool DGeometry::GetFCALInsertBlockSize(vector<double> &block) const
 bool DGeometry::GetDIRCZ(double &z_dirc) const
 {
   vector<double> dirc_face;
+  std::lock_guard<std::recursive_mutex> locVerboseLock14(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='DIRC']/@X_Y_Z",dirc_face);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2208,6 +2227,7 @@ bool DGeometry::GetGEMTRDz(double &z_gemtrd) const
 {
   z_gemtrd=9999.;
   vector<double> origin;
+  std::lock_guard<std::recursive_mutex> locVerboseLock15(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='GEMTRD']/@X_Y_Z",origin);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2238,6 +2258,7 @@ bool DGeometry::GetGEMTRDz(double &z_gemtrd) const
 bool DGeometry::GetGEMTRDxy_vec(vector<double>&xvec, vector<double>&yvec) const
 {
   vector<double> TRDorigin;
+  std::lock_guard<std::recursive_mutex> locVerboseLock16(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='GEMTRD']/@X_Y_Z",TRDorigin);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2272,6 +2293,7 @@ bool DGeometry::GetGEMTRDxy_vec(vector<double>&xvec, vector<double>&yvec) const
 bool DGeometry::GetGEMTRDsize(double &xsize,double &ysize, double &zsize) const
 {
   vector<double> TRDdimensions;
+  std::lock_guard<std::recursive_mutex> locVerboseLock17(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//box[@name='GTSV']/@X_Y_Z",TRDdimensions);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2291,6 +2313,7 @@ bool DGeometry::GetGEMTRDsize(double &xsize,double &ysize, double &zsize) const
 bool DGeometry::GetTRDZ(vector<double> &z_trd) const
 {
    vector<double> trd_origin;
+   std::lock_guard<std::recursive_mutex> locVerboseLock18(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
    bool good = Get("//section/composition/posXYZ[@volume='TRDGEM']/@X_Y_Z",trd_origin);
    jgeom->SetVerbose(1);   // reenable error messages
@@ -2380,6 +2403,7 @@ bool DGeometry::GetTOFPaddleParameters(map<string,double> &paddle_params) const
     int num_single_end_bars1 = 0;
     if(!Get("//composition[@name='forwardTOF_north']/mposY[@volume='FTOH']/@ncopy",num_single_end_bars1)) return false;
 
+    std::lock_guard<std::recursive_mutex> locVerboseLock19(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
     jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
     int num_narrower_bars1 = 0;   // optional - added during upgrade
     Get("//composition[@name='forwardTOF_bottom3']/mposY[@volume='FTOL']/@ncopy",num_narrower_bars1); 
@@ -2455,6 +2479,7 @@ bool DGeometry::GetTOFPaddlePerpPositions(vector<double> &y_tof, vector<double> 
     int num_single_end_bars1 = 0;
     Get("//composition[@name='forwardTOF_north']/mposY[@volume='FTOH']/@ncopy",num_single_end_bars1); 
 
+    std::lock_guard<std::recursive_mutex> locVerboseLock20(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
     jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
     int num_narrower_bars1 = 0;
     Get("//composition[@name='forwardTOF_bottom3']/mposY[@volume='FTOL']/@ncopy",num_narrower_bars1); 
@@ -2572,6 +2597,7 @@ bool DGeometry::GetTargetZ(double &z_target) const
    // Default to nominal center of GlueX target
    z_target=65.;
 
+   std::lock_guard<std::recursive_mutex> locVerboseLock21(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
 
    // Check GlueX target is defined
@@ -2670,6 +2696,7 @@ bool DGeometry::GetTargetLength(double &target_length) const
  
   target_length=0.;
   vector<double> zLength;  
+  std::lock_guard<std::recursive_mutex> locVerboseLock22(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   
   // Regular GlueX target 
