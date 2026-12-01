@@ -409,7 +409,7 @@ DVector3 DSourceComboVertexer::Calc_Vertex(bool locIsProductionVertexFlag, const
 		}
 
 		//vertex is 1/2-way between track POCA to beamline and the beamline itself: if POCA not on beamline, likely due to resolution issues, 
-		auto locTrackPosition = locVertexParticles[0]->position();
+		auto locTrackPosition = locPOCAToBeamline;
 		auto locVertex = DVector3(0.5*locTrackPosition.X(), 0.5*locTrackPosition.Y(), locTrackPosition.Z());
 		if(false) //COMPARE: Comparison-to-old mode
 			locVertex = dVertex->dSpacetimeVertex.Vect();
