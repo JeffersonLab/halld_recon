@@ -434,7 +434,7 @@ void JEventProcessor_cal_cal::Process(const std::shared_ptr<const JEvent>& event
       float yc2 = ecalCluster2->y;
       double radiusc2 = sqrt(xc2 * xc2 + yc2 * yc2);;
       int ring2_nb = (int) (radiusc2 / (5 * k_cm));
-      double frac2 = ce1_max / ce1;
+      double frac2 = ce2_max / ecalCluster2->E;
       double thres_frac2 = 0;
       if (0 <= ring2_nb && ring2_nb <= 5) thres_frac2 = 0.5;
       if (6 <= ring2_nb && ring2_nb <= 13) thres_frac2 = 0.4;
