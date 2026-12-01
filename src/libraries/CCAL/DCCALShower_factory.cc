@@ -398,11 +398,11 @@ void DCCALShower_factory::Process(const std::shared_ptr<const JEvent>& event)
 	      if (col != row) shower->ExyztCovariance[col][row] = 0;
 	    }
 	  }
-	  shower->ExyztCovariance[0][0] = pow(xerr, 2);
-	  shower->ExyztCovariance[1][1] = pow(yerr, 2);
-	  shower->ExyztCovariance[2][2] = pow(zerr, 2);
-	  shower->ExyztCovariance[3][3] = pow(terr, 2);
-	  shower->ExyztCovariance[4][4] = pow(eerr, 2);
+	  shower->ExyztCovariance[0][0] = pow(eerr, 2); // order E, x, y, z, t (DCCALShower.h accessors)
+	  shower->ExyztCovariance[1][1] = pow(xerr, 2);
+	  shower->ExyztCovariance[2][2] = pow(yerr, 2);
+	  shower->ExyztCovariance[3][3] = pow(zerr, 2);
+	  shower->ExyztCovariance[4][4] = pow(terr, 2);
 	  
 	  if (VERBOSE>2) {printf("(E,x,y,z,t)    "); shower->ExyztCovariance.Print(); }
 
