@@ -510,6 +510,7 @@ jerror_t DRootGeom::FindMatLL(DVector3 pos,double &density, double &A, double &Z
     I*=1e-9; // Convert to GeV
     LnI=log(I);
   }
+  pthread_mutex_unlock(const_cast<pthread_mutex_t*>(&mutex));
  
   return NOERROR;
 }
