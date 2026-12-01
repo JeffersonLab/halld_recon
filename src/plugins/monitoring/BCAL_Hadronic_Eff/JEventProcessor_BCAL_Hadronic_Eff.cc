@@ -431,7 +431,7 @@ void JEventProcessor_BCAL_Hadronic_Eff::Process(const std::shared_ptr<const JEve
 			//UPSTREAM
 			if((locNearestPoint.first != nullptr) || (locNearestHit_Upstream.first != nullptr))
 			{
-				bool locUsePointFlag = (locNearestPoint.second <= locNearestHit_Upstream.second);
+				bool locUsePointFlag = (fabs(locNearestPoint.second) <= fabs(locNearestHit_Upstream.second));
 
 				int locFoundSector = 0;
 				bool locIsInClusterFlag = false;
@@ -462,7 +462,7 @@ void JEventProcessor_BCAL_Hadronic_Eff::Process(const std::shared_ptr<const JEve
 			//DOWNSTREAM
 			if((locNearestPoint.first != nullptr) || (locNearestHit_Downstream.first != nullptr))
 			{
-				bool locUsePointFlag = (locNearestPoint.second <= locNearestHit_Downstream.second);
+				bool locUsePointFlag = (fabs(locNearestPoint.second) <= fabs(locNearestHit_Downstream.second));
 
 				int locFoundSector = 0;
 				bool locIsInClusterFlag = false;
