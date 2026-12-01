@@ -592,11 +592,6 @@ void JEventProcessor_BCAL_Eff::Process(const std::shared_ptr<const JEvent> &locE
 	    for (unsigned int jjj=0; jjj<bcalhits.size(); jjj++) {
 	       int module = bcalhits[jjj]->module; 
 
-	       // histogram all hits, whether or not in clustersssss
-
-	       if (bcalhits[jjj]->end == 0) h1E_US_layer1->Fill(bcalhits[jjj]->E);
-	       if (bcalhits[jjj]->end == 1) h1E_DS_layer1->Fill(bcalhits[jjj]->E);
-
 	       // check to see if module is in cluster list
 	       bool module_in_list = false;
 	       for (unsigned int k=0; k<matchedShowers_modules.size(); k++) {
@@ -653,6 +648,12 @@ void JEventProcessor_BCAL_Eff::Process(const std::shared_ptr<const JEvent> &locE
 	  
 
 	}   // end loop over matched showers
+
+	// histogram all hits, whether or not in clusters, once per event
+	for (unsigned int jjj=0; jjj<bcalhits.size(); jjj++) {
+	  if (bcalhits[jjj]->end == 0) h1E_US_layer1->Fill(bcalhits[jjj]->E);
+	  if (bcalhits[jjj]->end == 1) h1E_DS_layer1->Fill(bcalhits[jjj]->E);
+	}
 
 	lockService->RootFillUnLock(this); //RELEASE ROOT FILL LOCK
 
