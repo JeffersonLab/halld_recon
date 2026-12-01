@@ -341,6 +341,7 @@ void DTrackCandidate_factory::Process(const std::shared_ptr<const JEvent>& event
 	
 	  fdc_matches[i]=1;
 	  cdc_matches[j]=1;
+	  break; // this FDC candidate is used up
 	}
       } // loop over cdc candidates
     } // loop over fdc candidates
