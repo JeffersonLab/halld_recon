@@ -583,7 +583,7 @@ void JEventProcessor_FCAL_Pi0TOF::Process(const std::shared_ptr<const JEvent>& e
 	    }
 	    if(radiusShower1<20.785 || radiusShower2<20.785){
 	      Fill2DHistogram("FCAL_Pi0HFA","","Pi0MassVsChNum_InnerRing",
-			      ch1, pi0Mass,
+			      ch2, pi0Mass,
 			      "#pi^{0} Mass Vs. Channel Number; CCDB Index; #pi^{0} Mass",
 			      2800, -0.5, 2799.5, 500, 0.05, 0.7);
 	    }
@@ -992,7 +992,7 @@ void JEventProcessor_FCAL_Pi0TOF::Process(const std::shared_ptr<const JEvent>& e
 		  }
 		  if(radiusShower1<20.785 || radiusShower2<20.785){
 		    Fill2DWeightedHistogram("FCAL_Pi0TOF","","Pi0MassVsChNum_InnerRing",
-					    ch1, pi0Mass, weight,
+					    ch2, pi0Mass, weight,
 					    "#pi^{0} Mass Vs. Channel Number; CCDB Index; #pi^{0} Mass",
 					    2800, -0.5, 2799.5, 500, 0.05, 0.7);
 		  }
@@ -1579,7 +1579,7 @@ void JEventProcessor_FCAL_Pi0TOF::Process(const std::shared_ptr<const JEvent>& e
 		  }
 		  if(radiusShowerlog1<20.785 || radiusShowerlog2<20.785){
 		    Fill2DWeightedHistogram("FCAL_Pi0log","","Pi0MassVsChNum_InnerRing",
-					    ch1, pi0Masslog, weight,
+					    ch2, pi0Masslog, weight,
 					    "#pi^{0} Mass Vs. Channel Number; CCDB Index; #pi^{0} Mass",
 					    2800, -0.5, 2799.5, 500, 0.05, 0.7);
 		  }
