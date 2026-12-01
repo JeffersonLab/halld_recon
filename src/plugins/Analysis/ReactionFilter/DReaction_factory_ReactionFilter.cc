@@ -110,6 +110,13 @@ void DReaction_factory_ReactionFilter::Set_Flags(DReaction* locReaction, string 
 		auto locThisFlagString = (locUnderscoreIndex != string::npos) ? locRemainingFlagString.substr(0, locUnderscoreIndex) : locRemainingFlagString;
 
 		//Get the type char
+		if(locThisFlagString.empty()) //e.g. doubled underscore
+		{
+			if(locUnderscoreIndex == string::npos)
+				break;
+			locRemainingFlagString = locRemainingFlagString.substr(locUnderscoreIndex + 1);
+			continue;
+		}
 		auto locFlagTypeChar = locThisFlagString[0];
 
 		//Get the value
@@ -121,6 +128,7 @@ void DReaction_factory_ReactionFilter::Set_Flags(DReaction* locReaction, string 
 			cout << "BUILDING DREACTION, FLAG " << locThisFlagString << " NOT RECOGNIZED." << endl;
 			if(locUnderscoreIndex == string::npos)
 				break;
+			locRemainingFlagString = locRemainingFlagString.substr(locUnderscoreIndex + 1);
 			continue;
 		}
 
