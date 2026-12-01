@@ -272,6 +272,8 @@ jerror_t DGeometry::FindMatKalman(const DVector3 &pos,const DVector3 &mom,
 
   //last_index=0;
   for(unsigned int i=last_index; i<materialmaps.size(); i++){
+    // only the default (last) map is left: the point may lie in a map below last_index, so search from 0
+    if(i==materialmaps.size()-1 && last_index>0){ i=0; last_index=0; }
     jerror_t err = materialmaps[i]->FindMatKalman(pos,KrhoZ_overA,
 						  rhoZ_overA,LnI,chi2c_factor,
 						  chi2a_factor,chi2a_corr,Z);
@@ -314,6 +316,8 @@ jerror_t DGeometry::FindMatKalman(const DVector3 &pos,const DVector3 &mom,
 
   //last_index=0;
   for(unsigned int i=last_index; i<materialmaps.size(); i++){
+    // only the default (last) map is left: the point may lie in a map below last_index, so search from 0
+    if(i==materialmaps.size()-1 && last_index>0){ i=0; last_index=0; }
     jerror_t err = materialmaps[i]->FindMatKalman(pos,KrhoZ_overA,
 						  rhoZ_overA,LnI,Z);
     if(err==NOERROR){
@@ -356,6 +360,8 @@ jerror_t DGeometry::FindMatKalman(const DVector3 &pos,
 
   //last_index=0;
   for(unsigned int i=last_index; i<materialmaps.size(); i++){
+    // only the default (last) map is left: the point may lie in a map below last_index, so search from 0
+    if(i==materialmaps.size()-1 && last_index>0){ i=0; last_index=0; }
     jerror_t err = materialmaps[i]->FindMatKalman(pos,KrhoZ_overA,
 						  rhoZ_overA,LnI,
 						  chi2c_factor,chi2a_factor,
@@ -382,6 +388,8 @@ jerror_t DGeometry::FindMatKalman(const DVector3 &pos,
 
   //last_index=0;
   for(unsigned int i=last_index; i<materialmaps.size(); i++){
+    // only the default (last) map is left: the point may lie in a map below last_index, so search from 0
+    if(i==materialmaps.size()-1 && last_index>0){ i=0; last_index=0; }
     jerror_t err = materialmaps[i]->FindMatKalman(pos,KrhoZ_overA,
 						  rhoZ_overA,LnI,Z);
     if(err==NOERROR){
