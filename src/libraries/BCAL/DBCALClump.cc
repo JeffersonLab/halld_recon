@@ -93,7 +93,7 @@ void DBCALClump::AnalyzeClump(){
     }
     if (loc<999){
       float Counter=0.;
-      while (Sector[loc]==n){
+      while ((unsigned int)loc<Sector.size() && Sector[loc]==n){ // stop at the end of the list
 	ProfileMT[idx] += MeanTime[loc];
 	ProfileTD[idx] += DeltaTime[loc];
 	loc++;
@@ -134,7 +134,7 @@ void DBCALClump::AnalyzeClump(){
     }
     if (loc<999){
       float Counter=0.;
-      while (Sector[loc]==n){
+      while ((unsigned int)loc<Sector.size() && Sector[loc]==n){ // stop at the end of the list
 	ProfileMT[idx] += MeanTime[loc];
 	ProfileTD[idx] += DeltaTime[loc];
 	loc++;
