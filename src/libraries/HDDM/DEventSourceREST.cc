@@ -892,13 +892,20 @@ bool DEventSourceREST::Extract_DTOFPoint(hddm_r::HDDM *record,
 	{
 	  for(; locStatusIterator != locTofStatusList.end(); ++locStatusIterator)
 	    {
-	      int locStatus = locStatusIterator->getStatus(); //horizontal_bar + 47*vertical_bar + 47*47*horizontal_status + 47*47*4*vertical_status
-	      tofpoint->dVerticalBarStatus = locStatus/(47*47*4);
-	      locStatus %= 47*47*4; //Assume compiler optimizes multiplication
-	      tofpoint->dHorizontalBarStatus = locStatus/(47*47);
-	      locStatus %= 47*47;
-	      tofpoint->dVerticalBar = locStatus/47;
-	      tofpoint->dHorizontalBar = locStatus % 47;
+	      int locStatus = locStatusIterator->getStatus(); //horizontal_bar + B*vertical_bar + B*B*horizontal_status + B*B*4*vertical_status
+	      // B = 45 for values < 65536 (every file, and every point on bars <= 44); B = 47 for 65536 + the packing,
+	      // written for points on bars 45 and 46 (see DEventWriterREST)
+	      int locBase = 45;
+	      if (locStatus >= 65536) {
+	        locStatus -= 65536;
+	        locBase = 47;
+	      }
+	      tofpoint->dVerticalBarStatus = locStatus/(locBase*locBase*4);
+	      locStatus %= locBase*locBase*4;
+	      tofpoint->dHorizontalBarStatus = locStatus/(locBase*locBase);
+	      locStatus %= locBase*locBase;
+	      tofpoint->dVerticalBar = locStatus/locBase;
+	      tofpoint->dHorizontalBar = locStatus % locBase;
 	    }
 	}
       // Energy deposition
