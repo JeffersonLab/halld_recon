@@ -806,6 +806,7 @@ void DL1MCTrigger_factory::Process(const std::shared_ptr<const JEvent>& event){
 	
 		// for data, don't add in baseline shifts, since they already exist
 		simu_baseline_fcal = 0;
+		simu_baseline_ecal = 0;
 		simu_baseline_bcal = 0;
 	} else {
 		// Initialize random number generator
