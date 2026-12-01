@@ -115,7 +115,7 @@ void DNeutralShower_factory_PreSelect::Process(const std::shared_ptr<const JEven
 	//Cut on shower energy, BCAL cells, fiducial regions
 	for(size_t loc_i = 0; loc_i < locNeutralShowers.size(); ++loc_i)
 	{
-		if(locNeutralShowers[loc_i]->dDetectorSystem == SYS_FCAL)  // FCAL selections
+		if(locNeutralShowers[loc_i]->dDetectorSystem == SYS_FCAL || locNeutralShowers[loc_i]->dDetectorSystem == SYS_ECAL_FCAL)  // FCAL selections (also FCAL showers merged with an ECAL shower)
 		{
 			if(locNeutralShowers[loc_i]->dEnergy < dMinFCALE) 
 				continue;
@@ -159,6 +159,13 @@ void DNeutralShower_factory_PreSelect::Process(const std::shared_ptr<const JEven
 			const DBCALShower* locBCALShower = NULL;
 			locNeutralShowers[loc_i]->GetSingle(locBCALShower);
 			if(locBCALShower->N_cell < dMinBCALNcell)
+				continue;
+		  }
+		else if(locNeutralShowers[loc_i]->dDetectorSystem == SYS_ECAL)  // ECAL selections: same energy and quality cuts as FCAL
+		  {
+			if(locNeutralShowers[loc_i]->dEnergy < dMinFCALE)
+				continue;
+			if(locNeutralShowers[loc_i]->dQuality < dMinFCALShowerQuality)
 				continue;
 		  }
 		else if(locNeutralShowers[loc_i]->dDetectorSystem == SYS_CCAL)  // CCAL selections
