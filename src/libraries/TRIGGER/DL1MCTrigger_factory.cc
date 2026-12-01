@@ -1378,6 +1378,9 @@ int  DL1MCTrigger_factory::Read_RCDB(const std::shared_ptr<const JEvent>& event,
   {
   // RCDB queries are heavy, so we load the data once for all threads
   std::lock_guard<std::mutex> lock(rcdb_mutex);
+  // the thresholds and windows written below are the statics that Init of every factory copy writes
+  // through SetDefaultParameter under params_mutex (Init never takes rcdb_mutex: no lock-order inversion)
+  std::lock_guard<std::mutex> params_lock(params_mutex);
   
   if(RCDB_LOADED) return 0;
   RCDB_LOADED = true;
