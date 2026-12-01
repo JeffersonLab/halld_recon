@@ -2791,9 +2791,9 @@ void DKinFitter::Update_CovarianceMatrices(bool locDecayingParticlesOnlyFlag)
 
 			//transform errors and set
 			locTempCovarianceMatrix.Similarity(locJacobian);
-			for(int loc_q = 0; loc_q < 7; ++loc_q)
+			for(int loc_q = 0; loc_q < locMatrixSize; ++loc_q)
 			{
-				for(int loc_r = 0; loc_r < 7; ++loc_r)
+				for(int loc_r = 0; loc_r < locMatrixSize; ++loc_r)
 					(*locCovarianceMatrix)(loc_q, loc_r) = locTempCovarianceMatrix(loc_q, loc_r);
 			}
 		}
