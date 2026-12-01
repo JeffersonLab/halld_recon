@@ -119,6 +119,7 @@ void JEventProcessor_FCALpulsepeak::Process(const std::shared_ptr<const JEvent>&
         int m_chan = fcalGeom.channel( dHit.row, dHit.column );
         //uint32_t m_time = dHit.pulse_time;
         uint32_t m_peak = dHit.pulse_peak;
+        if( !fcalGeom.isBlockActive( dHit.row, dHit.column ) ) continue;
         uint32_t m_pedestal = dHit.pedestal;
         //uint32_t m_integral = dHit.pulse_integral;
         
