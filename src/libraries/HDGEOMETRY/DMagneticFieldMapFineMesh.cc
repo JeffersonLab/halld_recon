@@ -707,8 +707,8 @@ void DMagneticFieldMapFineMesh::GetFieldAndGradient(double x,double y,double z,
   dBydx_=dBxdy_;
   dBydy_ = dBrdx_*sin_theta*sin_theta+Br_over_r*cos_theta*cos_theta;
   dBydz_ = dBrdz_*sin_theta;
+  dBzdy_ = dBzdx_*sin_theta; // dBzdx_ still holds dBz/dr here
   dBzdx_ = dBzdx_*cos_theta;
-  dBzdy_ = dBzdx_*sin_theta;
 
   /*
   printf("Grad %f %f %f %f %f %f %f %f %f\n",dBxdx_,dBxdy_,dBxdz_,
