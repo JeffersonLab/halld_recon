@@ -2017,7 +2017,8 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 	//}
 	
 	//double locCCALEnergy = (locCCALShower != NULL) ? locCCALShower->getEnergy() : 0.0;
-	//locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "Energy_CCAL"), locCCALEnergy, locArrayIndex);
+	//the branch is booked (Create_Branches_ChargedHypotheses): fill it, else it keeps whatever the buffer held; charged tracks have no CCAL match
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "Energy_CCAL"), 0.0, locArrayIndex);
 
 	//SHOWER PROPERTIES
 	double locSigLongBCAL = (locBCALShower != NULL) ? locBCALShower->sigLong : 0.0;
