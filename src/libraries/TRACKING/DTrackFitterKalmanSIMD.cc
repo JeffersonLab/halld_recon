@@ -3107,7 +3107,7 @@ double DTrackFitterKalmanSIMD::GetdEdx(double q_over_p,double K_rho_Z_over_A,
 
       // collision loss (Leo eq. 2.66)
       double dEdx_coll
-         =-K_rho_Z_over_A/beta2*(log(0.5*tau_sq*tau_plus_2*m_e_sq)-LnI+f-delta);
+         =-K_rho_Z_over_A/beta2*(log(0.5*tau_sq*tau_plus_2*m_e_sq)-2.*LnI+f-delta);
 
       // radiation loss (Leo eqs. 2.74, 2.76 with Z^2 -> Z(Z+1)
       double a=Z*ALPHA;
