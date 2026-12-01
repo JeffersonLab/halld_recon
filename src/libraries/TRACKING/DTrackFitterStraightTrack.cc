@@ -334,7 +334,7 @@ d=0.;
       //_DBG_ << "t: " << t <<" d " << f_delta <<endl;
       d=f_delta;
     }
-    
+    else{
     // Drift time is within range of table -- interpolate...
     unsigned int index=0;
     index=Locate(cdc_drift_table,t);
@@ -348,6 +348,7 @@ d=0.;
       P=(tcut-t)/tcut;
     }
     d=f_delta*(d_0/f_0*P+1.-P);
+    }
   }
   double VarMs=0.001; // kludge for material effects
   V=CDCDriftVariance(t)+mVarT0*dd_dt*dd_dt+VarMs;
