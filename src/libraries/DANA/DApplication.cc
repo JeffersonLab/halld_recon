@@ -46,7 +46,7 @@ DApplication::DApplication(int argc, char* argv[]) {
 }
 
 DApplication::DApplication(JApplication *app) {
-	m_japp = new JApplication();
+	m_japp = app;
 	InitHallDLibraries(m_japp);
 }
 
