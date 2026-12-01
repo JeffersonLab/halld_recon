@@ -353,7 +353,8 @@ void DECALHit_factory::Finish(void)
 
 
 void  DECALHit_factory::LoadECALConst(ecal_constants_t &table, const vector<double> &ecal_const_ch){
-  for (int ch = 0; ch < static_cast<int>(ecal_const_ch.size()); ch++) {
+  // a CCDB table longer than the channel map must not write past it
+  for (int ch = 0; ch < static_cast<int>(ecal_const_ch.size()) && ch < kECALMaxChannels; ch++) {
     int row = m_row[ch];
     int col = m_column[ch];
     table[row][col] = ecal_const_ch[ch];
