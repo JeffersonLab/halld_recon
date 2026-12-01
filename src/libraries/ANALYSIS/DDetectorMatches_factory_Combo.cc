@@ -156,6 +156,37 @@ void DDetectorMatches_factory_Combo::Process(const std::shared_ptr<const JEvent>
 			locDetectorMatches->Add_Match(locTrackTimeBased, locSCHitMatchParamsVector[loc_j]->dSCHit, locNewMatch);
 		}
 
+		//CTOF
+		vector<shared_ptr<const DCTOFHitMatchParams>> locCTOFHitMatchParamsVector;
+		locDetectorMatches->Get_CTOFMatchParams(locOriginalTrackTimeBased, locCTOFHitMatchParamsVector);
+		for(size_t loc_j = 0; loc_j < locCTOFHitMatchParamsVector.size(); ++loc_j)
+		{
+			auto locNewMatch = std::make_shared<DCTOFHitMatchParams>(*locCTOFHitMatchParamsVector[loc_j]);
+			locNewMatch->dFlightTime *= locEnergyRatio.first;
+			locDetectorMatches->Add_Match(locTrackTimeBased, locCTOFHitMatchParamsVector[loc_j]->dCTOFPoint, locNewMatch);
+		}
+
+		//FMWPC
+		vector<shared_ptr<const DFMWPCMatchParams>> locFMWPCMatchParamsVector;
+		locDetectorMatches->Get_FMWPCMatchParams(locOriginalTrackTimeBased, locFMWPCMatchParamsVector);
+		for(size_t loc_j = 0; loc_j < locFMWPCMatchParamsVector.size(); ++loc_j)
+			locDetectorMatches->Add_Match(locTrackTimeBased, locFMWPCMatchParamsVector[loc_j]);
+
+		//DIRC: the match holds the likelihoods of every mass hypothesis, so the combo-made hypothesis takes it as is
+		shared_ptr<const DDIRCMatchParams> locDIRCMatchParams;
+		if(locDetectorMatches->Get_DIRCMatchParams(locOriginalTrackTimeBased, locDIRCMatchParams))
+			locDetectorMatches->Add_Match(locTrackTimeBased, locDIRCMatchParams);
+
+		//TRD
+		vector<shared_ptr<const DTRDMatchParams>> locTRDMatchParamsVector;
+		locDetectorMatches->Get_TRDMatchParams(locOriginalTrackTimeBased, locTRDMatchParamsVector);
+		for(size_t loc_j = 0; loc_j < locTRDMatchParamsVector.size(); ++loc_j)
+		{
+			auto locNewMatch = std::make_shared<DTRDMatchParams>(*locTRDMatchParamsVector[loc_j]);
+			locNewMatch->dFlightTime *= locEnergyRatio.first;
+			locDetectorMatches->Add_Match(locTrackTimeBased, locNewMatch);
+		}
+
 		//Flight-Time/P Correlations
 		double locFlightTimePCorrelation = 0.0;
 		if(locDetectorMatches->Get_FlightTimePCorrelation(locOriginalTrackTimeBased, SYS_BCAL, locFlightTimePCorrelation))
