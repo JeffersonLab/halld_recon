@@ -575,7 +575,10 @@ void DGeometry::GetMaterials(void) const
 		if(end_pos==string::npos)continue;
 		string name = xpaths[i].substr(start_pos+1, end_pos-(start_pos+1));
 
-		if(GetDMaterial(name))continue; // skip duplicates
+		// skip duplicates (do not call GetDMaterial here: materials_mutex is already held)
+		bool duplicate = false;
+		for(unsigned int j=0; j<materials.size(); j++) if(materials[j]->GetName() == name) duplicate = true;
+		if(duplicate)continue; // skip duplicates
 
 		// Get values
 		char xpath[256];
