@@ -749,28 +749,25 @@ bool DCutAction_TruePID::Perform_Action(const std::shared_ptr<const JEvent>& loc
 			if((locParticles[loc_j]->PID() != dTruePID) && (dTruePID != UnknownParticle))
 				continue;
 
-			for(size_t loc_i = 0; loc_i < locParticles.size(); ++loc_i)
+			if(ParticleCharge(dTruePID) == 0)
 			{
-				if(ParticleCharge(dTruePID) == 0)
-				{
-					double locMatchFOM = 0.0;
-					const DNeutralParticleHypothesis* locNeutralParticleHypothesis = static_cast<const DNeutralParticleHypothesis*>(locParticles[loc_i]);
-					auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locNeutralParticleHypothesis, locMatchFOM);
-					if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
-						return false;
-					if(((Particle_t)locMCThrown->type) != dTruePID)
-						return false;
-				}
-				else
-				{
-					double locMatchFOM = 0.0;
-					const DChargedTrackHypothesis* locChargedTrackHypothesis = static_cast<const DChargedTrackHypothesis*>(locParticles[loc_i]);
-					auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locChargedTrackHypothesis, locMatchFOM);
-					if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
-						return false;
-					if(((Particle_t)locMCThrown->type) != dTruePID)
-						return false;
-				}
+				double locMatchFOM = 0.0;
+				const DNeutralParticleHypothesis* locNeutralParticleHypothesis = static_cast<const DNeutralParticleHypothesis*>(locParticles[loc_j]);
+				auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locNeutralParticleHypothesis, locMatchFOM);
+				if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
+					return false;
+				if(((Particle_t)locMCThrown->type) != dTruePID)
+					return false;
+			}
+			else
+			{
+				double locMatchFOM = 0.0;
+				const DChargedTrackHypothesis* locChargedTrackHypothesis = static_cast<const DChargedTrackHypothesis*>(locParticles[loc_j]);
+				auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locChargedTrackHypothesis, locMatchFOM);
+				if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
+					return false;
+				if(((Particle_t)locMCThrown->type) != dTruePID)
+					return false;
 			}
 		}
 	}
