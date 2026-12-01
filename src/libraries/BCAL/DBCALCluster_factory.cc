@@ -589,7 +589,7 @@ DBCALCluster_factory::overlap( const DBCALCluster& highEClust,
 	bool phi_match = (sigPhi < m_mergeSig) || (deltaPhi < deltaPhi_force_merge);
 
 	//very loose cut to check that the two clusters are in time
-	bool time_match = (highEClust.t() - lowEClust.t()) < m_timeCut;
+	bool time_match = fabs(highEClust.t() - lowEClust.t()) < m_timeCut;
 
 	if(BCALCLUSTERVERBOSE>1) cout << " clust merge: " << " theta match success = " << theta_match << " phi match = " << phi_match << " time match = " << time_match << " high E = " << highEClust.E() << " low E = " << lowEClust.E() << " highE z = " << z1 << " lowE z = " << z2 << " deltaTheta = " << fabs(highEClust.theta()-lowEClust.theta()) << " sigTheta = " << sigTheta << " highE sigTheta = " << highEClust.sigTheta() << " lowE sigTheta = " << lowEClust.sigTheta() << endl;
 
