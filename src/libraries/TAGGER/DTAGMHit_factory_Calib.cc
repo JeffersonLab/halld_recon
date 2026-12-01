@@ -91,7 +91,6 @@ void DTAGMHit_factory_Calib::BeginRun(const std::shared_ptr<const JEvent>& event
     fadc_t_scale    = 0.0625;     // ns per count
     t_base           = 0.;      // ns
 
-    pthread_mutex_unlock(&print_mutex);
     if(print_messages) jout << "In DTAGMHit_factory_Calib, loading constants..." << jendl;
 
     // load base time offset
