@@ -127,7 +127,10 @@ int DTrackHitSelectorTHROWN::FindTrackNumber(const DReferenceTrajectory *rt) con
 		double delta_phi = acos(cos_phi)*1000.0; // in milliradians
 		double chisq = pow(delta_pt/0.04, 2.0) + pow(delta_theta/20.0, 2.0) + pow(delta_phi/20.0, 2.0);
 
-		if(chisq<min_chisq)myid = thrown->myid;
+		if(chisq<min_chisq){
+			min_chisq = chisq;
+			myid = thrown->myid;
+		}
 	}
 	
 	return myid;
