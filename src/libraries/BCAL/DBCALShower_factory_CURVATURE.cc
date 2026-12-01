@@ -154,8 +154,8 @@ void DBCALShower_factory_CURVATURE::Process(const std::shared_ptr<const JEvent>&
       recon_x *= recon_E;
       recon_y *= recon_E;
       recon_theta *= recon_E;
-      recon_E *= recon_E;
       recon_t *= recon_E;
+      recon_E *= recon_E;
     }
     while (overlap.size() != 0){ // If we had an overlap, average the overlapping showers together.
       recon_x += bcal_showers[overlap.back()]->x*bcal_showers[overlap.back()]->E;
