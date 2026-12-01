@@ -3688,7 +3688,7 @@ bool DParticleID::Get_StartTime(const vector<DTrackFitter::Extrapolation_t> &ext
       if (dphi>M_PI) dphi-=2*M_PI;
 
       if (fabs(dphi)<dphi_min){
-	dphi_min=dphi;
+	dphi_min=fabs(dphi);
 	best_sc_match=i;
       }
     }
@@ -3774,7 +3774,7 @@ bool DParticleID::Get_StartTime(const vector<DTrackFitter::Extrapolation_t> &ext
       if (dphi<-M_PI) dphi+=2.*M_PI;
       if (dphi>M_PI) dphi-=2.*M_PI;
       if (fabs(dphi)<dphi_min){
-	dphi_min=dphi;
+	dphi_min=fabs(dphi);
 	dz=pos.z()-bcalpos.z();
 	locP=mom.Mag();
 	BestMatchStartTime=locBCALShowers[i]->t-t;
