@@ -429,7 +429,7 @@ void DTOFHit_factory::Process(const std::shared_ptr<const JEvent>& event)
 	    << endl;
       }
 
-      //continue;
+      continue;
 
     }
     // Initialize pedestal to one found in CCDB, but override it
