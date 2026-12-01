@@ -220,7 +220,7 @@ bool DAnalysisUtilities::Check_IsBDTSignalEvent(const std::shared_ptr<const JEve
 	//at this point, #-steps are final. If exclusive, bail if they don't match
 	if(locExclusiveMatchFlag)
 	{
-		if(locReaction->Get_NumReactionSteps() != locThrownSteps.size())
+		if(locCurrentReaction->Get_NumReactionSteps() != locThrownSteps.size())
 			return false;
 	}
 
