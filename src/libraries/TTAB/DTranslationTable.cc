@@ -1996,6 +1996,7 @@ const DTranslationTable::csc_t
 	  case DTranslationTable::FMWPC:
              if ( det_channel.fmwpc == in_channel.fmwpc )
                 found = true;
+             break;
 	  case DTranslationTable::HELI:
              if ( det_channel.heli == in_channel.heli )
                 found = true;
