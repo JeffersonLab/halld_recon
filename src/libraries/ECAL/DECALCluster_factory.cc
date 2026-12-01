@@ -179,6 +179,10 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
     for (unsigned int j=0;j<num_hits;j++){
       int ic=clusterHits[j].column-min_col+1;
       int ir=clusterHits[j].row-min_row+1;
+      // Two hits of one block can both join the candidate (two pulses within
+      // TIME_CUT); keep the higher-energy hit of the block in the maps used for
+      // the peaks and the time (merged candidates are not ordered by energy).
+      if (imap[ic][ir]>0 && clusterHits[imap[ic][ir]-1].E>=clusterHits[j].E) continue;
       Emap[ic][ir]=clusterHits[j].E;
       imap[ic][ir]=j+1;
       if (clusterHits[j].E>Emax){
