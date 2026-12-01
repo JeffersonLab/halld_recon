@@ -3415,8 +3415,10 @@ jerror_t DTrackFitterKalmanSIMD::KalmanLoop(void){
 	     //                         _DBG_ << endl;
 	     return NOERROR;
             }
-
+	 }
+	 {
             // Save the best values for the parameters and chi2 for now
+            // (also for CDC-only tracks: the save used to sit inside the FDC branch)
             chisq_forward=chisq_;
             ndof_forward=ndf_;
             x=x_;
