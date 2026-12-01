@@ -156,6 +156,14 @@ void DDIRCPmtHit_factory::Process(const std::shared_ptr<const JEvent>& event)
 		    
 		    // discard bad time-over-threshold (negative or too long > 100 ns)
 		    if(timeOverThreshold < 0 || timeOverThreshold > 100) continue;
+
+		    // pair the leading edge only with the first trailing edge that follows it
+		    bool earlierTrail = false;
+		    for (unsigned int k=0; k < digihits.size(); k++) {
+			    if(k==j || digihits[k]->edge == 1 || digihits[k]->channel != digihit_lead->channel) continue;
+			    if(digihits[k]->time >= digihit_lead->time && digihits[k]->time < digihit_trail->time) { earlierTrail = true; break; }
+		    }
+		    if(earlierTrail) continue;
 		    
 		    // throw away hits from bad or noisy channels
 		    dirc_status_state status = static_cast<dirc_status_state>(channel_status[box][channel]);
