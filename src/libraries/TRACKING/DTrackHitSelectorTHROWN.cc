@@ -160,8 +160,9 @@ const DMCTrackHit* DTrackHitSelectorTHROWN::GetMCTrackHit(const DCoordinateSyste
 	for(unsigned int j=0; j<mctrackhits.size(); j++){
 		const DMCTrackHit *mchit = mctrackhits[j];
 		if(mchit->system!=sys) continue;
-		if((trackno_filter>0) && (mchit->track!=trackno_filter)) continue;
-		if((trackno_filter>0) && (!mchit->primary)) continue;
+		// trackno_filter is a DMCThrown::myid. In HDGeant4 output DMCTrackHit::track is the Geant4 track number;
+		// the thrown id is DMCTrackHit::itrack (negative for untracked descendants of that particle).
+		if((trackno_filter>0) && (mchit->itrack!=trackno_filter)) continue;
 		
 		// Find the vector pointing from the wire to the truth point
 		DVector3 pos_truth(mchit->r*cos(mchit->phi), mchit->r*sin(mchit->phi), mchit->z);
