@@ -238,7 +238,9 @@ void JEventProcessor_pi0fcalskim::Process(const std::shared_ptr<const JEvent>& e
   //lockService->RootWriteLock();
   //Double_t p;
   for (unsigned int i=0; i < locTrackTimeBased.size() ; ++i){
-    vector<DTrackFitter::Extrapolation_t>extrapolations=locTrackTimeBased[i]->extrapolations.at(SYS_FCAL);
+    auto fcal_extrapolations=locTrackTimeBased[i]->extrapolations.find(SYS_FCAL);
+    if (fcal_extrapolations==locTrackTimeBased[i]->extrapolations.end()) continue;
+    vector<DTrackFitter::Extrapolation_t>extrapolations=fcal_extrapolations->second;
     if (extrapolations.size()==0) continue;
 
     for (unsigned int j=0; j< locFCALShowers.size(); ++j){

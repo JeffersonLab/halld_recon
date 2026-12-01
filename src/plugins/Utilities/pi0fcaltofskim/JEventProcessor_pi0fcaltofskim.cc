@@ -236,7 +236,9 @@ void JEventProcessor_pi0fcaltofskim::Process(const std::shared_ptr<const JEvent>
   //Double_t p;
   if (TURN_OFF_TRACK_MATCH == 0)
     for (unsigned int i=0; i < locTrackTimeBased.size() ; ++i){
-      vector<DTrackFitter::Extrapolation_t>extrapolations=locTrackTimeBased[i]->extrapolations.at(SYS_FCAL);
+      auto fcal_extrapolations=locTrackTimeBased[i]->extrapolations.find(SYS_FCAL);
+      if (fcal_extrapolations==locTrackTimeBased[i]->extrapolations.end()) continue;
+      vector<DTrackFitter::Extrapolation_t>extrapolations=fcal_extrapolations->second;
       if (extrapolations.size()==0) continue;
       
       for (unsigned int j=0; j< locFCALShowers.size(); ++j){
@@ -282,7 +284,9 @@ void JEventProcessor_pi0fcaltofskim::Process(const std::shared_ptr<const JEvent>
       }
     }
   for (unsigned int i=0; i < locTrackTimeBased.size() ; ++i){
-    vector<DTrackFitter::Extrapolation_t>extrapolations=locTrackTimeBased[i]->extrapolations.at(SYS_ECAL);
+    auto ecal_extrapolations=locTrackTimeBased[i]->extrapolations.find(SYS_ECAL);
+    if (ecal_extrapolations==locTrackTimeBased[i]->extrapolations.end()) continue;
+    vector<DTrackFitter::Extrapolation_t>extrapolations=ecal_extrapolations->second;
       if (extrapolations.size()==0) continue;
       for (unsigned int j=0; j< locECALShowers.size(); ++j){
 	
