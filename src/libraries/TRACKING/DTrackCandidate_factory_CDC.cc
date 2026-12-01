@@ -990,6 +990,23 @@ void DTrackCandidate_factory_CDC::Reject_SuperLayerSeeds_HighSeedDensity(unsigne
 	set<unsigned int>::const_iterator locRejectIterator = locSeedsToReject.begin();
 	int locBeginIndex = -1, locPreviousIndex = 0, locFirstIndex = 0, locEndIndex = 0;
 	set<unsigned int> locSeedsToNotReject;
+
+	//phi region of the current group: the smallest arc that holds every seed of the group (seed index order is not phi order)
+	auto locArcLength = [](double locFirst, double locLast) {double locLength = locLast - locFirst; return (locLength < 0.0) ? locLength + M_TWO_PI : locLength;};
+	auto locArcContains = [&](const pair<double, double>& locArc, const pair<double, double>& locRange)
+		{return locArcLength(locArc.first, locRange.first) + locArcLength(locRange.first, locRange.second) <= locArcLength(locArc.first, locArc.second) + 1.0E-9;};
+	auto locExtendRegion = [&](const pair<double, double>& locRegion, const pair<double, double>& locRange)
+	{
+		pair<double, double> locCandidates[4] = {locRegion, pair<double, double>(locRegion.first, locRange.second), pair<double, double>(locRange.first, locRegion.second), locRange};
+		pair<double, double> locBest(0.0, M_TWO_PI - 1.0E-9); //whole circle if no arc of the endpoints holds both
+		for(auto& locCandidate : locCandidates)
+		{
+			if(locArcContains(locCandidate, locRegion) && locArcContains(locCandidate, locRange) && (locArcLength(locCandidate.first, locCandidate.second) < locArcLength(locBest.first, locBest.second)))
+				locBest = locCandidate;
+		}
+		return locBest;
+	};
+	pair<double, double> locGroupRegion;
 	for(; locRejectIterator != locSeedsToReject.end(); ++locRejectIterator)
 	{
 		unsigned int locCurrentIndex = *locRejectIterator;
@@ -1001,6 +1018,7 @@ void DTrackCandidate_factory_CDC::Reject_SuperLayerSeeds_HighSeedDensity(unsigne
 			locBeginIndex = locCurrentIndex;
 			locPreviousIndex = locCurrentIndex;
 			locEndIndex = locCurrentIndex;
+			locGroupRegion = locMapPhiRanges[locCurrentIndex];
 			locSeedsToNotReject.insert(locBeginIndex);
 			if(DEBUG_LEVEL > 15)
 				cout << "don't reject: " << locBeginIndex << endl;
@@ -1011,12 +1029,14 @@ void DTrackCandidate_factory_CDC::Reject_SuperLayerSeeds_HighSeedDensity(unsigne
 		{
 			locPreviousIndex = locCurrentIndex;
 			locEndIndex = locCurrentIndex;
+			locGroupRegion = locExtendRegion(locGroupRegion, locMapPhiRanges[locCurrentIndex]);
 			continue;
 		}
 		if(Check_IfPhiRangesOverlap(locMapPhiRanges[locCurrentIndex].first, locMapPhiRanges[locCurrentIndex].second, locMapPhiRanges[locPreviousIndex].first - locSearchBinPhiSize, locMapPhiRanges[locPreviousIndex].second))
 		{
 			locPreviousIndex = locCurrentIndex;
 			locEndIndex = locCurrentIndex;
+			locGroupRegion = locExtendRegion(locGroupRegion, locMapPhiRanges[locCurrentIndex]);
 			continue;
 		}
 
@@ -1025,17 +1045,18 @@ void DTrackCandidate_factory_CDC::Reject_SuperLayerSeeds_HighSeedDensity(unsigne
 			cout << "Unmark for rejection: super layer, seed indexes = " << locSuperLayer << ", " << locBeginIndex << ", " << locPreviousIndex << endl;
 
 		//too many seeds in this region: in future super layers, don't assume unmatched seeds in this region are new tracks
-		dRejectedPhiRegions[locSuperLayer].push_back(pair<double, double>(locMapPhiRanges[locBeginIndex].first, locMapPhiRanges[locPreviousIndex].second)); //key: super layer (1-based), as the readers use it
+		dRejectedPhiRegions[locSuperLayer].push_back(locGroupRegion); //key: super layer (1-based), as the readers use it
 
 		locSeedsToNotReject.insert(locPreviousIndex);
 		locSeedsToNotReject.insert(locCurrentIndex); //beginning of new section
 		locBeginIndex = locCurrentIndex;
 		locPreviousIndex = locCurrentIndex;
 		locEndIndex = locCurrentIndex;
+		locGroupRegion = locMapPhiRanges[locCurrentIndex];
 	}
 	locSeedsToNotReject.insert(locEndIndex); //don't reject the last one //will check overlap below
 	if(locBeginIndex != -1) //the last dense region is not pushed inside the loop
-		dRejectedPhiRegions[locSuperLayer].push_back(pair<double, double>(locMapPhiRanges[locBeginIndex].first, locMapPhiRanges[locEndIndex].second));
+		dRejectedPhiRegions[locSuperLayer].push_back(locGroupRegion);
 
 	if(DEBUG_LEVEL > 30)
 		cout << "first phis, last phis = " << locMapPhiRanges[locFirstIndex].first << ", " << locMapPhiRanges[locFirstIndex].second << ", " << locMapPhiRanges[locEndIndex].first << ", " << locMapPhiRanges[locEndIndex].second << endl;
