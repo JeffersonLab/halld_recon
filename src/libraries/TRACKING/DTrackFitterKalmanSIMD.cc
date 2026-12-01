@@ -8363,12 +8363,13 @@ void DTrackFitterKalmanSIMD::TransformCovariance(DMatrix5x5 &C){
    double tanl2=tanl_*tanl_;
    double tanl3=tanl2*tanl_;
    double factor=1./sqrt(1.+tsquare);
-   J(state_z,state_x)=tx_/tsquare;
-   J(state_z,state_y)=ty_/tsquare;
+   // z at the doca: z - (x tx + y ty)/t^2 (same signs as Get7x7ErrorMatrixForward)
+   J(state_z,state_x)=-tx_/tsquare;
+   J(state_z,state_y)=-ty_/tsquare;
    double diff=tx_*tx_-ty_*ty_;
    double frac=1./(tsquare*tsquare);
-   J(state_z,state_tx)=-(x_*diff+2.*tx_*ty_*y_)*frac;
-   J(state_z,state_ty)=-(2.*tx_*ty_*x_-y_*diff)*frac;
+   J(state_z,state_tx)=(x_*diff+2.*tx_*ty_*y_)*frac;
+   J(state_z,state_ty)=(2.*tx_*ty_*x_-y_*diff)*frac;
    J(state_tanl,state_tx)=-tx_*tanl3;
    J(state_tanl,state_ty)=-ty_*tanl3;
    J(state_q_over_pt,state_q_over_p)=1./cosl;
