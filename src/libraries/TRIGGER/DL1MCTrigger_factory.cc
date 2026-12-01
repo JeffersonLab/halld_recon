@@ -1335,6 +1335,13 @@ void DL1MCTrigger_factory::Process(const std::shared_ptr<const JEvent>& event){
 	  trigger->bcal_gtp     =  bcal_gtp_max;
 	  trigger->bcal_gtp_en  =  bcal_gtp_max/BCAL_ADC_PER_MEV/1000.;	  	  
 	  
+	  // ECAL+FCAL sum, same convention as DL1MCTrigger_factory_DATA
+	  trigger->fcal2_en      =  ECAL_TRIG_GAIN*ecal_hit_en + FCAL_TRIG_GAIN*fcal_hit_en;
+	  trigger->fcal2_adc     =  (int)(ECAL_TRIG_GAIN*ecal_ssp_sum1 + FCAL_TRIG_GAIN*fcal_ssp_sum1);
+	  trigger->fcal2_adc_en  =  (ecal_ssp_sum1/ECAL_ADC_PER_MEV + fcal_ssp_sum1/FCAL_ADC_PER_MEV)/1000.;
+	  trigger->fcal2_gtp     =  (int)(ECAL_TRIG_GAIN*ecal_gtp_max + FCAL_TRIG_GAIN*fcal_gtp_max);
+	  trigger->fcal2_gtp_en  =  (ecal_gtp_max/ECAL_ADC_PER_MEV + fcal_gtp_max/FCAL_ADC_PER_MEV)/1000.;
+
 	  Insert(trigger);	 
 	  
 	} else{
