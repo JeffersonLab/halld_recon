@@ -1169,9 +1169,9 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 
 		TVector3 locDeltaXOverMagDeltaXSq = locDeltaX*(1.0/locDeltaX.Mag2());
 
-		locJacobian(0, locVxParamIndex) = locStateSignMultiplier*(locP4.Px()*(locDeltaXOverMagDeltaXSq.X() - 1.0/locDeltaX.X()));
-		locJacobian(1, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Py()*(locDeltaXOverMagDeltaXSq.Y() - 1.0/locDeltaX.Y()));
-		locJacobian(2, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Pz()*(locDeltaXOverMagDeltaXSq.Z() - 1.0/locDeltaX.Z()));
+		locJacobian(0, locVxParamIndex) = locStateSignMultiplier*(locP4.Px()*locDeltaXOverMagDeltaXSq.X() - locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2());
+		locJacobian(1, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Py()*locDeltaXOverMagDeltaXSq.Y() - locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2());
+		locJacobian(2, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Pz()*locDeltaXOverMagDeltaXSq.Z() - locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2());
 
 		locJacobian(0, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Px()*locDeltaXOverMagDeltaXSq.Y());
 		locJacobian(0, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Px()*locDeltaXOverMagDeltaXSq.Z());

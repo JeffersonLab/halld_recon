@@ -1166,9 +1166,9 @@ void DKinFitter::Calc_dF_P4(int locFIndex, const DKinFitParticle* locKinFitParti
 
 		TVector3 locDeltaXOverMagDeltaXSq = locDeltaX*(1.0/locDeltaX.Mag2());
 
-		dF_dEta(locFIndex + 1, locVxParamIndex) = locStateSignMultiplier*locP4.Px()*(locDeltaXOverMagDeltaXSq.X() - 1.0/locDeltaX.X());
-		dF_dEta(locFIndex + 2, locVxParamIndex + 1) = locStateSignMultiplier*locP4.Py()*(locDeltaXOverMagDeltaXSq.Y() - 1.0/locDeltaX.Y());
-		dF_dEta(locFIndex + 3, locVxParamIndex + 2) = locStateSignMultiplier*locP4.Pz()*(locDeltaXOverMagDeltaXSq.Z() - 1.0/locDeltaX.Z());
+		dF_dEta(locFIndex + 1, locVxParamIndex) = locStateSignMultiplier*(locP4.Px()*locDeltaXOverMagDeltaXSq.X() - locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2()); //p is parallel to deltaX: p_x/deltaX.X() = p.deltaX/|deltaX|^2, finite when deltaX.X() = 0
+		dF_dEta(locFIndex + 2, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Py()*locDeltaXOverMagDeltaXSq.Y() - locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2()); //p is parallel to deltaX: p_y/deltaX.Y() = p.deltaX/|deltaX|^2, finite when deltaX.Y() = 0
+		dF_dEta(locFIndex + 3, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Pz()*locDeltaXOverMagDeltaXSq.Z() - locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2()); //p is parallel to deltaX: p_z/deltaX.Z() = p.deltaX/|deltaX|^2, finite when deltaX.Z() = 0
 
 		dF_dEta(locFIndex + 1, locVxParamIndex + 1) = locStateSignMultiplier*locP4.Px()*locDeltaXOverMagDeltaXSq.Y();
 		dF_dEta(locFIndex + 1, locVxParamIndex + 2) = locStateSignMultiplier*locP4.Px()*locDeltaXOverMagDeltaXSq.Z();
@@ -1370,9 +1370,9 @@ void DKinFitter::Calc_dF_MassDerivs(size_t locFIndex, const DKinFitParticle* loc
 		dF_dEta(locFIndex, locEParamIndex) = 2.0*locStateSignMultiplier*(locXP4.E() - locEOverPSq*locXP4.Vect().Dot(locP4.Vect()));
 
 		double locDeltaXDotPXOverMagDeltaXSq = locDeltaX.Dot(locXP4.Vect())/(locDeltaX.Mag2());
-		dF_dEta(locFIndex, locVxParamIndex) = 2.0*locStateSignMultiplier*locP4.Px()*(locXP4.Px()/locDeltaX.X() - locDeltaXDotPXOverMagDeltaXSq);
-		dF_dEta(locFIndex, locVxParamIndex + 1) = 2.0*locStateSignMultiplier*locP4.Py()*(locXP4.Py()/locDeltaX.Y() - locDeltaXDotPXOverMagDeltaXSq);
-		dF_dEta(locFIndex, locVxParamIndex + 2) = 2.0*locStateSignMultiplier*locP4.Pz()*(locXP4.Pz()/locDeltaX.Z() - locDeltaXDotPXOverMagDeltaXSq);
+		dF_dEta(locFIndex, locVxParamIndex) = 2.0*locStateSignMultiplier*(locXP4.Px()*locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2() - locP4.Px()*locDeltaXDotPXOverMagDeltaXSq); //p parallel to deltaX: p_x/deltaX.X() = p.deltaX/|deltaX|^2
+		dF_dEta(locFIndex, locVxParamIndex + 1) = 2.0*locStateSignMultiplier*(locXP4.Py()*locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2() - locP4.Py()*locDeltaXDotPXOverMagDeltaXSq); //p parallel to deltaX: p_y/deltaX.Y() = p.deltaX/|deltaX|^2
+		dF_dEta(locFIndex, locVxParamIndex + 2) = 2.0*locStateSignMultiplier*(locXP4.Pz()*locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2() - locP4.Pz()*locDeltaXDotPXOverMagDeltaXSq); //p parallel to deltaX: p_z/deltaX.Z() = p.deltaX/|deltaX|^2
 
 		dF_dXi(locFIndex, locCommonVxParamIndex) -= dF_dEta(locFIndex, locVxParamIndex);
 		dF_dXi(locFIndex, locCommonVxParamIndex) -= dF_dEta(locFIndex, locVxParamIndex + 1);
@@ -2172,11 +2172,11 @@ void DKinFitter::Calc_dF_Vertex_Decaying_NonAccel(size_t locFIndex, const DKinFi
 			dF_dEta(locFIndex + 1, locEParamIndex) = locStateSignMultiplier*locEnergy*locPiCrossDeltaXX.Y()/locMomentum.Mag2();
 
 			dF_dEta(locFIndex, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq;
-			dF_dEta(locFIndex, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq - locMomentum.Y()*locDeltaX_DecayingSource.Z()/locDeltaX.Y();
-			dF_dEta(locFIndex, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq + locMomentum.Z()*locDeltaX_DecayingSource.Y()/locDeltaX.Z();
-			dF_dEta(locFIndex + 1, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq + locMomentum.X()*locDeltaX_DecayingSource.Z()/locDeltaX.X();
+			dF_dEta(locFIndex, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq - locDeltaX_DecayingSource.Z()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
+			dF_dEta(locFIndex, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq + locDeltaX_DecayingSource.Y()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
+			dF_dEta(locFIndex + 1, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq + locDeltaX_DecayingSource.Z()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
 			dF_dEta(locFIndex + 1, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq;
-			dF_dEta(locFIndex + 1, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq - locMomentum.Z()*locDeltaX_DecayingSource.X()/locDeltaX.Z();
+			dF_dEta(locFIndex + 1, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq - locDeltaX_DecayingSource.X()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
 		}
 		else if(locVertexConstraintFlag == 2) //1 & 3 //py is largest
 		{
@@ -2187,10 +2187,10 @@ void DKinFitter::Calc_dF_Vertex_Decaying_NonAccel(size_t locFIndex, const DKinFi
 			dF_dEta(locFIndex + 1, locEParamIndex) = locStateSignMultiplier*locEnergy*locPiCrossDeltaXX.Z()/locMomentum.Mag2();
 
 			dF_dEta(locFIndex, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq;
-			dF_dEta(locFIndex, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq - locMomentum.Y()*locDeltaX_DecayingSource.Z()/locDeltaX.Y();
-			dF_dEta(locFIndex, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq + locMomentum.Z()*locDeltaX_DecayingSource.Y()/locDeltaX.Z();
-			dF_dEta(locFIndex + 1, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq - locMomentum.X()*locDeltaX_DecayingSource.Y()/locDeltaX.X();
-			dF_dEta(locFIndex + 1, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq + locMomentum.Y()*locDeltaX_DecayingSource.X()/locDeltaX.Y();
+			dF_dEta(locFIndex, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq - locDeltaX_DecayingSource.Z()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
+			dF_dEta(locFIndex, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.X()/locDeltaXiMagSq + locDeltaX_DecayingSource.Y()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
+			dF_dEta(locFIndex + 1, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq - locDeltaX_DecayingSource.Y()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
+			dF_dEta(locFIndex + 1, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq + locDeltaX_DecayingSource.X()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
 			dF_dEta(locFIndex + 1, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq;
 		}
 		else //2 & 3 //px is largest
@@ -2201,11 +2201,11 @@ void DKinFitter::Calc_dF_Vertex_Decaying_NonAccel(size_t locFIndex, const DKinFi
 			dF_dEta(locFIndex, locEParamIndex) = locStateSignMultiplier*locEnergy*locPiCrossDeltaXX.Y()/locMomentum.Mag2();
 			dF_dEta(locFIndex + 1, locEParamIndex) = locStateSignMultiplier*locEnergy*locPiCrossDeltaXX.Z()/locMomentum.Mag2();
 
-			dF_dEta(locFIndex, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq + locMomentum.X()*locDeltaX_DecayingSource.Z()/locDeltaX.X();
+			dF_dEta(locFIndex, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq + locDeltaX_DecayingSource.Z()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
 			dF_dEta(locFIndex, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq;
-			dF_dEta(locFIndex, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq - locMomentum.Z()*locDeltaX_DecayingSource.X()/locDeltaX.Z();
-			dF_dEta(locFIndex + 1, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq - locMomentum.X()*locDeltaX_DecayingSource.Y()/locDeltaX.X();
-			dF_dEta(locFIndex + 1, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq + locMomentum.Y()*locDeltaX_DecayingSource.X()/locDeltaX.Y();
+			dF_dEta(locFIndex, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.Y()/locDeltaXiMagSq - locDeltaX_DecayingSource.X()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
+			dF_dEta(locFIndex + 1, locVxParamIndex) = locStateSignMultiplier*locMomentum.X()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq - locDeltaX_DecayingSource.Y()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
+			dF_dEta(locFIndex + 1, locVxParamIndex + 1) = locStateSignMultiplier*locMomentum.Y()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq + locDeltaX_DecayingSource.X()*locMomentum.Dot(locDeltaX)/locDeltaXiMagSq;
 			dF_dEta(locFIndex + 1, locVxParamIndex + 2) = locStateSignMultiplier*locMomentum.Z()*locDeltaXCrossDeltaXX.Z()/locDeltaXiMagSq;
 		}
 
