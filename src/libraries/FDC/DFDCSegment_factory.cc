@@ -305,9 +305,12 @@ jerror_t DFDCSegment_factory::UpdatePositionsAndCovariance(unsigned int n,
     double dx1_dr1=-r1*(2.*N[0]*N[2]*x1+2.*N[2]*cdist-N[1]*N[1])/xdenom;
     double var_x1=dx1_dr1*dx1_dr1*var_R1;
 
-    CRPhi(k,k)=dRPhi_dx1*dRPhi_dx1*var_x1+dRPhi_dy1*dRPhi_dy1*var_y1
+    // x1 and y1 both follow from the single measured r1: their errors are fully correlated
+    double dRPhi_dr1=dRPhi_dx1*dx1_dr1+dRPhi_dy1*dy1_dr1;
+    double dR_dr1=dR_dx1*dx1_dr1+dR_dy1*dy1_dr1;
+    CRPhi(k,k)=dRPhi_dr1*dRPhi_dr1*var_R1
       +dRPhi_dtanl*dRPhi_dtanl*var_tanl;
-    CR(k,k)=dR_dx1*dR_dx1*var_x1+dR_dy1*dR_dy1*var_y1
+    CR(k,k)=dR_dr1*dR_dr1*var_R1
       +dR_dtanl*dR_dtanl*var_tanl;
 
     // double stemp=sqrt(XYZ(k,0)*XYZ(k,0)+XYZ(k,1)*XYZ(k,1))/(4.*rc);
