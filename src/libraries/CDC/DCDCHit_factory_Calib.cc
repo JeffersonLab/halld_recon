@@ -555,8 +555,8 @@ void DCDCHit_factory_Calib::FindRogueHits(const std::shared_ptr<const JEvent>& e
   digihits[0]->GetSingle(config);
 
   if(config) { 
-      ABIT = config->ABIT;
-      PBIT = config->PBIT; 
+      ABIT = config->ABIT == 0xffff ? 3 : config->ABIT;
+      PBIT = config->PBIT == 0xffff ? 0 : config->PBIT; 
   } else {
       ABIT = 3;
       PBIT = 0;
