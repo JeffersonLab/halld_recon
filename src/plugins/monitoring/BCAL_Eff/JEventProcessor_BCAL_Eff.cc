@@ -510,7 +510,8 @@ void JEventProcessor_BCAL_Eff::Process(const std::shared_ptr<const JEvent> &locE
 	    Int_t pointlayer2=0;
 	    Int_t pointlayer3=0;
 	    Int_t pointlayer4=0;
-	    Int_t module_ndx=0;    // use one of the modules in shower as index
+	    Int_t module_ndx=0;    // use one of the modules in shower as index: the module of the most energetic point
+	    double module_ndx_E=-1.;  // (the order of the associated points is not reproducible between runs)
 	    for (int jj=0; jj<numpoints_per_shower; jj++) {
 
 	       int module = points[jj]->module(); 
@@ -544,7 +545,10 @@ void JEventProcessor_BCAL_Eff::Process(const std::shared_ptr<const JEvent> &locE
 	         if (module == matchedShowers_modules[jjj]) module_in_list = true; 
 	       }
 	       if (!module_in_list) matchedShowers_modules.push_back(module);
-	       module_ndx = module;
+	       if (energy > module_ndx_E || (energy == module_ndx_E && module < module_ndx)) {
+	          module_ndx = module;
+	          module_ndx_E = energy;
+	       }
 
             }
 
