@@ -763,7 +763,7 @@ double DParticleID::Distance_ToTrack(const DFCALShower *locFCALShower,
   const DVector3 fcal_pos=locFCALShower->getPosition();
   // Find minimum distance between track projection and each of the hits
   // associated with the shower.
-  double d2min=(fcal_pos - locProjPos).Mag();
+  double d2min=(fcal_pos - locProjPos).Perp2();
   double xproj=locProjPos.x();
   double yproj=locProjPos.y();
 
@@ -852,7 +852,7 @@ bool DParticleID::Distance_ToTrack(const DReferenceTrajectory* rt, const DFCALSh
 
 	// Find minimum distance between track projection and each of the hits
 	// associated with the shower.
-	double d2min=(fcal_pos - locProjPos).Mag();
+	double d2min=(fcal_pos - locProjPos).Perp2();
 	double xproj=locProjPos.x();
 	double yproj=locProjPos.y();
 	vector<const DFCALCluster*>clusters = locFCALShower->Get<DFCALCluster>();
