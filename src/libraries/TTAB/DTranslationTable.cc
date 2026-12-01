@@ -274,7 +274,7 @@ std::set<uint32_t> DTranslationTable::GetSystemsToParse(string systems, int syst
 		rocid_map[name_to_id[        "BCAL"]] = {31, 32, 33, 34, 35 ,36, 37, 38, 39, 40, 41, 42};
 		rocid_map[name_to_id[         "CDC"]] = {25, 26, 27, 28};
 		rocid_map[name_to_id[        "FCAL"]] = {11, 12, 13, 14 ,15, 16, 17, 18, 19, 20, 21, 22};
-		rocid_map[name_to_id[        "ECAL"]] = {111, 112, 113, 114 ,115, 116, 117};
+		rocid_map[name_to_id[        "ECAL"]] = {111, 112, 114, 115, 116, 117, 118};
 		rocid_map[name_to_id[        "ECAL_REF"]] = {114};
 		rocid_map[name_to_id["FDC_CATHODES"]] = {52, 53, 55, 56, 57, 58, 59, 60, 61, 62};
 		rocid_map[name_to_id[   "FDC_WIRES"]] = {51, 54, 63, 64};
