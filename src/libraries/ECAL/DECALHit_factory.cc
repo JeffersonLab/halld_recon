@@ -316,7 +316,7 @@ void DECALHit_factory::Process(const std::shared_ptr<const JEvent>& event)
 	  hit->E = pulse_int_ped_subt;
 	  hit->t = pulse_time_correct;
 
-	  if (APPLY_WALK_CORRECTION){
+	  if (APPLY_WALK_CORRECTION && pulse_amplitude > 0){
 	    hit->t -= time_walk_par1*pow(pulse_amplitude,time_walk_par2);
 	  }
 
