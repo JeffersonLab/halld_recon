@@ -3741,12 +3741,12 @@ bool DParticleID::Get_StartTime(const vector<DTrackFitter::Extrapolation_t> &ext
   // Apply matching criteria
   bool got_match=false;
   if (TOFPoints[best_tof_match]->Is_XPositionWellDefined()==false){
-    if (dy_at_min<locMatchCut_1D){
+    if (fabs(dy_at_min)<locMatchCut_1D){
       got_match=true;
     }
   }
   else if (TOFPoints[best_tof_match]->Is_YPositionWellDefined()==false){ 
-    if (dx_at_min<locMatchCut_1D){
+    if (fabs(dx_at_min)<locMatchCut_1D){
       got_match=true;
     }
   }
