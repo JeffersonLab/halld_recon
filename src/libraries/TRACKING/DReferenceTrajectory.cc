@@ -2212,9 +2212,9 @@ double DReferenceTrajectory::Straw_dx(const DCoordinateSystem *wire, double radi
 	// not work. Return NaN.
 	if(B.Mag()<1.0E-10)return std::numeric_limits<double>::quiet_NaN();
 	
-	double a = B.Mag();
-	double b = A.Dot(B);
-	double c = A.Mag() - radius;
+	double a = B.Mag2();
+	double b = 2.0*A.Dot(B);
+	double c = A.Mag2() - radius*radius;
 	double d = sqrt(b*b - 4.0*a*c);
 	
 	// The 2 roots should correspond to the 2 intersection points.
