@@ -270,8 +270,8 @@ void JEventProcessor_BCAL_attenlength_gainratio::Process(const std::shared_ptr<c
 			printf("Warning: BCAL_attenlength_gainratio: event %llu: two hits in same end of point\n",(long long unsigned int)eventnumber);
 			continue;
 		}
-		int Vmid0 = (digihits[0]->pulse_peak+digihits[0]->pedestal)/2;
-		int Vmid1 = (digihits[1]->pulse_peak+digihits[1]->pedestal)/2;
+		int Vmid0 = (digihits[0]->pulse_peak+digihits[0]->pedestal/digihits[0]->nsamples_pedestal)/2;
+		int Vmid1 = (digihits[1]->pulse_peak+digihits[1]->pedestal/digihits[1]->nsamples_pedestal)/2;
         if (VERBOSE>=5) printf("BCAL_attenlength_gainratio::evnt() peak %4i ped %3i   peak %4i ped %3i\n", 
                                digihits[0]->pulse_peak,digihits[0]->pedestal,digihits[0]->pulse_peak,digihits[0]->pedestal);
 		if (Vmid0 <= 105 || Vmid1 <= 105 || digihits[0]->pulse_time > 2880 || digihits[1]->pulse_time > 2880)  { // 2880 = 45 samples x 64 subsamples
