@@ -445,10 +445,10 @@ const double DCDCHit_factory_Calib::GetConstant(const cdc_digi_constants_t &the_
     throw JException(str);
   }
   if ( (in_straw <= 0) || 
-       (static_cast<unsigned int>(in_straw) > Nstraws[in_ring]))
+       (static_cast<unsigned int>(in_straw) > Nstraws[in_ring-1]))
     {
       sprintf(str, "Bad straw # requested in DCDCHit_factory::GetConstant()!"
-	      " requested=%d , should be %ud", in_straw, Nstraws[in_ring]);
+	      " requested=%d , should be %ud", in_straw, Nstraws[in_ring-1]);
       std::cerr << str << std::endl;
       throw JException(str);
     }
@@ -470,11 +470,11 @@ const double DCDCHit_factory_Calib::GetConstant(const cdc_digi_constants_t &the_
       throw JException(str);
     }
   if ( (in_digihit->straw <= 0) || 
-       (static_cast<unsigned int>(in_digihit->straw) > Nstraws[in_digihit->ring]))
+       (static_cast<unsigned int>(in_digihit->straw) > Nstraws[in_digihit->ring-1]))
     {
       sprintf(str, "Bad straw # requested in DCDCHit_factory::GetConstant()!"
 	      " requested=%d , should be %ud",
-	      in_digihit->straw, Nstraws[in_digihit->ring]);
+	      in_digihit->straw, Nstraws[in_digihit->ring-1]);
       std::cerr << str << std::endl;
       throw JException(str);
     }
@@ -494,10 +494,10 @@ const double DCDCHit_factory_Calib::GetConstant(const cdc_digi_constants_t &the_
     throw JException(str);
   }
   if ( (in_hit->straw <= 0) || 
-       (static_cast<unsigned int>(in_hit->straw) > Nstraws[in_hit->ring])) {
+       (static_cast<unsigned int>(in_hit->straw) > Nstraws[in_hit->ring-1])) {
     sprintf(str, "Bad straw # requested in DCDCHit_factory::GetConstant()!"
 	    " requested=%d , should be %ud",
-	    in_hit->straw, Nstraws[in_hit->ring]);
+	    in_hit->straw, Nstraws[in_hit->ring-1]);
     std::cerr << str << std::endl;
     throw JException(str);
   }

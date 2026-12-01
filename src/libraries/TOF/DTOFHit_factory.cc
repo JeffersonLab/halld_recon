@@ -751,7 +751,7 @@ const double DTOFHit_factory::GetConstant( const tof_digi_constants_t &the_table
 {
     char str[256];
 
-    if( (in_plane < 0) || (in_plane > TOF_NUM_PLANES)) {
+    if( (in_plane < 0) || (in_plane >= TOF_NUM_PLANES)) {
         sprintf(str, "Bad module # requested in DTOFHit_factory::GetConstant()! requested=%d , should be 1-%d", in_plane, TOF_NUM_PLANES);
         cerr << str << endl;
         throw JException(str);
@@ -770,9 +770,9 @@ const double DTOFHit_factory::GetConstant( const tof_digi_constants_t &the_table
     // we have two ends, indexed as 0/1 
     // could be north/south or up/down depending on the bar orientation
     if(in_end == 0) {
-        return the_table[in_plane][in_bar].first;
+        return the_table[in_plane][in_bar-1].first;
     } else {
-        return the_table[in_plane][in_bar].second;
+        return the_table[in_plane][in_bar-1].second;
     }
 }
 
