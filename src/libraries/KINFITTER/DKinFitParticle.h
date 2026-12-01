@@ -85,12 +85,12 @@ class DKinFitParticle : public DResettable
 		void Set_CommonTime(double locCommonTime){dCommonSpacetimeVertex.SetT(locCommonTime);}
 		void Set_CommonSpacetimeVertex(TLorentzVector locCommonSpacetimeVertex){dCommonSpacetimeVertex = locCommonSpacetimeVertex;}
 
-		void Set_PxParamIndex(char locPxParamIndex){dPxParamIndex = locPxParamIndex;}
-		void Set_VxParamIndex(char locVxParamIndex){dVxParamIndex = locVxParamIndex;}
-		void Set_TParamIndex(char locTParamIndex){dTParamIndex = locTParamIndex;}
-		void Set_CommonVxParamIndex(char locCommonVxParamIndex){dCommonVxParamIndex = locCommonVxParamIndex;}
-		void Set_CommonTParamIndex(char locCommonTParamIndex){dCommonTParamIndex = locCommonTParamIndex;}
-		void Set_EParamIndex(char locEParamIndex){dEParamIndex = locEParamIndex;}
+		void Set_PxParamIndex(int locPxParamIndex){dPxParamIndex = locPxParamIndex;}
+		void Set_VxParamIndex(int locVxParamIndex){dVxParamIndex = locVxParamIndex;}
+		void Set_TParamIndex(int locTParamIndex){dTParamIndex = locTParamIndex;}
+		void Set_CommonVxParamIndex(int locCommonVxParamIndex){dCommonVxParamIndex = locCommonVxParamIndex;}
+		void Set_CommonTParamIndex(int locCommonTParamIndex){dCommonTParamIndex = locCommonTParamIndex;}
+		void Set_EParamIndex(int locEParamIndex){dEParamIndex = locEParamIndex;}
 
 		void Set_IsNeutralShowerFlag(bool locIsNeutralShowerFlag){dIsNeutralShowerFlag = locIsNeutralShowerFlag;}
 		void Set_VertexConstraintFlag(unsigned char locVertexConstraintFlag){dVertexConstraintFlag = locVertexConstraintFlag;}
@@ -131,12 +131,12 @@ class DKinFitParticle : public DResettable
 
 		bool Get_VertexP4AtProductionVertex(void) const{return dVertexP4AtProductionVertex;}
 
-		char Get_PxParamIndex(void) const{return dPxParamIndex;}
-		char Get_VxParamIndex(void) const{return dVxParamIndex;}
-		char Get_TParamIndex(void) const{return dTParamIndex;}
-		char Get_CommonVxParamIndex(void) const{return dCommonVxParamIndex;}
-		char Get_CommonTParamIndex(void) const{return dCommonTParamIndex;}
-		char Get_EParamIndex(void) const{return dEParamIndex;}
+		int Get_PxParamIndex(void) const{return dPxParamIndex;}
+		int Get_VxParamIndex(void) const{return dVxParamIndex;}
+		int Get_TParamIndex(void) const{return dTParamIndex;}
+		int Get_CommonVxParamIndex(void) const{return dCommonVxParamIndex;}
+		int Get_CommonTParamIndex(void) const{return dCommonTParamIndex;}
+		int Get_EParamIndex(void) const{return dEParamIndex;}
 
 		int Get_CovMatrixEParamIndex(void) const{return ((dCovarianceMatrix == NULL) ? -1 : ((dCovarianceMatrix->GetNcols() >= 7) ? -1 : 0));}
 		int Get_CovMatrixPxParamIndex(void) const{return ((dCovarianceMatrix == NULL) ? -1 : ((dCovarianceMatrix->GetNcols() >= 7) ? 0 : -1));}
@@ -179,12 +179,12 @@ class DKinFitParticle : public DResettable
 
 		unsigned char dVertexConstraintFlag; //unused unless in vertex fit //can choose between equations //only for non-accelerating particles not constrained in time
 
-		char dEParamIndex;
-		char dPxParamIndex;
-		char dVxParamIndex;
-		char dTParamIndex;
-		char dCommonVxParamIndex;
-		char dCommonTParamIndex;
+		int dEParamIndex;
+		int dPxParamIndex;
+		int dVxParamIndex;
+		int dTParamIndex;
+		int dCommonVxParamIndex;
+		int dCommonTParamIndex;
 
 		//Decaying particles are reconstructed from these particles //ignored if not decaying
 		set<shared_ptr<DKinFitParticle>> dFromInitialState;
