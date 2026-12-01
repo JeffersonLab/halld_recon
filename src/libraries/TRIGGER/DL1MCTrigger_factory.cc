@@ -831,6 +831,7 @@ void DL1MCTrigger_factory::Process(const std::shared_ptr<const JEvent>& event){
 	       
 
 	DL1MCTrigger *trigger = new DL1MCTrigger;
+	for(int kk = 0; kk < 32; kk++) trigger->trig_time[kk] = -1000;   // the constructor leaves trig_time unset
 
 
 
@@ -1256,6 +1257,9 @@ void DL1MCTrigger_factory::Process(const std::shared_ptr<const JEvent>& event){
 	if(ecal_installed) l1_found = FindTriggersECAL(trigger);  
 	else l1_found = FindTriggers(trigger,sc_hits);
 
+	// a BCAL-only (type 2) trigger sets only trig_time[2]
+	if(l1_found && (trigger->trig_time[0] == -1000)) trigger->trig_time[0] = trigger->trig_time[2];
+
 
 	if(VERBOSE == 5){
 	  for(int ii = 0; ii < sample; ii++){
@@ -1592,6 +1596,10 @@ int  DL1MCTrigger_factory::Read_RCDB(const std::shared_ptr<const JEvent>& event,
 	  cout << " Incorrect Trigger type " << triggerTypes[jj][1] << endl;
 	}
 	
+	// FCAL_EMAX / BCAL_EMAX not given in the config line: no upper limit (the memset left 0, which clamps every sum to 0)
+	if(trigger_tmp.gtp.fcal_max == 0) trigger_tmp.gtp.fcal_max = ECAL_EMAX;   // default 65535
+	if(trigger_tmp.gtp.bcal_max == 0) trigger_tmp.gtp.bcal_max = BCAL_EMAX;   // default 65535
+
 	if(trig_found > 0){
 	  triggers_enabled.push_back(trigger_tmp);
 	}
