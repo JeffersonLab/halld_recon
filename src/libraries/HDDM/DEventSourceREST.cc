@@ -2352,6 +2352,7 @@ bool DEventSourceREST::Extract_DEventHitStatistics(hddm_r::HDDM *record,
    hddm_r::HitStatisticsList slist = (hddm_r::HitStatisticsList)record->getHitStatisticses();
    if (slist.size() != 0 && slist().getJtag() == tag) {
       DEventHitStatistics *stats = new DEventHitStatistics;
+      stats->ecal_blocks = 0;   // not stored in REST
       hddm_r::StartCountersList starts = slist().getStartCounterses();
       stats->start_counters = (starts.size() > 0)? starts().getCount() : 0;
       hddm_r::CdcStrawsList straws = slist().getCdcStrawses();

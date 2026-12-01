@@ -644,6 +644,8 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 		blocks().setCount(hitStats[0]->fcal_blocks);
 		hddm_r::CcalBlocksList bloccs = stats().addCcalBlockses(1);
 		bloccs().setCount(hitStats[0]->ccal_blocks);
+		hddm_r::TofPaddlesList paddles = stats().addTofPaddleses(1);
+		paddles().setCount(hitStats[0]->tof_paddles);
 		hddm_r::DircPMTsList pmts = stats().addDircPMTses(1);
 		pmts().setCount(hitStats[0]->dirc_PMTs);
 	}
