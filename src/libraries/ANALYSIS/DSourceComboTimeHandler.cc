@@ -280,7 +280,8 @@ void DSourceComboTimeHandler::Get_CommandLineCuts(void)
 
 		//is cut parameters: extract and save
 		//CUT PARAMETERS SHOULD BE SEPARATED BY SPACES
-		dPIDTimingCuts_TF1Params[locPID][locSystem].clear(); //get rid of previous cut values
+		const string locFullKeyValue = locKeyValue;
+		vector<double> locParsedParams; //replaces the previous (default) cut values only when at least one number is read
 		while(true)
 		{
 			locUnderscoreIndex = locKeyValue.find('_');
@@ -290,16 +291,24 @@ void DSourceComboTimeHandler::Get_CommandLineCuts(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+			{
+				//not a number, or an empty piece: stop here (a continue would parse the same piece forever)
+				cerr << "WARNING: COMBO_TIMECUT:" << locParamPair.first << " = \"" << locFullKeyValue << "\": \"" << locValueString << "\" is not a number; "
+					<< (locParsedParams.empty() ? "the default cut is kept" : "the numbers before it are used") << endl;
+				break;
+			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
 			//save locParameter and truncate locKeyValue (or break if done)
-			dPIDTimingCuts_TF1Params[locPID][locSystem].push_back(locParameter);
+			locParsedParams.push_back(locParameter);
 			if(locUnderscoreIndex == string::npos)
 				break;
 			locKeyValue = locKeyValue.substr(locUnderscoreIndex + 1);
 		}
+		if(locParsedParams.empty())
+			continue; //nothing read: keep the previous (default) cut values
+		dPIDTimingCuts_TF1Params[locPID][locSystem] = locParsedParams;
 	}
 }
 
