@@ -187,6 +187,8 @@ void DCCALShower_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
 	//------------------------------------------------------//
 	//----------  Read shower timewalk parameters ----------//
 	
+	timewalk_p0.clear(); timewalk_p1.clear(); timewalk_p2.clear(); timewalk_p3.clear();
+	Nonlin_p0.clear(); Nonlin_p1.clear(); Nonlin_p2.clear(); Nonlin_p3.clear();
 	vector< vector<double> > timewalk_params;
 	if( jcalib->Get("/CCAL/shower_timewalk_correction",timewalk_params) )
 	  jout << "Error loading /CCAL/shower_timewalk_correction !" << endl;
