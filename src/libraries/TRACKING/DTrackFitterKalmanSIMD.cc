@@ -960,10 +960,18 @@ DTrackFitter::fit_status_t DTrackFitterKalmanSIMD::FitTrack(void)
    fit_params.setMomentum(mom);
    // Since we subtracted mT0 when creating hit objects used in the fit, add
    // this back in to get the estimate for T0 from the chambers
-   mT0MinimumDriftTime+=mT0;
-   fit_params.setTime(mT0MinimumDriftTime);
    fit_params.setPID(IDTrack(charge, MASS));
-   fit_params.setT0(mT0MinimumDriftTime,4.,mT0Detector);
+   if (mT0MinimumDriftTime<1e6){
+     mT0MinimumDriftTime+=mT0;
+     fit_params.setTime(mT0MinimumDriftTime);
+     fit_params.setT0(mT0MinimumDriftTime,4.,mT0Detector);
+   }
+   else{
+     // No hit on the trajectory gave a drift time (initial value 1e6 left):
+     // keep the start time the fit used
+     fit_params.setTime(mT0);
+     fit_params.setT0(mT0,input_params.t0_err(),input_params.t0_detector());
+   }
 
    if (DEBUG_LEVEL>0){
       _DBG_ << "----- Pass: " 
