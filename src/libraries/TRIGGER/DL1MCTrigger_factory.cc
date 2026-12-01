@@ -239,7 +239,7 @@ void DL1MCTrigger_factory::Init()
   time_shift = 100;
 
   time_min  =  0;
-  time_max  =  (sample - 1)*max_adc_bins;
+  time_max  =  (sample - 1)*time_stamp;
   
   vector< vector<double > > fcal_gains_temp(DFCALGeometry::kBlocksTall, 
 					    vector<double>(DFCALGeometry::kBlocksWide));
