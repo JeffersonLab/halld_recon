@@ -1680,8 +1680,8 @@ bool DEventSourceREST::Extract_DTrackTimeBased(hddm_r::HDDM *record,
 	   hddm_r::McmatchList::iterator locMcmatchIterator = locMCMatchesList.begin();
 		if(locMcmatchIterator == locMCMatchesList.end())
 		{
-			tra->dCDCRings = 0;
-			tra->dFDCPlanes = 0;
+			tra->dMCThrownMatchMyID = -1;
+			tra->dNumHitsMatchedToThrown = 0;
 		}
 		else //should only be 1
 		{
