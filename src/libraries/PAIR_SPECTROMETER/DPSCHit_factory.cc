@@ -247,6 +247,10 @@ void DPSCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
       // Look for existing hits to see if there is a match
       // or create new one if there is no match
       DPSCHit *hit = FindMatch(arm, module, T);
+      // a TDC hit already matched to this fADC hit: keep the one closer to the fADC time
+      if (hit != nullptr && hit->has_TDC &&
+          fabs(T - hit->time_fadc) >= fabs(hit->time_tdc - hit->time_fadc))
+        continue;
       if (hit == nullptr) {
           hit = new DPSCHit;
           hit->arm    = arm;
@@ -303,14 +307,12 @@ DPSCHit* DPSCHit_factory::FindMatch(DPSGeometry::Arm arm, int module, double T)
     if(hit->arm != arm) continue;
     if(hit->module != module) continue;
                 
-    double delta_T = fabs(T - hit->t);
+    double delta_T = fabs(T - hit->time_fadc); // hit->t is overwritten by an earlier TDC match
     if(delta_T > DELTA_T_ADC_TDC_MAX) continue;
-
-    return hit;
                 
     // if there are multiple hits, pick the one that is closest in time
     if(best_match != nullptr) {
-      if(delta_T < fabs(best_match->t - T))
+      if(delta_T < fabs(best_match->time_fadc - T))
 	best_match = hit;
     } else {
       best_match = hit;
