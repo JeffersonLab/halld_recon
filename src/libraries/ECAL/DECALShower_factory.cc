@@ -71,6 +71,10 @@ void DECALShower_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
     ECAL_C_EFFECTIVE = ecal_parms["ECAL_C_EFFECTIVE"];
     //jout<<"ECAL_C_EFFECTIVE = "<<ECAL_C_EFFECTIVE<<endl;
   }
+  else {
+    // without it every ECAL shower time would use an uninitialised speed
+    throw JException("ECAL/ecal_parms has no ECAL_C_EFFECTIVE");
+  }
   map<string,double>ecal_E_correction_parms;
   jcalib->Get("ECAL/E_correction_parms",ecal_E_correction_parms);
   E_CORRECTION_PAR1=ecal_E_correction_parms["p1"];
