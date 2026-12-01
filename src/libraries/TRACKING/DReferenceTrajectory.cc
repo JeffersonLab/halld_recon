@@ -777,7 +777,7 @@ void DReferenceTrajectory::Swim(const DVector3 &pos, const DVector3 &mom, double
 		// Swim to next
 		double ds=stepper.Step(NULL,&swim_step->B);
 		if (cov){
-		  PropagateCovariance(ds,q,mass_sq,mom,pos,swim_step->B,mycov);
+		  PropagateCovariance(ds,q,mass_sq,swim_step->mom,swim_step->origin,swim_step->B,mycov);
 		  swim_step->cov_t_t=mycov(6,6);
 		  swim_step->cov_px_t=mycov(6,0);
 		  swim_step->cov_py_t=mycov(6,1);
