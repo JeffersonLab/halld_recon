@@ -1045,7 +1045,7 @@ void JEventProcessor_cal_cal::Process(const std::shared_ptr<const JEvent>& event
     for (int i = 0; i < 3; i ++) {
       double chi2 = TMath::Power((wggP4[i].M() - m_pi0) / 8.0e-3,2.0);
       if (chi2 < best_chi2) {
-	chi2 = best_chi2;
+	best_chi2 = chi2;
 	ibest = i;
       }
     }
@@ -1123,7 +1123,7 @@ void JEventProcessor_cal_cal::Process(const std::shared_ptr<const JEvent>& event
     for (int i = 0; i < 3; i ++) {
       double chi2 = TMath::Power((wggP4[i].M() - m_pi0) / 8.0e-3,2.0);
       if (chi2 < best_chi2 /*&& 0.11 < wggP4[i].M() && wggP4[i].M() < 0.16*/) {
-	chi2 = best_chi2;
+	best_chi2 = chi2;
 	ibest = i;
       }
     }
