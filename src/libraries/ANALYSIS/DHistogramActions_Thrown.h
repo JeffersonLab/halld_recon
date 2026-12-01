@@ -122,6 +122,7 @@ class DHistogramAction_ParticleComboGenReconComparison : public DAnalysisAction
 		deque<map<Particle_t, TH1I*> > dHistDeque_DeltaT_TOF;
 		deque<map<Particle_t, TH1I*> > dHistDeque_DeltaT_BCAL;
 		deque<map<Particle_t, TH1I*> > dHistDeque_DeltaT_FCAL;
+		deque<map<Particle_t, TH1I*> > dHistDeque_DeltaT_ECAL; //ECAL and merged ECAL+FCAL (neutral only)
 		deque<map<Particle_t, TH1I*> > dHistDeque_DeltaVertexZ;
 		deque<map<Particle_t, TH2I*> > dHistDeque_DeltaPOverPVsP;
 		deque<map<Particle_t, TH2I*> > dHistDeque_DeltaPOverPVsTheta;
@@ -142,6 +143,7 @@ class DHistogramAction_ParticleComboGenReconComparison : public DAnalysisAction
 		deque<map<Particle_t, TH1I*> > dHistDeque_TimePull_BCAL;
 		deque<map<Particle_t, TH1I*> > dHistDeque_TimePull_TOF;
 		deque<map<Particle_t, TH1I*> > dHistDeque_TimePull_FCAL;
+		deque<map<Particle_t, TH1I*> > dHistDeque_TimePull_ECAL;
 
 		deque<map<Particle_t, TH2I*> > dHistDeque_TimePullVsTheta_CDC;
 		deque<map<Particle_t, TH2I*> > dHistDeque_TimePullVsTheta_BCAL;
@@ -152,6 +154,7 @@ class DHistogramAction_ParticleComboGenReconComparison : public DAnalysisAction
 		deque<map<Particle_t, TH2I*> > dHistDeque_TimePullVsP_ST;
 		deque<map<Particle_t, TH2I*> > dHistDeque_TimePullVsP_TOF;
 		deque<map<Particle_t, TH2I*> > dHistDeque_TimePullVsP_FCAL;
+		deque<map<Particle_t, TH2I*> > dHistDeque_TimePullVsP_ECAL;
 
 		set<const JObject*> dPreviouslyHistogrammedBeamParticles;
 		set<pair<size_t, pair<Particle_t, const JObject*> > > dPreviouslyHistogrammedParticles;
@@ -369,6 +372,7 @@ class DHistogramAction_GenReconTrackComparison : public DAnalysisAction
 		map<Particle_t, TH1I*> dHistMap_DeltaT_TOF;
 		map<Particle_t, TH1I*> dHistMap_DeltaT_BCAL;
 		map<Particle_t, TH1I*> dHistMap_DeltaT_FCAL;
+		map<Particle_t, TH1I*> dHistMap_DeltaT_ECAL; //ECAL and merged ECAL+FCAL (neutral only)
 		map<Particle_t, TH1I*> dHistMap_DeltaVertexZ;
 		map<Particle_t, TH2I*> dHistMap_DeltaPOverPVsP;
 		map<Particle_t, TH2I*> dHistMap_DeltaPOverPVsTheta;
@@ -390,6 +394,7 @@ class DHistogramAction_GenReconTrackComparison : public DAnalysisAction
 		map<Particle_t, TH1I*> dHistMap_TimePull_BCAL;
 		map<Particle_t, TH1I*> dHistMap_TimePull_TOF;
 		map<Particle_t, TH1I*> dHistMap_TimePull_FCAL;
+		map<Particle_t, TH1I*> dHistMap_TimePull_ECAL;
 
 		map<Particle_t, TH2I*> dHistMap_TimePullVsTheta_CDC;
 		map<Particle_t, TH2I*> dHistMap_TimePullVsTheta_BCAL;
@@ -400,6 +405,7 @@ class DHistogramAction_GenReconTrackComparison : public DAnalysisAction
 		map<Particle_t, TH2I*> dHistMap_TimePullVsP_ST;
 		map<Particle_t, TH2I*> dHistMap_TimePullVsP_TOF;
 		map<Particle_t, TH2I*> dHistMap_TimePullVsP_FCAL;
+		map<Particle_t, TH2I*> dHistMap_TimePullVsP_ECAL;
 };
 
 class DHistogramAction_TruePID : public DAnalysisAction
