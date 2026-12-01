@@ -873,6 +873,7 @@ jerror_t DReferenceTrajectory::GetIntersectionWithRadius(double R,
 
   if(Nswim_steps<1){
     _DBG_<<"No swim steps! You must \"Swim\" the track before calling GetIntersectionWithRadius(...)"<<endl;
+    return VALUE_OUT_OF_RANGE;
   }
   // Return early if the radius at the end of the reference trajectory is still less than R
   double outer_radius=swim_steps[Nswim_steps-1].origin.Perp();
@@ -980,7 +981,7 @@ jerror_t DReferenceTrajectory::GetIntersectionWithPlane(const DVector3 &origin, 
 	
 	// Return early if the z-position of the plane with which we are 
 	// intersecting is beyong the reference trajectory.
-	if (origin.z()>swim_steps[Nswim_steps-1].origin.z()){
+	if (Nswim_steps<1 || origin.z()>swim_steps[Nswim_steps-1].origin.z()){
 	  return VALUE_OUT_OF_RANGE;
 	}
 	// Find the closest swim step to the position where the track crosses
