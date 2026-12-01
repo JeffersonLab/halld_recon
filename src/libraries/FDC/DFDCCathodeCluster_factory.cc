@@ -221,7 +221,11 @@ void DFDCCathodeCluster_factory::pique(vector<const DFDCHit*>& H)
 			if(iend>=H.size()) break;
 			if( (H[iend]->element - H[iend-1]->element) > 1 ) break;
 		}
-		if( (iend-istart)<2 ) continue; // don't allow single strip clusters
+		// count distinct strips: two hits on one strip in the same time slice are not two strips
+		uint32_t nstrips=1;
+		for(uint32_t i=istart+1; i<iend; i++)
+			if(H[i]->element != H[i-1]->element) nstrips++;
+		if( nstrips<2 ) { istart = iend-1; continue; } // don't allow single strip clusters
 		
 		// istart should now point to beginning of cluster 
 		// and iend to one past end of cluster
@@ -231,6 +235,7 @@ void DFDCCathodeCluster_factory::pique(vector<const DFDCHit*>& H)
 		newCluster->gPlane  = first_hit->gPlane;
 		newCluster->plane   = first_hit->plane;
 		for(uint32_t i=istart; i<iend; i++){
+			if(i>istart && H[i]->element == H[i-1]->element) continue; // keep the earliest hit of each strip
 			newCluster->q_tot += H[i]->q;
 			newCluster->members.push_back(H[i]);
 		}
