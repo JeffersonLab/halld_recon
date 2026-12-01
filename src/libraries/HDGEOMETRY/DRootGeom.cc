@@ -43,7 +43,10 @@ DRootGeom::DRootGeom(JApplication *japp, unsigned int run_number)
 //---------------------------------
 DRootGeom::~DRootGeom()
 {
-  if(DRGeom != NULL)
+  // hddsroot() builds into the global gGeoManager and returns it, so the DRootGeom objects of
+  // every run of a job share one TGeoManager. Delete it once: ~TGeoManager sets gGeoManager to
+  // null, so the objects of the other runs see a pointer that is no longer current and leave it.
+  if(DRGeom != NULL && DRGeom == gGeoManager)
     delete DRGeom;
 }
 
