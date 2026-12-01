@@ -217,8 +217,7 @@ void DTOFPaddleHit_factory::Process(const std::shared_ptr<const JEvent>& event)
     if ((bar < FirstShortBar) || (bar > LastShortBar)) {
       for (unsigned int j=0; j<P1hitsR.size(); j++){      
 	if (bar==P1hitsR[j]->bar
-	    && fabs(P1hitsR[j]->t-P1hitsL[i]->t)<TIME_COINCIDENCE_CUT
-	    && (P1hitsL[i]->dE>E_THRESHOLD || P1hitsR[j]->dE>E_THRESHOLD)){
+	    && fabs(P1hitsR[j]->t-P1hitsL[i]->t)<TIME_COINCIDENCE_CUT){
 	  found = 1;
 	}
       }
@@ -248,8 +247,7 @@ void DTOFPaddleHit_factory::Process(const std::shared_ptr<const JEvent>& event)
     if ((bar < FirstShortBar) || (bar > LastShortBar)) {
       for (unsigned int j=0; j<P1hitsL.size(); j++){      
 	if (bar==P1hitsL[j]->bar
-	    && fabs(P1hitsL[j]->t-P1hitsR[i]->t)<TIME_COINCIDENCE_CUT
-	    && (P1hitsR[i]->dE>E_THRESHOLD || P1hitsL[j]->dE>E_THRESHOLD)){
+	    && fabs(P1hitsL[j]->t-P1hitsR[i]->t)<TIME_COINCIDENCE_CUT){
 	  found = 1;
 	}
       }
@@ -306,8 +304,7 @@ void DTOFPaddleHit_factory::Process(const std::shared_ptr<const JEvent>& event)
     if ((bar < FirstShortBar) || (bar > LastShortBar)) {
       for (unsigned int j=0; j<P2hitsR.size(); j++){      
 	if (bar==P2hitsR[j]->bar
-	    && fabs(P2hitsR[j]->t-P2hitsL[i]->t)<TIME_COINCIDENCE_CUT
-	    && (P2hitsL[i]->dE>E_THRESHOLD || P2hitsR[j]->dE>E_THRESHOLD)){
+	    && fabs(P2hitsR[j]->t-P2hitsL[i]->t)<TIME_COINCIDENCE_CUT){
 	  found = 1;
 	}
       }
@@ -337,8 +334,7 @@ void DTOFPaddleHit_factory::Process(const std::shared_ptr<const JEvent>& event)
     if ((bar < FirstShortBar) || (bar > LastShortBar)) {
       for (unsigned int j=0; j<P2hitsL.size(); j++){      
 	if (bar==P2hitsL[j]->bar
-	    && fabs(P2hitsL[j]->t-P2hitsR[i]->t)<TIME_COINCIDENCE_CUT
-	    && (P2hitsR[i]->dE>E_THRESHOLD || P2hitsL[j]->dE>E_THRESHOLD)){
+	    && fabs(P2hitsL[j]->t-P2hitsR[i]->t)<TIME_COINCIDENCE_CUT){
 	  found = 1;
 	}
       }
