@@ -955,7 +955,7 @@ jerror_t DHelicalFit::FitTrack(void)
 		Sxy += deltaZ*deltaPhi;
 		//cout<<__FILE__<<":"<<__LINE__<<" deltaZ="<<deltaZ<<" deltaPhi="<<deltaPhi<<" Sxy(i)="<<deltaZ*deltaPhi<<endl;
 	}
-	float dzdphi = Syy/Sxy;
+	dzdphi = Syy/Sxy;
 	z_vertex = z_mean - phi_mean*dzdphi;
 //cout<<__FILE__<<":"<<__LINE__<<" z_mean="<<z_mean<<" phi_mean="<<phi_mean<<" dphidz="<<dphidz<<" Sxy="<<Sxy<<" Syy="<<Syy<<" z_vertex="<<z_vertex<<endl;
 	
