@@ -2356,8 +2356,8 @@ void DTranslationTable::ReadTranslationTable(JCalibration *jcalib)
    jout << Get_TT().size() << " channels defined in translation table" << std::endl;
    XML_ParserFree(xmlParser);
 
-   pthread_mutex_unlock(&Get_TT_Mutex());
    Get_TT_Initialized() = true;
+   pthread_mutex_unlock(&Get_TT_Mutex());
 }
 
 //---------------------------------
