@@ -1883,6 +1883,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
 		      locDIRCMatchParams->dNPhotons = dircIter->getNphotons();
 		      locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], std::const_pointer_cast<const DDIRCMatchParams>(locDIRCMatchParams));
 	      }
+	      locDetectorMatches->Set_DIRCTrackMatchParamsMap(locDIRCTrackMatchParams);
       }
 
       const hddm_r::BcalMatchParamsList &bcalList = iter->getBcalMatchParamses();
