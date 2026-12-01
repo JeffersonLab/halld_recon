@@ -193,6 +193,11 @@ void DNeutralShower_factory::Process(const std::shared_ptr<const JEvent>& event)
 	      
 	      // Flag that this shower is a combination of ECAL and FCAL showers
 	      mData[loc_j]->dDetectorSystem=SYS_ECAL_FCAL;
+
+	      // Covariance of the merged shower: energies add, positions and
+	      // time are energy-weighted (computed below from the fractions)
+	      const TMatrixFSym locVF=*(mData[loc_j]->dCovarianceMatrix);
+	      const TMatrixFSym &locVE=locECALShowers[loc_i]->ExyztCovariance;
 	      
 	      // Get the combined energy
 	      double locE_ECAL=locECALShowers[loc_i]->E;
@@ -210,6 +215,19 @@ void DNeutralShower_factory::Process(const std::shared_ptr<const JEvent>& event)
 	      // Energy-weighted position
 	      DVector3 locPos=ecal_frac*locEcalPos+fcal_frac*locFcalPos;
 	      mData[loc_j]->dSpacetimeVertex.SetVect(locPos);
+
+	      auto locMergedCov = dResourcePool_TMatrixFSym->Get_SharedResource();
+	      locMergedCov->ResizeTo(5, 5);
+	      (*locMergedCov)(0,0)=locVF(0,0)+locVE(0,0);
+	      for (int k=1;k<5;k++){
+		(*locMergedCov)(0,k)=(*locMergedCov)(k,0)
+		  =fcal_frac*locVF(0,k)+ecal_frac*locVE(0,k);
+		for (int m=1;m<5;m++){
+		  (*locMergedCov)(k,m)=fcal_frac*fcal_frac*locVF(k,m)
+		    +ecal_frac*ecal_frac*locVE(k,m);
+		}
+	      }
+	      mData[loc_j]->dCovarianceMatrix=locMergedCov;
 	      
 	      // Add the ECAL shower as an associated object
 	      mData[loc_j]->AddAssociatedObject(locECALShowers[loc_i]);
