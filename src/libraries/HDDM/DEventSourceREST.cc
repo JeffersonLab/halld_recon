@@ -1456,6 +1456,10 @@ bool DEventSourceREST::Extract_DCCALShower(hddm_r::HDDM *record,
       shower->chi2 = iter->getChi2();
       
       shower->type = iter->getType();
+      // ClusterType and PeakType follow from type, as DCCALShower_factory sets them
+      int showTypeVal = (iter->getType())/10;
+      shower->ClusterType = static_cast<ClusterType_t>( showTypeVal/2 );
+      shower->PeakType = static_cast<PeakType_t>( showTypeVal%2 );
       shower->dime = iter->getDime();
       shower->id = iter->getId();
       shower->idmax = iter->getIdmax();
