@@ -822,7 +822,7 @@ void DTrackCandidate_factory::DoRefit(DHelicalFit &fit,
       }
     }
     // Initialize fit.tanl in case new line fit does not work
-    fit.tanl=M_PI_2-atan(fdccan->dMomentum.Theta());
+    fit.tanl=tan(M_PI_2-fdccan->dMomentum.Theta());
     fit.FitLineRiemann();
     
     // Estimate Bz
