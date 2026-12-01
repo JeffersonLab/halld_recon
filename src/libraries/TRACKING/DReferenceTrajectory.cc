@@ -348,6 +348,11 @@ void DReferenceTrajectory::FastSwimForHitSelection(const DVector3 &pos, const DV
     double Rsq=swim_step->origin.Perp2();
     double z=swim_step->origin.Z();
     if (z>345. || z<0. || Rsq>60.*60.){
+      // fill the multiple-scattering sums of this last step too
+      swim_step->itheta02 = itheta02;
+      swim_step->itheta02s = itheta02s;
+      swim_step->itheta02s2 = itheta02s2;
+      swim_step->invX0=Nswim_steps/X0sum;
       Nswim_steps++; break;
     }
 
