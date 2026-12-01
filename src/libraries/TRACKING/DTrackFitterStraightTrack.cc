@@ -1306,7 +1306,7 @@ jerror_t DTrackFitterStraightTrack::KalmanFilter(DMatrix4x1 &S,DMatrix4x4 &C,
   DMatrix1x4 H_CDC;  // Track projection matrix
   DMatrix4x1 H_T_CDC; // Transpose of track projection matrix
   DMatrix4x1 K_CDC;  // Kalman gain matrix
-  double V_CDC;
+  double V_CDC=1.15*(0.78*0.78/12.); // wire-based value, as in the central KalmanFilter
 
   const double d_EPS=1e-8;
   
