@@ -431,10 +431,16 @@ void DTrackCandidate_factory::Process(const std::shared_ptr<const JEvent>& event
 	}
 	can->dMinimumDriftTime=minDriftTime;
 	
-	can->chisq=fdccan->chisq;
-	can->Ndof=fdccan->Ndof;
-    
-	can->dCharge=fdccan->dCharge;
+	if (num_axial>2){ // take the refit's results
+	  can->chisq=fit.chisq;
+	  can->Ndof=fit.ndof;
+	  can->dCharge=FactorForSenseOfRotation*fit.h;
+	}
+	else{
+	  can->chisq=fdccan->chisq;
+	  can->Ndof=fdccan->Ndof;
+	  can->dCharge=fdccan->dCharge;
+	}
 	can->dMomentum=mom;
 	can->dPosition=pos;
 	
