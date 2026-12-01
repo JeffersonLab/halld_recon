@@ -229,9 +229,6 @@ void JEventSource_EVIOpp::Open() {
 
 	if(VERBOSE>0) evioout << "Success opening event source \"" << source_name << "\"!" <<endl;
 	
-	// Create dispatcher thread
-	dispatcher_thread = new thread(&JEventSource_EVIOpp::Dispatcher, this);
-
 	// Create worker threads
 	for(uint32_t i=0; i<NTHREADS; i++){
 		DEVIOWorkerThread *w = new DEVIOWorkerThread(this, parsed_events, MAX_PARSED_EVENTS, PARSED_EVENTS_MUTEX, PARSED_EVENTS_CV, ROCIDS_TO_PARSE);
@@ -256,6 +253,9 @@ void JEventSource_EVIOpp::Open() {
 		w->run_number_seed     = run_number_seed;
 		worker_threads.push_back(w);
 	}
+
+	// Create dispatcher thread (after the workers: it iterates worker_threads and reads their settings)
+	dispatcher_thread = new thread(&JEventSource_EVIOpp::Dispatcher, this);
 	
 	// Create emulator objects
 
@@ -496,8 +496,8 @@ void JEventSource_EVIOpp::Dispatcher(void)
 		
 		// Wake up worker thread to handle event
 		thr->jobtype = (DEVIOWorkerThread::JOBTYPE)myjobtype;
+		thr->istreamorder = istreamorder++; // before in_use: the worker reads it once in_use is set
 		thr->in_use = true;
-		thr->istreamorder = istreamorder++;
 
 		thr->cv.notify_all();
 	}

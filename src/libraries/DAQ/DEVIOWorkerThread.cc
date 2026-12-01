@@ -163,10 +163,12 @@ void DEVIOWorkerThread::Run(void)
 		}
 		
 		// Reset and mark us as available for use
+		// (read the quit bit first: after in_use=false the dispatcher may write the next jobtype)
+		bool quit = (jobtype & JOB_QUIT);
 		jobtype = JOB_NONE;
 		in_use  = false;
 
-		if( jobtype & JOB_QUIT       ) break;		
+		if( quit ) break;
 	}
 
 	in_use  = false;
