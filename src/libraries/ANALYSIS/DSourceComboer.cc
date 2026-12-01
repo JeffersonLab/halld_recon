@@ -303,7 +303,7 @@ void DSourceComboer::Get_CommandLineCuts_dEdx(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+				break; //not a number: stop (the same token would be parsed forever)
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
@@ -379,7 +379,7 @@ void DSourceComboer::Get_CommandLineCuts_EOverP(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+				break; //not a number: stop (the same token would be parsed forever)
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
@@ -452,7 +452,7 @@ void DSourceComboer::Get_CommandLineCuts_Beta(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+				break; //not a number: stop (the same token would be parsed forever)
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
