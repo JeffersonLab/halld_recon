@@ -1524,6 +1524,8 @@ bool DEventSourceREST::Extract_DTrackTimeBased(hddm_r::HDDM *record,
 
       tra->Ndof = fit.getNdof();
       tra->chisq = fit.getChisq();
+      const hddm_r::TrackFlagsList& locTrackFlagsList = iter->getTrackFlagses();
+      tra->flags = (locTrackFlagsList.size() > 0) ? locTrackFlagsList.begin()->getFlags() : DTrackTimeBased::FLAG__GOODFIT;
       tra->FOM = TMath::Prob(tra->chisq, tra->Ndof);
       tra->setTime(fit.getT0());
       DVector3 track_pos(fit.getX0(),fit.getY0(),fit.getZ0());
