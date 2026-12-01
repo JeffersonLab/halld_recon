@@ -247,7 +247,7 @@ void JEventProcessor_CalCal2::Process(const std::shared_ptr<const JEvent> &event
     auto diff=ecalshowers[i]->pos-vertex;
     double dt=t0-(ecalshowers[i]->t-diff.Mag()/29.98);
     hProtonECALGammaTimeDiff->Fill(dt);
-    if (dt>TIME_CUT) continue;
+    if (fabs(dt)>TIME_CUT) continue;
     
     // Get the cluster object associated with this shower
     auto cluster=ecalshowers[i]->GetSingle<DECALCluster>();
