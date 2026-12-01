@@ -1518,25 +1518,27 @@ bool DEventSourceREST::Extract_DTrackTimeBased(hddm_r::HDDM *record,
 
    vector<DTrackTimeBased*> data;
 
+   // which tracks to keep: not those with NaN momentum, nor duplicates (Get_TrackIndexMap)
+   vector<int> locTrackIndexMap = Get_TrackIndexMap(record, tag);
+
    // loop over chargedTrack records
    const hddm_r::ChargedTrackList &tracks = record->getChargedTracks();
    hddm_r::ChargedTrackList::iterator iter;
+   size_t locFileIndex = 0;
    for (iter = tracks.begin(); iter != tracks.end(); ++iter) {
       if (iter->getJtag() != tag) {
          continue;
       }
-
-      //check for momentum nans
       const hddm_r::TrackFit &fit = iter->getTrackFit();
       float Px = fit.getPx();
       float Py = fit.getPy();
       float Pz = fit.getPz();
-      
-      if (isnan(Px) || isnan(Py) || isnan(Px)) {
-	jout << "Ignored a track hypothesis containing nans" << endl;
-	continue;
+      if (locTrackIndexMap[locFileIndex++] < 0) {
+         if (std::isnan(Px) || std::isnan(Py) || std::isnan(Pz))
+            jout << "Ignored a track hypothesis containing nans" << endl;
+         continue;
       }
-    
+
       DTrackTimeBased *tra = new DTrackTimeBased();
       tra->trackid = 0;
       tra->candidateid = iter->getCandidateId();
@@ -1763,43 +1765,63 @@ bool DEventSourceREST::Extract_DTrackTimeBased(hddm_r::HDDM *record,
       data.push_back(tra);
    }
    
-   if( PRUNE_DUPLICATE_TRACKS && (data.size() > 1) ) {
-   		vector< int > indices_to_erase;
-   		
-   		 for( unsigned int i=0; i<data.size()-1; i++ ) {
-  			for( unsigned int j=i+1; j<data.size(); j++ ) {
-				if(find(indices_to_erase.begin(), indices_to_erase.end(), j) != indices_to_erase.end())
-					continue;
-					
-				// look through the remaining tracks for duplicates
-   				// (1) if there is a track with the same candidate/PID and worse chi^2, reject that track
-   				// (2) if there is a track with the same candidate/PID and better chi^2, reject this track
-				if( (data[i]->candidateid == data[j]->candidateid) 
-					&& (data[i]->PID() == data[j]->PID()) ) {  // is a duplicate track
-					if(data[i]->chisq < data[j]->chisq) {
-						indices_to_erase.push_back(j);
-					 } else	{	
-						indices_to_erase.push_back(i);	
-					}	
-				}
-			}
-   		}
-		
-		// create the new set of tracks
-		vector<DTrackTimeBased*> new_data;
-		for( unsigned int i=0; i<data.size(); i++ ) {
-			if(find(indices_to_erase.begin(), indices_to_erase.end(), i) != indices_to_erase.end())
-				continue;
-
-			new_data.push_back(data[i]);
-		}
-		data = new_data;   // replace the set of tracks with the pruned one
-   }
-
    // Copy into factory
    factory->Set(data);
 
    return true; //NOERROR;
+}
+
+//--------------------------------
+// Get_TrackIndexMap
+//--------------------------------
+vector<int> DEventSourceREST::Get_TrackIndexMap(hddm_r::HDDM *record, const string& tag) const
+{
+   /// For each chargedTrack record with this tag, in file order, the position
+   /// of the DTrackTimeBased that Extract_DTrackTimeBased makes from it, or -1
+   /// if the track is dropped: momentum with a NaN component, or (with
+   /// REST:PRUNE_DUPLICATE_TRACKS) another track of the same candidate and
+   /// particle type has a smaller chi^2 (on a tie the later one is kept).
+
+   struct TrackKey {int candidate; int ptype; float chisq;};
+   vector<TrackKey> locKeys;
+   vector<int> locMap;
+   const hddm_r::ChargedTrackList &tracks = record->getChargedTracks();
+   hddm_r::ChargedTrackList::iterator iter;
+   for (iter = tracks.begin(); iter != tracks.end(); ++iter) {
+      if (iter->getJtag() != tag)
+         continue;
+      const hddm_r::TrackFit &fit = iter->getTrackFit();
+      bool locNaN = std::isnan(fit.getPx()) || std::isnan(fit.getPy()) || std::isnan(fit.getPz());
+      locMap.push_back(locNaN? -1 : 0);
+      locKeys.push_back(TrackKey{iter->getCandidateId(), (int)iter->getPtype(), fit.getChisq()});
+   }
+
+   if (PRUNE_DUPLICATE_TRACKS) {
+      for (size_t i=0; i < locKeys.size(); ++i) {
+         if (locMap[i] < 0)
+            continue;
+         for (size_t j=i+1; j < locKeys.size(); ++j) {
+            if (locMap[j] < 0)
+               continue;
+            if (locKeys[i].candidate == locKeys[j].candidate && locKeys[i].ptype == locKeys[j].ptype) {
+               if (locKeys[i].chisq < locKeys[j].chisq) {
+                  locMap[j] = -1;
+               }
+               else {
+                  locMap[i] = -1;
+                  break;
+               }
+            }
+         }
+      }
+   }
+
+   int locKept = 0;
+   for (size_t i=0; i < locMap.size(); ++i) {
+      if (locMap[i] >= 0)
+         locMap[i] = locKept++;
+   }
+   return locMap;
 }
 
 //--------------------------------
@@ -1819,6 +1841,18 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
 
    vector<const DTrackTimeBased*> locTrackTimeBasedVector;
    locEvent->Get(locTrackTimeBasedVector);
+
+   // the matches refer to tracks by their position in the file; the reader
+   // may have dropped some of them (Get_TrackIndexMap). The tracks are those
+   // of the default tag, as fetched above.
+   vector<const DTrackTimeBased*> locTracksByFileIndex;
+   for (int locIndex : Get_TrackIndexMap(record, "")) {
+      bool locKept = (locIndex >= 0) && ((size_t)locIndex < locTrackTimeBasedVector.size());
+      locTracksByFileIndex.push_back(locKept? locTrackTimeBasedVector[locIndex] : nullptr);
+   }
+   auto locTrackOf = [&locTracksByFileIndex](size_t locTrackIndex) -> const DTrackTimeBased* {
+      return (locTrackIndex < locTracksByFileIndex.size())? locTracksByFileIndex[locTrackIndex] : nullptr;
+   };
 
    vector<const DSCHit*> locSCHits;
    locEvent->Get(locSCHits);
@@ -1865,9 +1899,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       for(; dircIter != dircList.end(); ++dircIter)
       {
 	      size_t locTrackIndex = dircIter->getTrack();
-	      if(locTrackIndex >= locTrackTimeBasedVector.size()) continue;
-
-	      auto locTrackTimeBased = locTrackTimeBasedVector[locTrackIndex];
+	      auto locTrackTimeBased = locTrackOf(locTrackIndex);
 	      if( !locTrackTimeBased ) continue;
 
 	      auto locDIRCMatchParams = std::make_shared<DDIRCMatchParams>();
@@ -1880,7 +1912,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
 		      double locFlightTime = dircIter->getT();
 
 		      if( locParticleID->Get_DIRCLut()->CalcLUT(locProjPos, locProjMom, locDIRCHits, locFlightTime, locTrackTimeBased->mass(), locDIRCMatchParams, locDIRCBarHits, locDIRCTrackMatchParams) )
-			  locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], std::const_pointer_cast<const DDIRCMatchParams>(locDIRCMatchParams));
+			  locDetectorMatches->Add_Match(locTrackTimeBased, std::const_pointer_cast<const DDIRCMatchParams>(locDIRCMatchParams));
 	      }
 	      else {
 		      // add hits to match list
@@ -1905,7 +1937,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
 		      locDIRCMatchParams->dLikelihoodKaon = dircIter->getLk();
 		      locDIRCMatchParams->dLikelihoodProton = dircIter->getLp();
 		      locDIRCMatchParams->dNPhotons = dircIter->getNphotons();
-		      locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], std::const_pointer_cast<const DDIRCMatchParams>(locDIRCMatchParams));
+		      locDetectorMatches->Add_Match(locTrackTimeBased, std::const_pointer_cast<const DDIRCMatchParams>(locDIRCMatchParams));
 	      }
       }
 
@@ -1915,6 +1947,8 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       {
          size_t locShowerIndex = bcalIter->getShower();
          size_t locTrackIndex = bcalIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
 
          auto locShowerMatchParams = std::make_shared<DBCALShowerMatchParams>();
          locShowerMatchParams->dBCALShower = locBCALShowers[locShowerIndex];
@@ -1925,7 +1959,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
          locShowerMatchParams->dDeltaPhiToShower = bcalIter->getDeltaphi();
          locShowerMatchParams->dDeltaZToShower = bcalIter->getDeltaz();
 
-         locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], locBCALShowers[locShowerIndex], std::const_pointer_cast<const DBCALShowerMatchParams>(locShowerMatchParams));
+         locDetectorMatches->Add_Match(locTrack, locBCALShowers[locShowerIndex], std::const_pointer_cast<const DBCALShowerMatchParams>(locShowerMatchParams));
       }
 
       const hddm_r::FcalMatchParamsList &fcalList = iter->getFcalMatchParamses();
@@ -1934,6 +1968,8 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       {
          size_t locShowerIndex = fcalIter->getShower();
          size_t locTrackIndex = fcalIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
 
          auto locShowerMatchParams = std::make_shared<DFCALShowerMatchParams>();
          locShowerMatchParams->dFCALShower = locFCALShowers[locShowerIndex];
@@ -1952,7 +1988,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
 	   locShowerMatchParams->dE3x3=fcalEnergyIter->getE3x3();
 	   locShowerMatchParams->dE5x5=fcalEnergyIter->getE5x5();
 	 }
-         locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], locFCALShowers[locShowerIndex], std::const_pointer_cast<const DFCALShowerMatchParams>(locShowerMatchParams));
+         locDetectorMatches->Add_Match(locTrack, locFCALShowers[locShowerIndex], std::const_pointer_cast<const DFCALShowerMatchParams>(locShowerMatchParams));
       }
 
       const hddm_r::FcalSingleHitMatchParamsList &fcalSingleHitList = iter->getFcalSingleHitMatchParamses();
@@ -1960,6 +1996,8 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       for(; fcalSingleHitIter != fcalSingleHitList.end(); ++fcalSingleHitIter)
       {
          size_t locTrackIndex = fcalSingleHitIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
 
          auto locSingleHitMatchParams = std::make_shared<DFCALSingleHitMatchParams>();
          locSingleHitMatchParams->dEHit = fcalSingleHitIter->getEhit();
@@ -1970,7 +2008,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
          locSingleHitMatchParams->dPathLength = fcalSingleHitIter->getPathlength();
          locSingleHitMatchParams->dDOCAToHit = fcalSingleHitIter->getDoca();
 
-         locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex],std::const_pointer_cast<const DFCALSingleHitMatchParams>(locSingleHitMatchParams));
+         locDetectorMatches->Add_Match(locTrack,std::const_pointer_cast<const DFCALSingleHitMatchParams>(locSingleHitMatchParams));
       }
 
       // Lead tungstate insert
@@ -1980,6 +2018,8 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       {
          size_t locShowerIndex = ecalIter->getShower();
          size_t locTrackIndex = ecalIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
 
          auto locShowerMatchParams = std::make_shared<DECALShowerMatchParams>();
          locShowerMatchParams->dECALShower = locECALShowers[locShowerIndex];
@@ -1989,7 +2029,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
          locShowerMatchParams->dPathLength = ecalIter->getPathlength();
          locShowerMatchParams->dDOCAToShower = ecalIter->getDoca();
 
-         locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], locECALShowers[locShowerIndex], std::const_pointer_cast<const DECALShowerMatchParams>(locShowerMatchParams));
+         locDetectorMatches->Add_Match(locTrack, locECALShowers[locShowerIndex], std::const_pointer_cast<const DECALShowerMatchParams>(locShowerMatchParams));
       }
 
       const hddm_r::EcalSingleHitMatchParamsList &ecalSingleHitList = iter->getEcalSingleHitMatchParamses();
@@ -1997,6 +2037,8 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       for(; ecalSingleHitIter != ecalSingleHitList.end(); ++ecalSingleHitIter)
       {
          size_t locTrackIndex = ecalSingleHitIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
 
          auto locSingleHitMatchParams = std::make_shared<DECALSingleHitMatchParams>();
          locSingleHitMatchParams->dEHit = ecalSingleHitIter->getEhit();
@@ -2007,7 +2049,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
          locSingleHitMatchParams->dPathLength = ecalSingleHitIter->getPathlength();
          locSingleHitMatchParams->dDOCAToHit = ecalSingleHitIter->getDoca();
 
-         locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex],std::const_pointer_cast<const DECALSingleHitMatchParams>(locSingleHitMatchParams));
+         locDetectorMatches->Add_Match(locTrack,std::const_pointer_cast<const DECALSingleHitMatchParams>(locSingleHitMatchParams));
       }
 
       const hddm_r::ScMatchParamsList &scList = iter->getScMatchParamses();
@@ -2016,6 +2058,8 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       {
          size_t locHitIndex = scIter->getHit();
          size_t locTrackIndex = scIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
 
          auto locSCHitMatchParams = std::make_shared<DSCHitMatchParams>();
          locSCHitMatchParams->dSCHit = locSCHits[locHitIndex];
@@ -2028,7 +2072,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
          locSCHitMatchParams->dPathLength = scIter->getPathlength();
          locSCHitMatchParams->dDeltaPhiToHit = scIter->getDeltaphi();
 
-         locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], locSCHits[locHitIndex], std::const_pointer_cast<const DSCHitMatchParams>(locSCHitMatchParams));
+         locDetectorMatches->Add_Match(locTrack, locSCHits[locHitIndex], std::const_pointer_cast<const DSCHitMatchParams>(locSCHitMatchParams));
       }
 
       const hddm_r::TofMatchParamsList &tofList = iter->getTofMatchParamses();
@@ -2037,6 +2081,8 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       {
          size_t locHitIndex = tofIter->getHit();
          size_t locTrackIndex = tofIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
 
          auto locTOFHitMatchParams = std::make_shared<DTOFHitMatchParams>();
          locTOFHitMatchParams->dTOFPoint = locTOFPoints[locHitIndex];
@@ -2052,7 +2098,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
          locTOFHitMatchParams->dDeltaXToHit = tofIter->getDeltax();
          locTOFHitMatchParams->dDeltaYToHit = tofIter->getDeltay();
 
-         locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], locTOFPoints[locHitIndex], std::const_pointer_cast<const DTOFHitMatchParams>(locTOFHitMatchParams));
+         locDetectorMatches->Add_Match(locTrack, locTOFPoints[locHitIndex], std::const_pointer_cast<const DTOFHitMatchParams>(locTOFHitMatchParams));
 	 
 	 // dE/dx per plane
 	 const hddm_r::TofDedxList& locTofDedxList = tofIter->getTofDedxs();
@@ -2089,6 +2135,8 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       for(; fmwpcIter != fmwpcList.end(); ++fmwpcIter)
       {
          size_t locTrackIndex = fmwpcIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
 	 const hddm_r::FmwpcDataList &fmwpcDataList = fmwpcIter->getFmwpcDatas();
 	 hddm_r::FmwpcDataList::iterator fmwpcDataIter = fmwpcDataList.begin();
 
@@ -2099,7 +2147,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
 	   locFMWPCMatchParams->dDists.push_back(fmwpcDataIter->getDist());
 	   locFMWPCMatchParams->dClosestWires.push_back(fmwpcDataIter->getClosestwire());
 	 }
-	 locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], std::const_pointer_cast<const DFMWPCMatchParams>(locFMWPCMatchParams));
+	 locDetectorMatches->Add_Match(locTrack, std::const_pointer_cast<const DFMWPCMatchParams>(locFMWPCMatchParams));
       }
 
       // Extract track matching data for CTOF
@@ -2109,6 +2157,8 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       {
          size_t locHitIndex = ctofIter->getHit();
          size_t locTrackIndex = ctofIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
 
          auto locCTOFHitMatchParams = std::make_shared<DCTOFHitMatchParams>();
          locCTOFHitMatchParams->dCTOFPoint = locCTOFPoints[locHitIndex];
@@ -2117,7 +2167,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
          locCTOFHitMatchParams->dDeltaXToHit = ctofIter->getDeltax();
          locCTOFHitMatchParams->dDeltaYToHit = ctofIter->getDeltay();
 
-         locDetectorMatches->Add_Match(locTrackTimeBasedVector[locTrackIndex], locCTOFPoints[locHitIndex], std::const_pointer_cast<const DCTOFHitMatchParams>(locCTOFHitMatchParams));
+         locDetectorMatches->Add_Match(locTrack, locCTOFPoints[locHitIndex], std::const_pointer_cast<const DCTOFHitMatchParams>(locCTOFHitMatchParams));
       }
 
       const hddm_r::BcalDOCAtoTrackList &bcaldocaList = iter->getBcalDOCAtoTracks();
@@ -2153,9 +2203,11 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
       for(; correlationIter != correlationList.end(); ++correlationIter)
       {
          size_t locTrackIndex = correlationIter->getTrack();
+         const DTrackTimeBased* locTrack = locTrackOf(locTrackIndex);
+         if(locTrack == nullptr) continue;
          DetectorSystem_t locDetectorSystem = (DetectorSystem_t)correlationIter->getSystem();
          double locCorrelation = correlationIter->getCorrelation();
-         locDetectorMatches->Set_FlightTimePCorrelation(locTrackTimeBasedVector[locTrackIndex], locDetectorSystem, locCorrelation);
+         locDetectorMatches->Set_FlightTimePCorrelation(locTrack, locDetectorSystem, locCorrelation);
       }
 
       data.push_back(locDetectorMatches);
