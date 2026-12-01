@@ -2806,7 +2806,7 @@ void DTrackFitterKalmanSIMD::FastStep(DVector2 &xy,double ds, double dEdx,
   if (fabs(dEdx)>EPS){
     double one_over_p_sq=one_over_p*one_over_p;
     double E=sqrt(1./one_over_p_sq+mass2); 
-    S(state_q_over_p)-=S(state_q_over_pt)*one_over_p_sq*E*dEdx*ds;    
+    S(state_q_over_pt)-=S(state_q_over_pt)*one_over_p_sq*E*dEdx*ds;    
   }
 }
 
