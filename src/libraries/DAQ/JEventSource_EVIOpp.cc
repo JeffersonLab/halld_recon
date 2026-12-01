@@ -648,6 +648,7 @@ void JEventSource_EVIOpp::FinishEvent(JEvent &event)
 	// effectively serializes everything done here. (Don't delete all
 	// objects in pe which can be slow.)
 	DParsedEvent *pe = const_cast<DParsedEvent*>(event.GetSingle<DParsedEvent>());
+	if(pe == nullptr) return; // no parsed event attached: JANA's event skip also finishes the event that found the end of input
 	pe->in_use = false; // return pe to pool
 	
 	NEVENTS_PROCESSED++;
