@@ -538,7 +538,7 @@ bool DTrackFitter::ExtrapolateToRadius(double R,
 	DVector3 delta = prevpos - pos;
 	pos+=alpha*delta;
 	// Flight time and path length (approximate)
-	double ds=(1.-alpha)*delta.Mag();
+	double ds=alpha*delta.Mag();
 	double v=(extrap.s-prev.s)/(extrap.t-prev.t);
 	s-=ds;
 	t-=ds/v;
