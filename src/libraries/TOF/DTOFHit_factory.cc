@@ -264,7 +264,8 @@ void DTOFHit_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
     if(calibration->Get(locTOFWalkCorrectionType.c_str(), walkcorrtype)) {
       jout<<"\033[1;31m";  // red text";
       jout<< "Error loading "<<locTOFWalkCorrectionType<<" !\033[0m" << endl;
-      return; // (jerror_t)101;
+      // JANA1 returned error 101 here; a plain return keeps the tables of the previous run (or none) for this run
+      throw JException("DTOFHit_factory: cannot load " + locTOFWalkCorrectionType + " for run " + to_string(runnumber));
     }
     
     switch ((int)walkcorrtype[0]) {
