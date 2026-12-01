@@ -252,8 +252,8 @@ jerror_t DFDCSegment_factory::UpdatePositionsAndCovariance(unsigned int n,
   // Predicted positions
   Phi1=atan2(delta_y,delta_x);
   double z1=XYZ[ref_plane].z;
-  double y1=XYZ[ref_plane].xy.X();
-  double x1=XYZ[ref_plane].xy.Y();
+  double y1=XYZ[ref_plane].xy.Y();
+  double x1=XYZ[ref_plane].xy.X();
   double var_R1=CR(ref_plane,ref_plane);
   for (unsigned int k=0;k<n;k++){       
     double sperp=rotation_sense*(XYZ[k].z-z1)/tanl;
