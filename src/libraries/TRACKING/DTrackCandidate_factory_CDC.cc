@@ -2461,7 +2461,7 @@ void DTrackCandidate_factory_CDC::Fit_Circles(vector<DCDCTrackCircle*>& locCDCTr
 				}
 			}
 			else
-				locFit->FindSenseOfRotation();
+				locFit->GuessChargeFromCircleFit(); //FindSenseOfRotation needs tanl, which is 0 here
 		}
 		else
 			locFit->GuessChargeFromCircleFit(); // for Riemann fit
