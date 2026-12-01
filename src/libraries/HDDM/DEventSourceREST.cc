@@ -1820,9 +1820,9 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
    const DParticleID* locParticleID = NULL;
    vector<const DDIRCPmtHit*> locDIRCHits;
    vector<const DDIRCTruthBarHit*> locDIRCBarHits;
+   locEvent->Get(locDIRCHits); // the stored dircMatchHit indices refer to these hits in both modes
    if(RECO_DIRC_CALC_LUT) {
 	   locEvent->GetSingle(locParticleID);
-	   locEvent->Get(locDIRCHits);
 	   locEvent->Get(locDIRCBarHits);
    }
 
@@ -1868,6 +1868,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
 			      size_t locMatchHitTrackIndex = dircMatchHitIter->getTrack();
 			      if(locMatchHitTrackIndex == locTrackIndex) {
 				      size_t locMatchHitIndex = dircMatchHitIter->getHit();
+				      if(locMatchHitIndex >= locDIRCHits.size()) continue;
 				      locDIRCTrackMatchParams[locDIRCMatchParams].push_back(locDIRCHits[locMatchHitIndex]);
 			      }
 		      }
