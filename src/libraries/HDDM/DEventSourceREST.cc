@@ -2292,7 +2292,18 @@ bool DEventSourceREST::Extract_DDIRCPmtHit(hddm_r::HDDM *record,
 
    vector<DDIRCPmtHit*> data;
 
-   // loop over fcal shower records
+   // the channel status of the run, looked up once under the lock that guards
+   // the map (references to map elements stay valid when other runs are added)
+   static const vector<vector<int>> locNoStatus;
+   const vector<vector<int>>* locChannelStatus = &locNoStatus;
+   {
+      std::lock_guard<std::mutex> lock(readMutex);
+      auto locIterator = dDIRCChannelStatusMap.find(locEvent->GetRunNumber());
+      if (locIterator != dDIRCChannelStatusMap.end())
+         locChannelStatus = &locIterator->second;
+   }
+
+   // loop over DIRC hit records
    const hddm_r::DircHitList &hits =
                  record->getDircHits();
    hddm_r::DircHitList::iterator iter;
@@ -2301,12 +2312,13 @@ bool DEventSourceREST::Extract_DDIRCPmtHit(hddm_r::HDDM *record,
          continue;
 
       // throw away hits from bad or noisy channels (after REST reconstruction)
-      int locRunNumber = locEvent->GetRunNumber();
-      int box = (iter->getCh() < dDIRCMaxChannels) ? 1 : 0;
-      int channel = iter->getCh() % dDIRCMaxChannels;
-      dirc_status_state status = static_cast<dirc_status_state>(dDIRCChannelStatusMap[locRunNumber][box][channel]);
-      if ( (status==BAD) || (status==NOISY) ) {
-	      continue;
+      size_t box = (iter->getCh() < dDIRCMaxChannels) ? 1 : 0;
+      size_t channel = iter->getCh() % dDIRCMaxChannels;
+      if (box < locChannelStatus->size() && channel < (*locChannelStatus)[box].size()) {
+         dirc_status_state status = static_cast<dirc_status_state>((*locChannelStatus)[box][channel]);
+         if ( (status==BAD) || (status==NOISY) ) {
+            continue;
+         }
       }
 
       DDIRCPmtHit *hit = new DDIRCPmtHit();
