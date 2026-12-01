@@ -391,6 +391,12 @@ void DTrackTimeBased_factory::Process(const std::shared_ptr<const JEvent>& event
   // Fill in track data for missing hypotheses 
   if (INSERT_MISSING_HYPOTHESES){
     InsertMissingHypotheses(event);
+    // The hypotheses added here carry the tracking FOM (or the source track's
+    // truth FOM); with PID_FORCE_TRUTH every hypothesis gets the truth FOM
+    if (PID_FORCE_TRUTH){
+      for (size_t loc_i = 0; loc_i < mData.size(); ++loc_i)
+        mData[loc_i]->FOM = GetTruthMatchingFOM(loc_i, mData[loc_i], mcthrowns);
+    }
   }
 
   // Set MC Hit-matching information
