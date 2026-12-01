@@ -227,7 +227,7 @@ void DSCHit_factory::Process(const std::shared_ptr<const JEvent> &event)
         const DSCDigiHit *digihit = digihits[i];
 
         // Make sure sector is in valid range
-        if( (digihit->sector <= 0) && (digihit->sector > MAX_SECTORS))  {
+        if( (digihit->sector <= 0) || (digihit->sector > MAX_SECTORS))  {
             sprintf(str, "DSCDigiHit sector out of range! sector=%d (should be 1-%d)", 
                     digihit->sector, MAX_SECTORS);
             throw JException(str);
@@ -301,7 +301,7 @@ void DSCHit_factory::Process(const std::shared_ptr<const JEvent> &event)
       const DSCTDCDigiHit *digihit = tdcdigihits[i];
       
       // Make sure sector is in valid range
-      if((digihit->sector <= 0) && (digihit->sector > MAX_SECTORS)) {
+      if((digihit->sector <= 0) || (digihit->sector > MAX_SECTORS)) {
 	sprintf(str, "DSCDigiHit sector out of range! sector=%d (should be 1-%d)",
 		digihit->sector, MAX_SECTORS);
 	throw JException(str);
