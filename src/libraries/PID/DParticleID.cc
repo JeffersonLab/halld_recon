@@ -312,10 +312,15 @@ DParticleID::DParticleID(const std::shared_ptr<const JEvent>& event)
     if(jcalib->Get("START_COUNTER/TRvsPL", sc_paddle_resolution_params))
         jout << "Error in loading START_COUNTER/TRvsPL !" << jendl;
 	else {
-        if(sc_paddle_resolution_params.size() != MAX_SC_SECTORS)
+        if(sc_paddle_resolution_params.size() != MAX_SC_SECTORS) {
             jerr << "Start counter paddle resolutions table has wrong number of entries:\n"
                  << "  loaded = " << sc_paddle_resolution_params.size()
                  << "  expected = " << MAX_SC_SECTORS << jendl;
+            throw JException("START_COUNTER/TRvsPL has %zu rows, %u expected", sc_paddle_resolution_params.size(), MAX_SC_SECTORS);
+        }
+        for(auto &row : sc_paddle_resolution_params)
+            if(row.size() < 11)
+                throw JException("START_COUNTER/TRvsPL row has %zu columns, 11 expected", row.size());
 
         for(int i=0; i<(int)MAX_SC_SECTORS; i++) {
             SC_SECTION1_P0.push_back( sc_paddle_resolution_params[i][0] ); 
