@@ -293,12 +293,15 @@ inline void Print_ReactionStep(const DReactionStep* locReactionStep)
 inline int Get_ParticleIndex(const DReactionStep* locStep, Particle_t locInputPID, size_t locInstance)
 {
 	//locInstance starts from 1!!!
-	auto locFinalPIDs = locStep->Get_FinalPIDs(false); //exclude missing
+	auto locFinalPIDs = locStep->Get_FinalPIDs(true); //full list: return a full-list index
+	auto locMissingIndex = locStep->Get_MissingParticleIndex();
 	size_t locCount = 0;
-	auto Instance_Finder = [locInputPID, locInstance, &locCount](Particle_t locPID) -> bool
-		{return (locPID != locInputPID) ? false : (++locCount == locInstance) ? true : false;};
-	auto locIterator = std::find_if(locFinalPIDs.begin(), locFinalPIDs.end(), Instance_Finder);
-	return (locIterator == locFinalPIDs.end()) ? DReactionStep::Get_ParticleIndex_None() : std::distance(locFinalPIDs.begin(), locIterator);
+	for(size_t loc_i = 0; loc_i < locFinalPIDs.size(); ++loc_i)
+	{
+		if((int(loc_i) != locMissingIndex) && (locFinalPIDs[loc_i] == locInputPID) && (++locCount == locInstance))
+			return int(loc_i);
+	}
+	return DReactionStep::Get_ParticleIndex_None();
 }
 
 inline bool Get_HasMissingParticle_FinalState(const DReactionStep* locStep)
