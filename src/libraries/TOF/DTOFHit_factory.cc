@@ -595,7 +595,9 @@ void DTOFHit_factory::Process(const std::shared_ptr<const JEvent>& event)
 	newhit->t_TDC=numeric_limits<double>::quiet_NaN();
 	newhit->t = hit->t_fADC;  // set initial time to the ADC time, in case there's no matching TDC hit	
 	newhit->has_TDC=false;
-	newhit->AddAssociatedObject(digihit);
+	const DTOFDigiHit *adcdigihit = NULL;
+	hit->GetSingle(adcdigihit);
+	if (adcdigihit != NULL) newhit->AddAssociatedObject(adcdigihit);
 	Insert(newhit);
 	hit = newhit;
       }
