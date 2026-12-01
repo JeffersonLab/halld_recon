@@ -179,7 +179,7 @@ void DBCALShower_factory_CURVATURE::Process(const std::shared_ptr<const JEvent>&
     // Output new shower parameters for use in creating new showers.
     recon_showers_phi.push_back(recon_phi);
     recon_showers_theta.push_back(recon_theta*180.0/TMath::Pi());
-    recon_showers_E.push_back(recon_E);
+    recon_showers_E.push_back(recon_E/k_MeV); // the curvature tables bin the energy in MeV
     recon_showers_t.push_back(recon_t);
     bcal_showers.erase(bcal_showers.begin());
   }
