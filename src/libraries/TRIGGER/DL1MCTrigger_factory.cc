@@ -2981,7 +2981,7 @@ void DL1MCTrigger_factory::BCAL_average_gain(){
   for (int ii = 0; ii < BCAL_MAX_PAIR; ii++){
     if( (bcal_gains[ii].first >  GAIN_MIN ) && (bcal_gains[ii].first <  GAIN_MAX )) 
       num.push_back(bcal_gains[ii].first);
-    if( (bcal_gains[ii].first >  GAIN_MIN ) && (bcal_gains[ii].first <  GAIN_MAX )) 
+    if( (bcal_gains[ii].second >  GAIN_MIN ) && (bcal_gains[ii].second <  GAIN_MAX )) 
       num.push_back(bcal_gains[ii].second);
   }
   
@@ -2991,6 +2991,7 @@ void DL1MCTrigger_factory::BCAL_average_gain(){
   memset(dif,0,sizeof(dif));
   
   unsigned int slide_wind = 40;  // Typical size sqrt(BCAL_MAX_CHANNELS)
+  if(num.size() <= slide_wind) return;   // too few gains in range: keep BCAL_ADC_PER_MEV
   
   if(VERBOSE == 1){
     for(unsigned int ii = 0; ii < num.size(); ii++){
