@@ -25,12 +25,9 @@ void DBeamPhoton_factory_MCGEN::BeginRun(const std::shared_ptr<const JEvent>& ev
 //------------------
 void DBeamPhoton_factory_MCGEN::Process(const std::shared_ptr<const JEvent>& event)
 {
-	if(!mData.empty())
-	{
-		if(mData[0]->dSystem == SYS_NULL)
-			delete mData[0]; //CREATED BY THIS FACTORY //else copied from TRUTH factory!
-		mData.clear();
-	}
+	delete dCreatedPhoton; //CREATED BY THIS FACTORY, not deleted by JANA when NOT_OBJECT_OWNER //truth photons are copied from TRUTH factory!
+	dCreatedPhoton = nullptr;
+	mData.clear();
 
 	//Check if MC
 	vector<const DMCReaction*> locMCReactions;
@@ -89,6 +86,8 @@ void DBeamPhoton_factory_MCGEN::Process(const std::shared_ptr<const JEvent>& eve
 	else
 		locBeamPhoton->dSystem = SYS_NULL;
 	Insert(locBeamPhoton);
+	if(!event->GetSingle<DStatusBits>()->GetStatusBit(kSTATUS_REST)) //REST: factory IS owner, JANA deletes it
+		dCreatedPhoton = locBeamPhoton;
 }
 
 //------------------
@@ -96,11 +95,8 @@ void DBeamPhoton_factory_MCGEN::Process(const std::shared_ptr<const JEvent>& eve
 //------------------
 void DBeamPhoton_factory_MCGEN::Finish()
 {
-	if(!mData.empty())
-	{
-		if(mData[0]->dSystem == SYS_NULL)
-			delete mData[0]; //CREATED BY THIS FACTORY //else copied from TRUTH factory!
-		mData.clear();
-	}
+	delete dCreatedPhoton; //CREATED BY THIS FACTORY, not deleted by JANA when NOT_OBJECT_OWNER //truth photons are copied from TRUTH factory!
+	dCreatedPhoton = nullptr;
+	mData.clear();
 }
 
