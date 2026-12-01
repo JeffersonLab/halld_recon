@@ -145,42 +145,49 @@ void JEventProcessor_CalCal2::BeginRun(const std::shared_ptr<const JEvent> &even
   if (dgeom->HaveInsert()){
     event->GetSingle(dECALGeom);
   }
+  // Fill each table once per job (BeginRun runs for every run): the ECAL one at the first run with the insert
   if (ENABLE_OUTPUT){
-    if (dgeom->HaveInsert()){
+    if (dgeom->HaveInsert() && ecal_gains.empty()){
       ifstream infile(ECAL_GAIN_FILE);
       for (size_t i=0;i<1600;i++){
 	double dummy;
-	infile >> dummy;
+	if (!(infile >> dummy)) dummy=1.;
 	ecal_gains.push_back(dummy);
       }
       ifstream countfile(ECAL_COUNT_FILE);
       for (size_t i=0;i<1600;i++){
 	double dummy;
-	countfile >> dummy;
+	if (!(countfile >> dummy)) dummy=0.;
 	ecal_counts.push_back(dummy);
       }
     }
-    ifstream infile(FCAL_GAIN_FILE);
-    for (size_t i=0;i<old_fcal_gains.size();i++){
-      double dummy;
-      infile >> dummy;
-      fcal_gains.push_back(dummy);
-    }
-    ifstream countfile(FCAL_COUNT_FILE);
-    for (size_t i=0;i<old_fcal_gains.size();i++){
-      double dummy;
-      countfile >> dummy;
-      fcal_counts.push_back(dummy);
+    if (fcal_gains.empty()){
+      ifstream infile(FCAL_GAIN_FILE);
+      for (size_t i=0;i<old_fcal_gains.size();i++){
+	double dummy;
+	if (!(infile >> dummy)) dummy=1.;
+	fcal_gains.push_back(dummy);
+      }
+      ifstream countfile(FCAL_COUNT_FILE);
+      for (size_t i=0;i<old_fcal_gains.size();i++){
+	double dummy;
+	if (!(countfile >> dummy)) dummy=0.;
+	fcal_counts.push_back(dummy);
+      }
     }
   }
   else {
-    for (size_t i=0;i<1600;i++){
-      ecal_counts.push_back(0);
-      ecal_gains.push_back(1.);
+    if (ecal_gains.empty()){
+      for (size_t i=0;i<1600;i++){
+	ecal_counts.push_back(0);
+	ecal_gains.push_back(1.);
+      }
     }
-    for (size_t i=0;i<2800;i++){
-      fcal_counts.push_back(0);
-      fcal_gains.push_back(1.);
+    if (fcal_gains.empty()){
+      for (size_t i=0;i<2800;i++){
+	fcal_counts.push_back(0);
+	fcal_gains.push_back(1.);
+      }
     }
   }
   event->GetSingle(dFCALGeom);
