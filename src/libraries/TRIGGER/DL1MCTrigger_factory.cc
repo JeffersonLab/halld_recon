@@ -1964,7 +1964,7 @@ int  DL1MCTrigger_factory::SignalPulse(double en, double time, double amp_array[
   }
   
   if(ind_max > sample){
-    ind_max = sample - 1;
+    ind_max = sample;
   }
 
 
