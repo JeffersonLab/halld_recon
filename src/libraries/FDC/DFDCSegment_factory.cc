@@ -801,8 +801,9 @@ jerror_t DFDCSegment_factory::FindSegments(vector<const DFDCPseudo*>&points){
 	  if (packNo==segment->package){
 	    double z=points[i]->wire->origin.z();
 	    double z0=segment->hits[0]->wire->origin.z();
+	    double seg_sense=segment->q/RotationSenseToCharge; // this segment's own rotation sense
 	    double phi_s=segment->Phi1
-	      +rotation_sense*(z-z0)/(segment->rc*segment->tanl);
+	      +seg_sense*(z-z0)/(segment->rc*segment->tanl);
 	    
 	    double dx=segment->xc+segment->rc*cos(phi_s)-points[i]->xy.X();
 	    double dy=segment->yc+segment->rc*sin(phi_s)-points[i]->xy.Y();
