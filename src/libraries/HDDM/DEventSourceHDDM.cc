@@ -209,6 +209,11 @@ bool DEventSourceHDDM::GetObjects(const std::shared_ptr<const JEvent> &event, JF
    hddm_s::HDDM *record = const_cast<hddm_s::HDDM*>(event->GetSingleStrict<hddm_s::HDDM>());
 
    // Get pointer to the B-field object and Geometry object
+   // The first call fills members (uscale, vscale, dBCALGeom, psGeom, the tagger quality tables) that every later
+   // call reads: other threads wait until they are filled. The mutex is recursive because the event->Get calls of
+   // the block re-enter GetObjects on the same thread (they then find initialized set and skip the block).
+   static std::recursive_mutex locInitMutex;
+   std::unique_lock<std::recursive_mutex> locInitLock(locInitMutex);
    if (initialized == false && event) {
       initialized = true;
       dRunNumber = event->GetRunNumber();
@@ -261,6 +266,7 @@ bool DEventSourceHDDM::GetObjects(const std::shared_ptr<const JEvent> &event, JF
 			jerr << "Error loading /PHOTON_BEAM/microscope/fiber_quality in DEventSourceHDDM::GetObjects() ... " << endl;
 		}
    }
+   locInitLock.unlock();
 
    // Warning: This class is not completely thread-safe and can fail if running
    // running in multithreaded mode over files with events from multiple runs
