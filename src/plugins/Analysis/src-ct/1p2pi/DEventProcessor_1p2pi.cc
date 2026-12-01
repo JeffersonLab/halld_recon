@@ -145,7 +145,7 @@ void DEventProcessor_1p2pi::Process(const std::shared_ptr<const JEvent> &locEven
   //==========================
   //
   dTreeFillData.Fill_Single<Int_t>("eventNumber", locEvent->GetEventNumber());
-  dTreeFillData.Fill_Single<Double_t>("L1TriggerBits", Trigger->Get_L1TriggerBits());
+  dTreeFillData.Fill_Single<Int_t>("L1TriggerBits", Trigger->Get_L1TriggerBits());
 
 
   dKinFitUtils->Reset_NewEvent();
