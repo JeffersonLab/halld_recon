@@ -307,8 +307,8 @@ void JEventProcessor_BCAL_Hadronic_Eff::Process(const std::shared_ptr<const JEve
 		//get the clusters in the shower, reject if > 1
 		vector<const DBCALCluster*> locClusters;
 		locBCALShowerMatchParams->dBCALShower->Get(locClusters);
-		if(locClusters.size() > 1)
-			continue; //likely a messy shower, will probably mess up efficiency calculation. 
+		if(locClusters.size() != 1)
+			continue; //likely a messy shower, will probably mess up efficiency calculation; none: REST showers carry no clusters
 
 		//get cluster, points, unmatched hits
 		const DBCALCluster* locCluster = locClusters[0];
@@ -494,7 +494,10 @@ void JEventProcessor_BCAL_Hadronic_Eff::Process(const std::shared_ptr<const JEve
 		//Predict BCAL Surface Hit Location
 		unsigned int locPredictedSurfaceModule = 0, locPredictedSurfaceSector = 0;
 		DVector3 locPredictedSurfacePosition;
-		locParticleID->PredictBCALWedge(locTrackTimeBased->extrapolations.at(SYS_BCAL), locPredictedSurfaceModule, locPredictedSurfaceSector, &locPredictedSurfacePosition);
+		auto locBCALExtrapolations = locTrackTimeBased->extrapolations.find(SYS_BCAL); // REST tracks carry no BCAL extrapolation
+		if(locBCALExtrapolations == locTrackTimeBased->extrapolations.end())
+			continue;
+		locParticleID->PredictBCALWedge(locBCALExtrapolations->second, locPredictedSurfaceModule, locPredictedSurfaceSector, &locPredictedSurfacePosition);
 		unsigned int locTrackProjectedBCALSector = 4*(locPredictedSurfaceModule - 1) + locPredictedSurfaceSector;
 
 		//STAGE DATA FOR TREE FILL
