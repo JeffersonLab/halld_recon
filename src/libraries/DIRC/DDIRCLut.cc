@@ -362,7 +362,7 @@ vector<pair<double,double>> DDIRCLut::CalcPhoton(const DDIRCPmtHit *locDIRCHit, 
 
 				// LUT time corrections
 				if(DIRC_LUT_CORR){
-				  if (reflected) totalTime -= dDIRCLutReader->GetLutCorrTimeReflected(bar,box_pmt,bin);
+				  if (r) totalTime -= dDIRCLutReader->GetLutCorrTimeReflected(bar,box_pmt,bin);
 				  else totalTime -= dDIRCLutReader->GetLutCorrTimeDirect(bar,box_pmt,bin);
 				}
 
