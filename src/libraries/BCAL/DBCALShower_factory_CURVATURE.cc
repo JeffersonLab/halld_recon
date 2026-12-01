@@ -356,6 +356,10 @@ void DBCALShower_factory_CURVATURE::Process(const std::shared_ptr<const JEvent>&
       overlap.pop_back();
     }
     CurvaturePoints.clear();
+    if (N_cell == 0 || total_E2 <= 0.){ // no point in the window: no shower (the averages below would be 0/0)
+      delete shower;
+      continue;
+    }
 
     // the variance of the mean of a weighted distribution is s^2/n_eff, where s^2 is the variance of the sample and n_eff is as calculated below.
     double n_eff = total_E2*total_E2/total_E2_squared;
