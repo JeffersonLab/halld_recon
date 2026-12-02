@@ -22,24 +22,6 @@ class DCDCHit_factory: public JFactoryT<DCDCHit>{
   DCDCHit_factory() = default;
   ~DCDCHit_factory() override = default;
   
-  // we need to store information on the hits with respect to their readout channels in order to look for correlated hits
-  struct cdchit_info_t{
-    uint32_t rocid;
-    uint32_t slot;
-    uint32_t connector;
-    
-    double time;
-    double max;
-    
-    inline bool operator==(const struct cdchit_info_t &rhs) const {
-      return (rocid==rhs.rocid) && (slot==rhs.slot) && (connector==rhs.connector);
-    }
-  };
-  
-  
-  int RemoveCorrelationHits;
-  double CorrelationHitsCut;
-  double CorrelatedHitPeak;
   int Disable_CDC_TimingCuts;
 
   // timing cut limits
@@ -54,7 +36,6 @@ class DCDCHit_factory: public JFactoryT<DCDCHit>{
   void Finish() override;
   
 	bool USE_CDC;  
-  vector<const DTranslationTable *> ttab;
 };
 
 #endif // _DCDCHit_factory_
