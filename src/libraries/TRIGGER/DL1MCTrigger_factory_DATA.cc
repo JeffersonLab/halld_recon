@@ -558,7 +558,7 @@ void DL1MCTrigger_factory_DATA::Process(const std::shared_ptr<const JEvent>& eve
 	       
 
 	DL1MCTrigger *trigger = new DL1MCTrigger;
-	for(int kk = 0; kk < 32; kk++) trigger->trig_time[kk] = -1000;   // the constructor leaves trig_time unset (R6-2)
+	for(int kk = 0; kk < 32; kk++) trigger->trig_time[kk] = 0;
 
 	//  FCAL energy sum	
 	double fcal_hit_en = 0;
@@ -1046,8 +1046,6 @@ void DL1MCTrigger_factory_DATA::Process(const std::shared_ptr<const JEvent>& eve
 	//cerr << "find triggers" << endl;
 
 	int l1_found = FindTriggers(trigger); // sets trig_mask and trig_time; the call went out with the unused l1_found in 847e9f92f2
-	// a BCAL-only (type 2) trigger sets only trig_time[2] (R6-2)
-	if(l1_found && (trigger->trig_time[0] == -1000)) trigger->trig_time[0] = trigger->trig_time[2];
 
 // 	  int fcal_gtp_max = 0;
 // 	  int bcal_gtp_max = 0;
