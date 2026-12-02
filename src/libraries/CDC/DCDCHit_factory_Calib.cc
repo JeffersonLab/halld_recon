@@ -431,82 +431,6 @@ void DCDCHit_factory_Calib::FillCalibTable(vector< vector<double> > &table, vect
 }
 
 
-//------------------------------------
-// GetConstant
-//   Allow a few different interfaces
-//------------------------------------
-const double DCDCHit_factory_Calib::GetConstant(const cdc_digi_constants_t &the_table,
-						const int in_ring, const int in_straw) const {
-  
-  char str[256];
-  
-  if ( (in_ring <= 0) || (static_cast<unsigned int>(in_ring) > Nrings)) {
-    sprintf(str, "Bad ring # requested in DCDCHit_factory::GetConstant()!"
-	    " requested=%d , should be %ud", in_ring, Nrings);
-    std::cerr << str << std::endl;
-    throw JException(str);
-  }
-  if ( (in_straw <= 0) || 
-       (static_cast<unsigned int>(in_straw) > Nstraws[in_ring]))
-    {
-      sprintf(str, "Bad straw # requested in DCDCHit_factory::GetConstant()!"
-	      " requested=%d , should be %ud", in_straw, Nstraws[in_ring]);
-      std::cerr << str << std::endl;
-      throw JException(str);
-    }
-  
-  return the_table[in_ring-1][in_straw-1];
-}
-
-const double DCDCHit_factory_Calib::GetConstant(const cdc_digi_constants_t &the_table,
-						const DCDCDigiHit *in_digihit) const {
-  
-  char str[256];
-  
-  if ( (in_digihit->ring <= 0) || 
-       (static_cast<unsigned int>(in_digihit->ring) > Nrings))
-    {
-      sprintf(str, "Bad ring # requested in DCDCHit_factory::GetConstant()!"
-	      " requested=%d , should be %ud", in_digihit->ring, Nrings);
-      std::cerr << str << std::endl;
-      throw JException(str);
-    }
-  if ( (in_digihit->straw <= 0) || 
-       (static_cast<unsigned int>(in_digihit->straw) > Nstraws[in_digihit->ring]))
-    {
-      sprintf(str, "Bad straw # requested in DCDCHit_factory::GetConstant()!"
-	      " requested=%d , should be %ud",
-	      in_digihit->straw, Nstraws[in_digihit->ring]);
-      std::cerr << str << std::endl;
-      throw JException(str);
-    }
-  
-  return the_table[in_digihit->ring-1][in_digihit->straw-1];
-}
-
-const double DCDCHit_factory_Calib::GetConstant(const cdc_digi_constants_t &the_table,
-						const DCDCHit *in_hit) const {
-  
-  char str[256];
-  
-  if ( (in_hit->ring <= 0) || (static_cast<unsigned int>(in_hit->ring) > Nrings)) {
-    sprintf(str, "Bad ring # requested in DCDCHit_factory::GetConstant()!"
-	    " requested=%d , should be %ud", in_hit->ring, Nrings);
-    std::cerr << str << std::endl;
-    throw JException(str);
-  }
-  if ( (in_hit->straw <= 0) || 
-       (static_cast<unsigned int>(in_hit->straw) > Nstraws[in_hit->ring])) {
-    sprintf(str, "Bad straw # requested in DCDCHit_factory::GetConstant()!"
-	    " requested=%d , should be %ud",
-	    in_hit->straw, Nstraws[in_hit->ring]);
-    std::cerr << str << std::endl;
-    throw JException(str);
-  }
-  
-  return the_table[in_hit->ring-1][in_hit->straw-1];
-}
-
 //------------------
 // Identify rogue hits
 //------------------
@@ -557,8 +481,8 @@ void DCDCHit_factory_Calib::FindRogueHits(const std::shared_ptr<const JEvent>& e
   digihits[0]->GetSingle(config);
 
   if(config) { 
-      ABIT = config->ABIT;
-      PBIT = config->PBIT; 
+      ABIT = config->ABIT == 0xffff ? 3 : config->ABIT;
+      PBIT = config->PBIT == 0xffff ? 0 : config->PBIT; 
   } else {
       ABIT = 3;
       PBIT = 0;
