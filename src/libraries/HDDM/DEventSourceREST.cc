@@ -892,13 +892,20 @@ bool DEventSourceREST::Extract_DTOFPoint(hddm_r::HDDM *record,
 	{
 	  for(; locStatusIterator != locTofStatusList.end(); ++locStatusIterator)
 	    {
-	      int locStatus = locStatusIterator->getStatus(); //horizontal_bar + 45*vertical_bar + 45*45*horizontal_status + 45*45*4*vertical_status
-	      tofpoint->dVerticalBarStatus = locStatus/(45*45*4);
-	      locStatus %= 45*45*4; //Assume compiler optimizes multiplication
-	      tofpoint->dHorizontalBarStatus = locStatus/(45*45);
-	      locStatus %= 45*45;
-	      tofpoint->dVerticalBar = locStatus/45;
-	      tofpoint->dHorizontalBar = locStatus % 45;
+	      int locStatus = locStatusIterator->getStatus(); //horizontal_bar + B*vertical_bar + B*B*horizontal_status + B*B*4*vertical_status
+	      // B = 45 for values < 65536 (every file, and every point on bars <= 44); B = 47 for 65536 + the packing,
+	      // written for points on bars 45 and 46 (see DEventWriterREST)
+	      int locBase = 45;
+	      if (locStatus >= 65536) {
+	        locStatus -= 65536;
+	        locBase = 47;
+	      }
+	      tofpoint->dVerticalBarStatus = locStatus/(locBase*locBase*4);
+	      locStatus %= locBase*locBase*4;
+	      tofpoint->dHorizontalBarStatus = locStatus/(locBase*locBase);
+	      locStatus %= locBase*locBase;
+	      tofpoint->dVerticalBar = locStatus/locBase;
+	      tofpoint->dHorizontalBar = locStatus % locBase;
 	    }
 	}
       // Energy deposition
@@ -1456,9 +1463,23 @@ bool DEventSourceREST::Extract_DCCALShower(hddm_r::HDDM *record,
       shower->chi2 = iter->getChi2();
       
       shower->type = iter->getType();
+      // ClusterType and PeakType follow from type, as DCCALShower_factory sets them
+      int showTypeVal = (iter->getType())/10;
+      shower->ClusterType = static_cast<ClusterType_t>( showTypeVal/2 );
+      shower->PeakType = static_cast<PeakType_t>( showTypeVal%2 );
       shower->dime = iter->getDime();
       shower->id = iter->getId();
       shower->idmax = iter->getIdmax();
+
+      // REST stores no position or covariance errors: fill ExyztCovariance (order E, x, y, z, t, as the DCCALShower
+      // accessors read it) with the constant errors that DCCALShower_factory uses for every shower
+      shower->ExyztCovariance.ResizeTo(5,5);
+      shower->ExyztCovariance.Zero();
+      shower->ExyztCovariance(0,0) = 0.5*0.5;        // E
+      shower->ExyztCovariance(1,1) = 0.1016*0.1016;  // x
+      shower->ExyztCovariance(2,2) = 0.1016*0.1016;  // y
+      shower->ExyztCovariance(3,3) = 2.5*2.5;        // z
+      shower->ExyztCovariance(4,4) = 0.2*0.2;        // t
       
       data.push_back(shower);
    }
@@ -1524,6 +1545,8 @@ bool DEventSourceREST::Extract_DTrackTimeBased(hddm_r::HDDM *record,
 
       tra->Ndof = fit.getNdof();
       tra->chisq = fit.getChisq();
+      const hddm_r::TrackFlagsList& locTrackFlagsList = iter->getTrackFlagses();
+      tra->flags = (locTrackFlagsList.size() > 0) ? locTrackFlagsList.begin()->getFlags() : DTrackTimeBased::FLAG__GOODFIT;
       tra->FOM = TMath::Prob(tra->chisq, tra->Ndof);
       tra->setTime(fit.getT0());
       DVector3 track_pos(fit.getX0(),fit.getY0(),fit.getZ0());
@@ -1818,9 +1841,9 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
    const DParticleID* locParticleID = NULL;
    vector<const DDIRCPmtHit*> locDIRCHits;
    vector<const DDIRCTruthBarHit*> locDIRCBarHits;
+   locEvent->Get(locDIRCHits); // the stored dircMatchHit indices refer to these hits in both modes
    if(RECO_DIRC_CALC_LUT) {
 	   locEvent->GetSingle(locParticleID);
-	   locEvent->Get(locDIRCHits);
 	   locEvent->Get(locDIRCBarHits);
    }
 
@@ -1866,6 +1889,7 @@ bool DEventSourceREST::Extract_DDetectorMatches(const std::shared_ptr<const JEve
 			      size_t locMatchHitTrackIndex = dircMatchHitIter->getTrack();
 			      if(locMatchHitTrackIndex == locTrackIndex) {
 				      size_t locMatchHitIndex = dircMatchHitIter->getHit();
+				      if(locMatchHitIndex >= locDIRCHits.size()) continue;
 				      locDIRCTrackMatchParams[locDIRCMatchParams].push_back(locDIRCHits[locMatchHitIndex]);
 			      }
 		      }
@@ -2350,6 +2374,7 @@ bool DEventSourceREST::Extract_DEventHitStatistics(hddm_r::HDDM *record,
    hddm_r::HitStatisticsList slist = (hddm_r::HitStatisticsList)record->getHitStatisticses();
    if (slist.size() != 0 && slist().getJtag() == tag) {
       DEventHitStatistics *stats = new DEventHitStatistics;
+      stats->ecal_blocks = 0;   // not stored in REST
       hddm_r::StartCountersList starts = slist().getStartCounterses();
       stats->start_counters = (starts.size() > 0)? starts().getCount() : 0;
       hddm_r::CdcStrawsList straws = slist().getCdcStrawses();
