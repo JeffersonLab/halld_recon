@@ -115,7 +115,6 @@ void DCDCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
   
   
   vector<cdchit_info_t> hit_info_vec;
-  vector<unsigned int> hit_index_vec; // index into hits of each hit_info_vec entry (entries can be skipped)
   
   // loop over hits and find roc/slot/con numbers
   for (unsigned int k=0 ;k<hits.size(); k++){
@@ -156,11 +155,10 @@ void DCDCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
     }
     
     hit_info_vec.push_back(hit_info);
-    hit_index_vec.push_back(k);
   }
   
   
-  vector<bool> Mark4Removal(hits.size(), false);
+  vector<bool> Mark4Removal(hit_info_vec.size(), false);
   
   if (RemoveCorrelationHits && (hit_info_vec.size()>0) ) {
     
@@ -177,7 +175,7 @@ void DCDCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
 	  if(hit_info_vec[k] == hit_info_vec[n]) {
 	    double dt = (hit_info_vec[k].time - hit_info_vec[n].time)/8.; // units of samples (8ns)
 	    if ( std::fabs(dt+CorrelatedHitPeak)<CorrelationHitsCut) {
-	      Mark4Removal[hit_index_vec[n]] = true;
+	      Mark4Removal[n] = true;
 	      //cout<<"remove "<<hits[n]->ring<<" "<<hits[n]->straw<<endl;
 	    }
             
@@ -192,11 +190,6 @@ void DCDCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
   
   for (int k=0 ;k<(int) hits.size(); k++){
     const DCDCHit *hit = hits[k];
-
-    // remove hits correlated with a saturated hit on the same connector (CDCHit:RemoveCorrelationHits)
-    if (Mark4Removal[k]) {
-      continue;
-    }
 
     // remove hits with small charge: not really used
     if (hit->q < DIGI_THRESHOLD) {
