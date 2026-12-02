@@ -281,14 +281,14 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
 
   int status   = 0;
 
-  {
-  std::lock_guard<std::mutex> lock(rcdb_mutex);
+  // the static trigger tables are cleared and filled under rcdb_mutex, taken at the beginning of the run
+  std::unique_lock<std::mutex> rcdb_lock(rcdb_mutex);
+
   if(!RCDB_LOADED) {
     fcal_trig_mask.clear();
     bcal_trig_mask.clear();
 
     triggers_enabled.clear();
-  }
   }
 
   bcal_gains.clear();
@@ -347,7 +347,9 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
   
 
   if(use_rcdb == 1){
+    rcdb_lock.unlock();   // Read_RCDB takes rcdb_mutex itself
     status = Read_RCDB(event, runnumber, print_messages);
+    rcdb_lock.lock();
   }
   
     
@@ -355,7 +357,6 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
     
     // Simulate FCAL & BCAL main production trigger only
 
-    std::lock_guard<std::mutex> lock(rcdb_mutex);
     if(!RCDB_LOADED) {
       trigger_conf trig_tmp;
       trig_tmp.bit = 0;
@@ -378,6 +379,8 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
       RCDB_LOADED = true;
     }
   }
+
+  rcdb_lock.unlock();   // end of the static trigger tables
 
   
   // extract the FCAL Geometry
