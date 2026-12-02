@@ -442,7 +442,7 @@ const double DSCHit_factory::GetConstant(const vector<double> &the_table,
 {
     char str[256];
 
-    if ( (in_digihit->sector <= 0) || (in_digihit->sector > MAX_SECTORS)) 
+    if ( (in_digihit->sector < 0) || (in_digihit->sector >= MAX_SECTORS)) 
     {
         sprintf(str, "Bad sector # requested in DSCHit_factory::GetConstant()!"
                 " requested=%d , should be %ud", 
@@ -451,7 +451,7 @@ const double DSCHit_factory::GetConstant(const vector<double> &the_table,
         throw JException(str);
     }
 
-    return the_table[in_digihit->sector-1];
+    return the_table[in_digihit->sector];
 }
 
 const double DSCHit_factory::GetConstant(const vector<double> &the_table,
@@ -460,7 +460,7 @@ const double DSCHit_factory::GetConstant(const vector<double> &the_table,
 
     char str[256];
 
-    if ( (in_hit->sector <= 0) || (in_hit->sector > MAX_SECTORS)) 
+    if ( (in_hit->sector < 0) || (in_hit->sector >= MAX_SECTORS)) 
     {
         sprintf(str, "Bad sector # requested in DSCHit_factory::GetConstant()!"
                 " requested=%d , should be %ud",
@@ -469,7 +469,7 @@ const double DSCHit_factory::GetConstant(const vector<double> &the_table,
         throw JException(str);
     }
 
-    return the_table[in_hit->sector-1];
+    return the_table[in_hit->sector];
 }
 /*
    const double DSCHit_factory::GetConstant(const vector<double> &the_table,
