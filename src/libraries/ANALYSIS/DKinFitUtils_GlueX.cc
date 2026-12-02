@@ -574,6 +574,13 @@ set<shared_ptr<DKinFitConstraint>> DKinFitUtils_GlueX::Create_Constraints(const 
 			break;
 		}
 
+		//the measured errors reach the p4 and mass constraints only through the 4-vectors of the mass-constrained decaying
+		//particles: 4 numbers each. With one such particle, its 4 p4 rows and its mass row (5) depend on 4 numbers: singular.
+		//With two or more, 4 + N rows depend on 4N numbers: not singular, keep every mass constraint (e.g. g p -> pi0 pi0 (p)).
+		//Production step only: there both this and Get_ConstraintInfo count the same (final-state decaying) particles.
+		if(!locNonZeroErrorFlag && (locP4StepIndex == 0) && (locP4ConstrainedParticleSteps.size() >= 2))
+			locNonZeroErrorFlag = true;
+
 		if(!locNonZeroErrorFlag)
 		{
 			//system is over-constrained: we must delete a constraint
@@ -747,6 +754,10 @@ string DKinFitUtils_GlueX::Get_ConstraintInfo(const DReactionVertexInfo* locReac
 					break; //either detected particle, or unconstrained decaying particle: we're good (unless it's e.g. an omega. ugh.)
 				}
 			}
+
+			//two or more mass-constrained decaying particles carry the errors: not singular (as in Create_Constraints)
+			if(!locNonZeroErrorFlag && (locP4StepIndex == 0) && (locP4ConstrainedParticleSteps.size() >= 2))
+				locNonZeroErrorFlag = true;
 
 			if(!locNonZeroErrorFlag)
 			{
