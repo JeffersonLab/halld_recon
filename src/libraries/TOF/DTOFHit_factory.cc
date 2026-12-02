@@ -71,11 +71,9 @@ using namespace std;
 #include <DANA/DEvent.h>
 
 
-static bool COSMIC_DATA = false;
-static bool OVERRIDE_HIGH_TIME_CUT = false;
-static bool OVERRIDE_LOW_TIME_CUT = false;
-
-int TOF_DEBUG = 0;
+// COSMIC_DATA, OVERRIDE_HIGH_TIME_CUT, OVERRIDE_LOW_TIME_CUT and TOF_DEBUG are members of the factory (one
+// instance per processing thread): as file-scope variables every instance's Init wrote them while other threads
+// read them in BeginRun and Process.
 
 //------------------
 // Init
@@ -258,12 +256,16 @@ void DTOFHit_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
       jout << "Error loading " << locTDCBadChannelsTable << " !" << endl;
     
     // check which walk correction to use:
+    USE_AMP_4WALKCORR = 0;
+    USE_NEWAMP_4WALKCORR = 0;
+    USE_NEW_WALK_NEW = 0;
     string locTOFWalkCorrectionType = tofGeom.Get_CCDB_DirectoryName() + "/walkcorr_type";
     vector<int> walkcorrtype;
     if(calibration->Get(locTOFWalkCorrectionType.c_str(), walkcorrtype)) {
       jout<<"\033[1;31m";  // red text";
       jout<< "Error loading "<<locTOFWalkCorrectionType<<" !\033[0m" << endl;
-      return; // (jerror_t)101;
+      // JANA1 returned error 101 here; a plain return keeps the tables of the previous run (or none) for this run
+      throw JException("DTOFHit_factory: cannot load " + locTOFWalkCorrectionType + " for run " + to_string(runnumber));
     }
     
     switch ((int)walkcorrtype[0]) {
@@ -426,7 +428,7 @@ void DTOFHit_factory::Process(const std::shared_ptr<const JEvent>& event)
 	    << endl;
       }
 
-      //continue;
+      continue;
 
     }
     // Initialize pedestal to one found in CCDB, but override it
@@ -592,7 +594,9 @@ void DTOFHit_factory::Process(const std::shared_ptr<const JEvent>& event)
 	newhit->t_TDC=numeric_limits<double>::quiet_NaN();
 	newhit->t = hit->t_fADC;  // set initial time to the ADC time, in case there's no matching TDC hit	
 	newhit->has_TDC=false;
-	newhit->AddAssociatedObject(digihit);
+	const DTOFDigiHit *adcdigihit = NULL;
+	hit->GetSingle(adcdigihit);
+	if (adcdigihit != NULL) newhit->AddAssociatedObject(adcdigihit);
 	Insert(newhit);
 	hit = newhit;
       }

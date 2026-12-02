@@ -16,7 +16,6 @@
 
 #include "DCDCHit_factory.h"
 
-static double DIGI_THRESHOLD = -1.0e8;
 
 //------------------
 // Init

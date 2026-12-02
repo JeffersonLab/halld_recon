@@ -41,6 +41,7 @@ class DCDCHit_factory: public JFactoryT<DCDCHit>{
   double CorrelationHitsCut;
   double CorrelatedHitPeak;
   int Disable_CDC_TimingCuts;
+  double DIGI_THRESHOLD = -1.0e8; // per instance: a file-scope copy was written by every thread's Init
 
   // timing cut limits
   double LowTCut;
