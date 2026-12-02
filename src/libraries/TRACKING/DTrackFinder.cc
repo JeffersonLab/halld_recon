@@ -620,6 +620,7 @@ bool DTrackFinder::LinkFDCSegments(void){
                } // loop over third-to-last set of segments
             }	
             if (myhits.size()>0){ 
+               fdc_segments[i][j].matched=true;
                myhits.insert(myhits.begin(),fdc_segments[i][j].hits.begin(),fdc_segments[i][j].hits.end());	
                fdc_tracks.push_back(fdc_segment_t(myhits));
             }	  
