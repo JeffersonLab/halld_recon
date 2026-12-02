@@ -425,7 +425,7 @@ void DFDCHit_factory::LoadPackageCalibTables(const std::shared_ptr<const JEvent>
          throw JException(str);
       }
       if(new_wire_t0s[nchamber].size() != WIRES_PER_PLANE) {
-         sprintf(str, "Bad # of wires for FDC timing offsets from CCDB! CCDB=%zu , should be %d", new_wire_t0s[2*nchamber].size(), WIRES_PER_PLANE);
+         sprintf(str, "Bad # of wires for FDC timing offsets from CCDB! CCDB=%zu , should be %d", new_wire_t0s[nchamber].size(), WIRES_PER_PLANE);
          cerr << str << endl;
          throw JException(str);
       }
@@ -464,8 +464,8 @@ const double DFDCHit_factory::GetConstant(const fdc_digi_constants_t &the_table,
       throw JException(str);
    }
    // strip and wire planes have different numbers of elements
-   if( (in_element <= 0) || (static_cast<unsigned int>(in_element) > the_table[in_gPlane].size())) {
-      sprintf(str, "Bad element # requested in DFDCHit_factory::GetConstant()! requested=%d , should be %zu", in_element, the_table[in_gPlane].size());
+   if( (in_element <= 0) || (static_cast<unsigned int>(in_element) > the_table[in_gPlane-1].size())) {
+      sprintf(str, "Bad element # requested in DFDCHit_factory::GetConstant()! requested=%d , should be %zu", in_element, the_table[in_gPlane-1].size());
       cerr << str << endl;
       throw JException(str);
    }
@@ -530,8 +530,8 @@ const double DFDCHit_factory::GetConstant(const fdc_digi_constants_t &the_table,
       throw JException(str);
    }
    // strip and wire planes have different numbers of elements
-   if( (in_hit->element <= 0) || (static_cast<unsigned int>(in_hit->element) > the_table[in_hit->gPlane].size())) {
-      sprintf(str, "Bad element # requested in DFDCHit_factory::GetConstant()! requested=%d , should be %zu", in_hit->element, the_table[in_hit->gPlane].size());
+   if( (in_hit->element <= 0) || (static_cast<unsigned int>(in_hit->element) > the_table[in_hit->gPlane-1].size())) {
+      sprintf(str, "Bad element # requested in DFDCHit_factory::GetConstant()! requested=%d , should be %zu", in_hit->element, the_table[in_hit->gPlane-1].size());
       cerr << str << endl;
       throw JException(str);
    }
