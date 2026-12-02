@@ -293,7 +293,9 @@ bool DEventSourceREST::GetObjects(const std::shared_ptr<const JEvent> &event, JF
 			std::lock_guard<std::mutex> lock(readMutex);
 			dTargetCenterZMap[locRunNumber] = locTargetCenterZ;
 			dBeamBunchPeriodMap[locRunNumber] = locBeamBunchPeriod;
-			dDIRCChannelStatusMap[locRunNumber] = locDIRCChannelStatus;
+			// insert only if absent: Extract_DDIRCPmtHit keeps a pointer to the
+			// entry outside the lock, so an existing entry is never overwritten
+			dDIRCChannelStatusMap.emplace(locRunNumber, std::move(locDIRCChannelStatus));
 
 			dBeamCenterMap[locRunNumber].Set(beam_vals["x"],
 							 beam_vals["y"]);
