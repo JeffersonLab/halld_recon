@@ -324,8 +324,10 @@ void DCDCHit_factory_Calib::Process(const std::shared_ptr<const JEvent>& event)
     double gain=gains[ring-1][straw-1];
        
     // Charge and amplitude 
-    double q = a_scale *gain * double((digihit->pulse_integral<<IBIT)
-				      - scaled_ped*nsamples_integral);
+    // pulse_integral is unsigned: subtract the pedestal in double, so that a pedestal larger than the integral gives a
+    // negative charge (skipped by the dE/dx code as "pedestal > signal") and not a wrapped value near 2^32
+    double q = a_scale *gain * (double(digihit->pulse_integral<<IBIT)
+				- double(scaled_ped*nsamples_integral));
     double amp = amp_a_scale*gain*double(maxamp);
     
     double t = t_scale * t_raw - time_offsets[ring-1][straw-1] + t_base;
