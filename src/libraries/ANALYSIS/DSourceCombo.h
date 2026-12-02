@@ -392,6 +392,60 @@ inline vector<const JObject*> Get_SourceParticles(const vector<pair<Particle_t, 
 	return locOutputParticles;
 }
 
+//At the charged comboing stage, a decay that is not detached (e.g. Sigma0 -> gamma Lambda) can be stored as the charged
+//combo of a detached decay below it (the Lambda's p pi- combo), because its other products (the photon) are not added yet.
+//The same happens through several non-detached levels (e.g. Sigma(1385)0 -> Sigma0 pi0, Sigma0 -> gamma Lambda).
+//The particles of such a promoted combo belong to the detached vertex, not to this one.
+//It is recognized by its content: the PIDs of the combo's entire chain equal those of a detached decay below the use
+//(charged PIDs only if the combo has no neutral particle). A combo with any other content is never skipped.
+inline map<Particle_t, int> Get_NumParticles_EntireChain(const DSourceComboInfo* locComboInfo, bool locChargedOnlyFlag)
+{
+	map<Particle_t, int> locNumParticles;
+	for(const auto& locParticlePair : locComboInfo->Get_NumParticles(false))
+	{
+		if(!locChargedOnlyFlag || (ParticleCharge(locParticlePair.first) != 0))
+			locNumParticles[locParticlePair.first] += locParticlePair.second;
+	}
+	for(const auto& locDecayPair : locComboInfo->Get_FurtherDecays())
+	{
+		for(const auto& locPIDPair : Get_NumParticles_EntireChain(std::get<2>(locDecayPair.first), locChargedOnlyFlag))
+			locNumParticles[locPIDPair.first] += int(locDecayPair.second)*locPIDPair.second;
+	}
+	return locNumParticles;
+}
+
+inline bool Get_IsDetachedDecayContent(const DSourceComboInfo* locComboInfo, bool locBelowDetachedFlag, const map<Particle_t, int>& locComboContent, bool locChargedOnlyFlag)
+{
+	for(const auto& locDecayPair : locComboInfo->Get_FurtherDecays())
+	{
+		auto locDecayComboInfo = std::get<2>(locDecayPair.first);
+		auto locDetachedFlag = locBelowDetachedFlag || IsDetachedVertex(std::get<0>(locDecayPair.first));
+		if(locDetachedFlag && (Get_NumParticles_EntireChain(locDecayComboInfo, locChargedOnlyFlag) == locComboContent))
+			return true;
+		if(Get_IsDetachedDecayContent(locDecayComboInfo, locDetachedFlag, locComboContent, locChargedOnlyFlag))
+			return true;
+	}
+	return false;
+}
+
+inline bool Get_IsPromotedDetachedDecayCombo(const DSourceComboUse& locDecayUse, const DSourceCombo* locDecayCombo)
+{
+	auto locComboInfo = std::get<2>(locDecayUse);
+	if(locComboInfo == nullptr)
+		return false;
+	map<Particle_t, int> locComboContent;
+	bool locChargedOnlyFlag = true;
+	for(const auto& locParticlePair : locDecayCombo->Get_SourceParticles(true))
+	{
+		++locComboContent[locParticlePair.first];
+		if(ParticleCharge(locParticlePair.first) == 0)
+			locChargedOnlyFlag = false;
+	}
+	if(locComboContent.empty())
+		return false;
+	return Get_IsDetachedDecayContent(locComboInfo, false, locComboContent, locChargedOnlyFlag);
+}
+
 inline vector<pair<Particle_t, const JObject*>> Get_SourceParticles_ThisVertex(const DSourceCombo* locSourceCombo, Charge_t locCharge)
 {
 	auto locSourceParticles = locSourceCombo->Get_SourceParticles(false, locCharge);
@@ -403,6 +457,8 @@ inline vector<pair<Particle_t, const JObject*>> Get_SourceParticles_ThisVertex(c
 			continue;
 		for(const auto& locDecayCombo : locDecayPair.second)
 		{
+			if(Get_IsPromotedDetachedDecayCombo(locDecayPair.first, locDecayCombo))
+				continue;
 			auto locDecayParticles = Get_SourceParticles_ThisVertex(locDecayCombo, locCharge);
 			locSourceParticles.insert(locSourceParticles.end(), locDecayParticles.begin(), locDecayParticles.end());
 		}
@@ -421,6 +477,8 @@ inline vector<const DSourceCombo*> Get_SourceCombos_ThisVertex(const DSourceComb
 			continue;
 		for(const auto& locDecayCombo : locDecayPair.second)
 		{
+			if(Get_IsPromotedDetachedDecayCombo(locDecayPair.first, locDecayCombo))
+				continue;
 			auto locDecayVertexCombos = Get_SourceCombos_ThisVertex(locDecayCombo);
 			locVertexCombos.insert(locVertexCombos.end(), locDecayVertexCombos.begin(), locDecayVertexCombos.end());
 		}
