@@ -356,7 +356,7 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
     // Simulate FCAL & BCAL main production trigger only
 
     std::lock_guard<std::mutex> lock(rcdb_mutex);
-    if(triggers_enabled.empty()) {   // Read_RCDB sets RCDB_LOADED before it can fail
+    if(!RCDB_LOADED) {
       trigger_conf trig_tmp;
       trig_tmp.bit = 0;
       trig_tmp.gtp.fcal      =  FCAL_EN_SC;
