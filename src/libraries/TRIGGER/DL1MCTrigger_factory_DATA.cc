@@ -1107,7 +1107,7 @@ void DL1MCTrigger_factory_DATA::Process(const std::shared_ptr<const JEvent>& eve
 	  Insert(trigger); 
 	  		  
 	  if(OUTPUT_TREE) {
-	  	dTreeFillData.Fill_Single<Int_t>("RunNumber", runnumber);
+	  	dTreeFillData.Fill_Single<ULong64_t>("RunNumber", runnumber);
 	  	dTreeFillData.Fill_Single<ULong64_t>("EventNumber", eventnumber);
 	  	dTreeFillData.Fill_Single<Double_t>("FCAL_En", trigger->fcal_en);
 	    dTreeFillData.Fill_Single<Double_t>("FCAL_ADC", trigger->fcal_adc);
