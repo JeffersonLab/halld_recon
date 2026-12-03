@@ -37,7 +37,7 @@
  * \param T: TDC time
 
  * \fn ::FillCalibTable()
- * \fn ::GetConstant(), overloaded 4 times
+ * \fn ::GetConstant(), overloaded 3 times
 
  * there are 5 different implementation of the walk correction, the last one CalcWalkCorrNEW5PAR() is
  * the latest and currently used algorithm as defined in the table TOF2/walkcorr_type 
@@ -746,36 +746,6 @@ void DTOFHit_factory::FillCalibTable(tof_digi_constants_t &table, vector<double>
 //     end   = 0-1
 //   Note the different counting schemes used
 //------------------------------------
-const double DTOFHit_factory::GetConstant( const tof_digi_constants_t &the_table, 
-        const int in_plane, const int in_bar, const int in_end) const
-{
-    char str[256];
-
-    if( (in_plane < 0) || (in_plane >= TOF_NUM_PLANES)) {
-        sprintf(str, "Bad module # requested in DTOFHit_factory::GetConstant()! requested=%d , should be 1-%d", in_plane, TOF_NUM_PLANES);
-        cerr << str << endl;
-        throw JException(str);
-    }
-    if( (in_bar <= 0) || (in_bar > TOF_NUM_BARS)) {
-        sprintf(str, "Bad layer # requested in DTOFHit_factory::GetConstant()! requested=%d , should be 1-%d", in_bar, TOF_NUM_BARS);
-        cerr << str << endl;
-        throw JException(str);
-    }
-    if( (in_end != 0) && (in_end != 1) ) {
-        sprintf(str, "Bad end # requested in DTOFHit_factory::GetConstant()! requested=%d , should be 0-1", in_end);
-        cerr << str << endl;
-        throw JException(str);
-    }
-
-    // we have two ends, indexed as 0/1 
-    // could be north/south or up/down depending on the bar orientation
-    if(in_end == 0) {
-        return the_table[in_plane][in_bar-1].first;
-    } else {
-        return the_table[in_plane][in_bar-1].second;
-    }
-}
-
 const double DTOFHit_factory::GetConstant( const tof_digi_constants_t &the_table, 
         const DTOFHit *in_hit) const
 {
