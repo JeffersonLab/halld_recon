@@ -421,6 +421,7 @@ void DTrackHitSelectorALT2::GetCDCHits(fit_type_t fit_type, const DReferenceTraj
   double tanl=tan(lambda);
   double tanl2=tanl*tanl;
   double pt_over_a=cosl*p_over_a;
+  const double pt_over_a_0=pt_over_a, p_over_a_0=p_over_a, a_over_p_0=a_over_p;
   double phi=my_step->mom.Phi();
   double cosphi=cos(phi);
   double sinphi=sin(phi);
@@ -468,9 +469,9 @@ void DTrackHitSelectorALT2::GetCDCHits(fit_type_t fit_type, const DReferenceTraj
     // track does not correspond to the average Bz used to compute pt
     double Bratio=last_step->B.z()/Bz0;
     double invBratio=1./Bratio;
-    pt_over_a*=invBratio;
-    p_over_a*=invBratio;
-    a_over_p*=Bratio;
+    pt_over_a=pt_over_a_0*invBratio;  // scale from the values at the origin, once per hit
+    p_over_a=p_over_a_0*invBratio;
+    a_over_p=a_over_p_0*Bratio;
   
     // Variances in angles due to multiple scattering
     double var_lambda = last_step->itheta02/3.;
@@ -645,6 +646,7 @@ void DTrackHitSelectorALT2::GetFDCHits(fit_type_t fit_type, const DReferenceTraj
   double tanl=tan(lambda);
   double tanl2=tanl*tanl;
   double pt_over_a=cosl*p_over_a;
+  const double pt_over_a_0=pt_over_a, p_over_a_0=p_over_a, a_over_p_0=a_over_p;
   double phi=my_step->mom.Phi();
   double cosphi=cos(phi);
   double sinphi=sin(phi);
@@ -701,9 +703,9 @@ void DTrackHitSelectorALT2::GetFDCHits(fit_type_t fit_type, const DReferenceTraj
     double Bz=last_step->B.z();
     double Bratio=Bz/Bz0;
     double invBratio=1./Bratio;
-    pt_over_a*=invBratio;
-    p_over_a*=invBratio;
-    a_over_p*=Bratio;
+    pt_over_a=pt_over_a_0*invBratio;  // scale from the values at the origin, once per hit
+    p_over_a=p_over_a_0*invBratio;
+    a_over_p=a_over_p_0*Bratio;
 
     // Anode Residual
     double resi = dist - doca/cosalpha;

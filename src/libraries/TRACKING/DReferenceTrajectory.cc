@@ -1473,7 +1473,7 @@ double DReferenceTrajectory::DistToRT(DVector3 hit, double *s,
 	    phi=phi2;
 	    dist2=d2_2;
 	  }
-	  if (fabs(phi)<0.2){ // Check small angle approximation
+	  if (fabs(phi)>=0.2){ // Check small angle approximation
 	    return numeric_limits<double>::quiet_NaN();
 	  }
 

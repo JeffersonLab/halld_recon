@@ -460,7 +460,7 @@ double DTrackFitter::CalcDensityEffect(double betagamma,
   double X0,X1;
   double Cbar=2.*(LnI-log(28.816e-9*sqrt(rho_Z_over_A)))+1.;
   if (rho_Z_over_A>0.01){ // not a gas
-    if (LnI<-1.6118){ // I<100
+    if (LnI<-16.118){ // I<100 eV (ln of I in GeV)
       if (Cbar<=3.681) X0=0.2;
       else X0=0.326*Cbar-1.;
       X1=2.;
@@ -538,7 +538,7 @@ bool DTrackFitter::ExtrapolateToRadius(double R,
 	DVector3 delta = prevpos - pos;
 	pos+=alpha*delta;
 	// Flight time and path length (approximate)
-	double ds=(1.-alpha)*delta.Mag();
+	double ds=alpha*delta.Mag();
 	double v=(extrap.s-prev.s)/(extrap.t-prev.t);
 	s-=ds;
 	t-=ds/v;
