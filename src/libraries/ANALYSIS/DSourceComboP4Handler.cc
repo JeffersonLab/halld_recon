@@ -260,7 +260,7 @@ void DSourceComboP4Handler::Get_CommandLineCuts_MM2(void)
 		//is cut parameters: extract and save
 		//CUT PARAMETERS SHOULD BE SEPARATED BY SPACES
 		const string locFullKeyValue = locKeyValue;
-		vector<double> locParsedParams; //replaces the previous (default) cut values only when at least one number is read
+		vector<double> locParsedParams; //replaces the previous (default) cut values once every piece is read
 		while(true)
 		{
 			locUnderscoreIndex = locKeyValue.find('_');
@@ -271,10 +271,10 @@ void DSourceComboP4Handler::Get_CommandLineCuts_MM2(void)
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
 			{
-				//not a number, or an empty piece: stop here (a continue would parse the same piece forever)
-				cerr << "WARNING: COMBO_MM2CUT:" << locParamPair.first << " = \"" << locFullKeyValue << "\": \"" << locValueString << "\" is not a number; "
-					<< (locParsedParams.empty() ? "the default cut is kept" : "the numbers before it are used") << endl;
-				break;
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_MM2CUT:") + locParamPair.first + " = \"" + locFullKeyValue + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
 			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
@@ -285,8 +285,6 @@ void DSourceComboP4Handler::Get_CommandLineCuts_MM2(void)
 				break;
 			locKeyValue = locKeyValue.substr(locUnderscoreIndex + 1);
 		}
-		if(locParsedParams.empty())
-			continue; //nothing read: keep the previous (default) cut values
 		if(!locHighSideFlag)
 			dMissingMassSquaredCuts_TF1Params[locPID].first = locParsedParams;
 		else
@@ -404,7 +402,7 @@ void DSourceComboP4Handler::Get_CommandLineCuts_MissingEnergy(void)
 		//is cut parameters: extract and save
 		//CUT PARAMETERS SHOULD BE SEPARATED BY SPACES
 		const string locFullKeyValue = locKeyValue;
-		vector<double> locParsedParams; //replaces the previous (default) cut values only when at least one number is read
+		vector<double> locParsedParams; //replaces the previous (default) cut values once every piece is read
 		while(true)
 		{
 			locUnderscoreIndex = locKeyValue.find('_');
@@ -415,10 +413,10 @@ void DSourceComboP4Handler::Get_CommandLineCuts_MissingEnergy(void)
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
 			{
-				//not a number, or an empty piece: stop here (a continue would parse the same piece forever)
-				cerr << "WARNING: COMBO_MISSECUT:" << locParamPair.first << " = \"" << locFullKeyValue << "\": \"" << locValueString << "\" is not a number; "
-					<< (locParsedParams.empty() ? "the default cut is kept" : "the numbers before it are used") << endl;
-				break;
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_MISSECUT:") + locParamPair.first + " = \"" + locFullKeyValue + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
 			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
@@ -429,8 +427,6 @@ void DSourceComboP4Handler::Get_CommandLineCuts_MissingEnergy(void)
 				break;
 			locKeyValue = locKeyValue.substr(locUnderscoreIndex + 1);
 		}
-		if(locParsedParams.empty())
-			continue; //nothing read: keep the previous (default) cut values
 		if(!locHighSideFlag)
 			dMissingEnergyCuts_TF1Params.first = locParsedParams;
 		else

@@ -281,7 +281,7 @@ void DSourceComboTimeHandler::Get_CommandLineCuts(void)
 		//is cut parameters: extract and save
 		//CUT PARAMETERS SHOULD BE SEPARATED BY SPACES
 		const string locFullKeyValue = locKeyValue;
-		vector<double> locParsedParams; //replaces the previous (default) cut values only when at least one number is read
+		vector<double> locParsedParams; //replaces the previous (default) cut values once every piece is read
 		while(true)
 		{
 			locUnderscoreIndex = locKeyValue.find('_');
@@ -292,10 +292,10 @@ void DSourceComboTimeHandler::Get_CommandLineCuts(void)
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
 			{
-				//not a number, or an empty piece: stop here (a continue would parse the same piece forever)
-				cerr << "WARNING: COMBO_TIMECUT:" << locParamPair.first << " = \"" << locFullKeyValue << "\": \"" << locValueString << "\" is not a number; "
-					<< (locParsedParams.empty() ? "the default cut is kept" : "the numbers before it are used") << endl;
-				break;
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_TIMECUT:") + locParamPair.first + " = \"" + locFullKeyValue + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
 			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
@@ -306,8 +306,6 @@ void DSourceComboTimeHandler::Get_CommandLineCuts(void)
 				break;
 			locKeyValue = locKeyValue.substr(locUnderscoreIndex + 1);
 		}
-		if(locParsedParams.empty())
-			continue; //nothing read: keep the previous (default) cut values
 		dPIDTimingCuts_TF1Params[locPID][locSystem] = locParsedParams;
 	}
 }
