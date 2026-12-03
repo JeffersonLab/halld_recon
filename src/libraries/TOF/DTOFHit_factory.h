@@ -96,9 +96,6 @@ class DTOFHit_factory:public JFactoryT<DTOFHit>{
   DTOFHit* FindMatch(int plane, int bar, int end, double T);
   
   const double GetConstant( const tof_digi_constants_t &the_table,
-			    const int in_plane, const int in_bar, 
-			    const int in_end ) const;
-  const double GetConstant( const tof_digi_constants_t &the_table,
 			    const DTOFDigiHit *the_digihit) const;
   const double GetConstant( const tof_digi_constants_t &the_table,
 			    const DTOFHit *the_hit) const;
