@@ -18,11 +18,9 @@
 #include "FDC/DFDCCathodeCluster.h"
 #include "FDC/DFDCPseudo.h"
 
-
 #include "TRACKING/DTrackTimeBased.h"
 #include <PID/DChargedTrackHypothesis.h>
 #include <PID/DChargedTrack.h>
-#include <TRACKING/DTrackFitter.h>
 
 #include <TDirectory.h>
 #include <TH1.h>
@@ -48,6 +46,7 @@ static TH1F *hfdc_t = NULL;
 static TH1F *hfdc_wt = NULL;
 static TH2F *hfdc_qt = NULL;
 
+
 static TH1F *hfdc_cq = NULL;
 
 static TH1F *hfdc_pst = NULL;
@@ -57,6 +56,7 @@ static TH2F *hfdc_psqt = NULL;
 static TH1F *hfdc_tr_pst = NULL;
 static TH1F *hfdc_tr_psq = NULL;
 static TH2F *hfdc_tr_psqt = NULL;
+
 
 static TH2F *hfdc_dedx_qp = NULL;
 static TH2F *hfdc_dedx_qm = NULL;
@@ -124,18 +124,16 @@ void JEventProcessor_dc_basics::Init()
 
     hfdc_cq = new TH1F("fdc_cq","FDC cathode cluster hit charge (fC)", 1000,0,4000);
     
-    hfdc_psq = new TH1F("fdc_psq","FDC pseudohit charge (fC)", 100,0,25);
     hfdc_pst = new TH1F("fdc_pst","FDC pseudohit time (ns)", 250,-200,300);
-    hfdc_psqt = new TH2F("fdc_psqt","FDC pseudohit charge vs time;time (ns);charge (fC)",100,-200,300, 100,0,25);
+    hfdc_psq = new TH1F("fdc_psq","FDC pseudohit charge (fC)", 200,0,20);
+    hfdc_psqt = new TH2F("fdc_psqt","FDC pseudohit charge vs time;time (ns);charge (fC)",250,-200,300, 200,0,20);
     
-    hfdc_tr_psq = new TH1F("fdc_tr_psq","Tracks: FDC pseudohit charge (fC)", 100,0,25);
+    hfdc_tr_psq = new TH1F("fdc_tr_psq","Tracks: FDC pseudohit charge (fC)", 200,0,20);
     hfdc_tr_pst = new TH1F("fdc_tr_pst","Tracks: FDC pseudohit time (ns)", 250,-100,400);
-    hfdc_tr_psqt = new TH2F("fdc_tr_psqt","Tracks: FDC pseudohit charge vs time;time (ns);charge (fC)",100,-200,300, 100,0,25);
-    
+    hfdc_tr_psqt = new TH2F("fdc_tr_psqt","Tracks: FDC pseudohit charge vs time;time (ns);charge (fC)",250,-200,300, 200,0,20);
+
     hfdc_dedx_qp = new TH2F("fdc_dedx_qp", "FDC dE/dx vs momentum, q+, best FOM;p (GeV/c);dE/dx (keV/cm)",250,0,10,400,0,25);
     hfdc_dedx_qm = new TH2F("fdc_dedx_qm", "FDC dE/dx vs momentum, q-, best FOM;p (GeV/c);dE/dx (keV/cm)",250,0,10,400,0,25);
-
-
     
     main->cd();
     
@@ -200,13 +198,13 @@ void JEventProcessor_dc_basics::Process(const std::shared_ptr<const JEvent> &eve
    
     for (uint32_t i=0; i<DFDCHits.size(); i++) {
         const DFDCHit *hit = DFDCHits[i];
-	if (hit->type) {                            
-  	    hfdc_qt->Fill(hit->t, hit->q);
+	if (hit->type == DFDCHit::AnodeWire) {                            
+            hfdc_wt->Fill(hit->t);
+	} else {
+  	    hfdc_a->Fill(hit->pulse_height);	    
   	    hfdc_q->Fill(hit->q);
   	    hfdc_t->Fill(hit->t);
-  	    hfdc_a->Fill(hit->pulse_height);	    
-	} else {
-            hfdc_wt->Fill(hit->t);
+            hfdc_qt->Fill(hit->t, hit->q);
 	}
     }
 
@@ -217,9 +215,9 @@ void JEventProcessor_dc_basics::Process(const std::shared_ptr<const JEvent> &eve
     
     for (uint32_t i=0; i<DFDCPseudohits.size(); i++) {
         const DFDCPseudo *hit = DFDCPseudohits[i];
-        hfdc_pst->Fill(hit->time);
-        hfdc_psq->Fill(hit->q);
-        hfdc_psqt->Fill(hit->time, hit->q);
+        hfdc_pst->Fill((float)hit->time);
+        hfdc_psq->Fill((float)hit->q);
+        hfdc_psqt->Fill((float)hit->time, (float)hit->q);
     }
 
     lockService->RootFillUnLock(this);
@@ -240,7 +238,7 @@ void JEventProcessor_dc_basics::Process(const std::shared_ptr<const JEvent> &eve
         int nhits_cdc = (int)track->dNumHitsUsedFordEdx_CDC;
         int nhits_fdc = (int)track->dNumHitsUsedFordEdx_FDC; 	
 
-        lockService->RootFillLock(this); 	
+	lockService->RootFillLock(this); 	
 
 	if (nhits_cdc >=4) {
 
@@ -266,22 +264,19 @@ void JEventProcessor_dc_basics::Process(const std::shared_ptr<const JEvent> &eve
 	    track->Get(fdcpseudohits);
 	    
 	    for (uint32_t j =0 ; j< fdcpseudohits.size() ; j++) {
-	      //	        const DCDCHit *hit = NULL;
-	      //cdctrackhits[j]->GetSingle(hit);
-                hfdc_tr_psqt->Fill(fdcpseudohits[j]->time, fdcpseudohits[j]->q);
-                hfdc_tr_psq->Fill(fdcpseudohits[j]->q);	
-                hfdc_tr_pst->Fill(fdcpseudohits[j]->time);
-	    }
+                const DFDCPseudo *hit = DFDCPseudohits[j];
+                hfdc_tr_psqt->Fill((float)hit->time, (float)hit->q);
+                hfdc_tr_psq->Fill((float)hit->q);	
+                hfdc_tr_pst->Fill((float)hit->time);
+            }
 
 	    if (charge>0) hfdc_dedx_qp->Fill((float)p, (float)1.0e6*track->ddEdx_FDC);
  	    if (charge<0) hfdc_dedx_qm->Fill((float)p, (float)1.0e6*track->ddEdx_FDC);
 
-        }	    
-        lockService->RootFillUnLock(this); 
-	
-    //for (uint32_t j=0; j<pulls.size(); j++) {
-    //          if (pulls[j].cdc_hit == NULL) continue;
+        }   
 
+        lockService->RootFillUnLock(this);
+	
     }
 
 }
