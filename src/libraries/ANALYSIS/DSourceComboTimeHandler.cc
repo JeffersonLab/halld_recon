@@ -618,7 +618,7 @@ void DSourceComboTimeHandler::Setup(const vector<const DNeutralShower*>& locNeut
 		for(auto& locRFShowerPair : locZBinPair.second)
 		{
 			auto& locShowerVector = locRFShowerPair.second;
-			std::sort(locShowerVector.begin(), locShowerVector.end());
+			std::sort(locShowerVector.begin(), locShowerVector.end(), DCompare_SourceObjects()); //R7-16: by event order, not by address
 			if(locZBinPair.first == locUnknownZBin) //remove dupe entries
 				locShowerVector.erase(std::unique(locShowerVector.begin(), locShowerVector.end()), locShowerVector.end());
 		}
