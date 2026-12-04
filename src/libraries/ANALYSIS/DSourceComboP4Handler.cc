@@ -803,7 +803,7 @@ DLorentzVector DSourceComboP4Handler::Calc_P4_NoMassiveNeutrals(const DSourceCom
 		{
 			auto locSystem1 = static_cast<const DNeutralShower*>(locSourceParticles[0].second)->dDetectorSystem;
 			auto locSystem2 = static_cast<const DNeutralShower*>(locSourceParticles[1].second)->dDetectorSystem;
-			auto locSystem = (locSystem1 != locSystem2) ? SYS_NULL : locSystem1;
+			auto locSystem = ((locSystem1 != locSystem2) || (locSystem1 == SYS_ECAL_FCAL)) ? SYS_NULL : locSystem1; //no 2-gamma histogram for merged ECAL+FCAL showers
 			d2GammaInvariantMasses[locSystem].push_back(locTotalP4.M());
 		}
 	}
