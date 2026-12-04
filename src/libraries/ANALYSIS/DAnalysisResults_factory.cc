@@ -84,8 +84,8 @@ void DAnalysisResults_factory::BeginRun(const std::shared_ptr<const JEvent>& loc
 
 		//MC: auto-detect whether the DReaction is expected to be the entire reaction or a subset
 		bool locExactMatchFlag = true;
-		if(DAnalysis::Get_IsFirstStepBeam(locReactions[loc_i]))
-			locExactMatchFlag = false;
+		if(!DAnalysis::Get_IsFirstStepBeam(locReactions[loc_i]))
+			locExactMatchFlag = false; //an open-ended (decaying first step) reaction is a subset of the thrown reaction; a beam reaction is the entire reaction
 		else if(!locReactions[loc_i]->Get_MissingPIDs().empty())
 			locExactMatchFlag = false;
 
