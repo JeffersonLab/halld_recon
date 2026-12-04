@@ -342,7 +342,7 @@ void DMCThrownMatching_factory::Find_GenReconMatches_BCALShowers(const std::shar
 	{
 		for(size_t loc_j = 0; loc_j < locMCThrowns.size(); ++loc_j)
 		{
-			if(locBCALTruthShowers[loc_i]->track != locMCThrowns[loc_j]->myid)
+			if(locBCALTruthShowers[loc_i]->itrack != locMCThrowns[loc_j]->myid) //itrack is the thrown id (DBCALTruthShower.h:11); track is the Geant4 track number
 				continue;
 			locBCALTruthToMCThrownMap[locBCALTruthShowers[loc_i]] = locMCThrowns[loc_j];
 			break;
