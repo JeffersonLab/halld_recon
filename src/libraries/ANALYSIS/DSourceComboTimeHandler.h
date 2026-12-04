@@ -55,7 +55,7 @@ class DSourceComboTimeHandler
 
 		//GET CUTS
 		map<DetectorSystem_t, TF1*> Get_TimeCuts(Particle_t locPID) const;
-		bool Get_TimeCut(Particle_t locPID, DetectorSystem_t locSystem, TF1* locTimeCut_ns) const;
+		bool Get_TimeCut(Particle_t locPID, DetectorSystem_t locSystem, TF1*& locTimeCut_ns) const;
 
 		//GET VALID/COMMON RF BUNCHES
 		//Note that combining with an empty vector does NOT remove all bunches!!
@@ -236,7 +236,7 @@ inline map<DetectorSystem_t, TF1*> DSourceComboTimeHandler::Get_TimeCuts(Particl
 	return locIterator->second;
 }
 
-inline bool DSourceComboTimeHandler::Get_TimeCut(Particle_t locPID, DetectorSystem_t locSystem, TF1* locTimeCut_ns) const
+inline bool DSourceComboTimeHandler::Get_TimeCut(Particle_t locPID, DetectorSystem_t locSystem, TF1*& locTimeCut_ns) const
 {
 	auto locIterator = dPIDTimingCuts.find(locPID);
 	if(locIterator == dPIDTimingCuts.end())
