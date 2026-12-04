@@ -567,10 +567,9 @@ void DMCThrownMatching_factory::Find_GenReconMatches_ChargedHypo(const vector<co
 		return; //nothing to set
 
 	//loop over sets, save the best matches //sorted from least to greatest
-	set<pair<double, pair<const DMCThrown*, const DChargedTrackHypothesis*> > >::iterator locIterator = locParticleMatches.end();
 	set<const DMCThrown*> locMatchedThrowns;
 	set<const DChargedTrackHypothesis*> locMatchedHypotheses;
-	for(--locIterator; locIterator != locParticleMatches.begin(); --locIterator)
+	for(auto locIterator = locParticleMatches.rbegin(); locIterator != locParticleMatches.rend(); ++locIterator) //includes the lowest-FOM entry
 	{
 		double locMatchFOM = locIterator->first;
 		const DMCThrown* locMCThrown = locIterator->second.first;
@@ -688,10 +687,9 @@ void DMCThrownMatching_factory::Find_GenReconMatches_NeutralHypo(const vector<co
 		return; //nothing to set
 
 	//loop over sets, save the best matches //sorted from least to greatest
-	set<pair<double, pair<const DMCThrown*, const DNeutralParticleHypothesis*> > >::iterator locIterator = locParticleMatches.end();
 	set<const DMCThrown*> locMatchedThrowns;
 	set<const DNeutralParticleHypothesis*> locMatchedHypotheses;
-	for(--locIterator; locIterator != locParticleMatches.begin(); --locIterator)
+	for(auto locIterator = locParticleMatches.rbegin(); locIterator != locParticleMatches.rend(); ++locIterator) //includes the lowest-FOM entry
 	{
 		double locMatchFOM = locIterator->first;
 		const DMCThrown* locMCThrown = locIterator->second.first;
