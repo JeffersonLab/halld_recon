@@ -331,7 +331,7 @@ void Df250EmulatorAlgorithm_v3::EmulateFirmware(const Df250WindowRawData* rawDat
             bad_pedestal = true;
         }
     }
-    VMIN /= NPED;   // compute average
+    VMIN /= 4;   // compute average
 
     // error conditions for timing algorithm
     //bool pedestal_underflow = false;
