@@ -100,9 +100,9 @@ bool DCutAction_PIDFOM::Perform_Action(const std::shared_ptr<const JEvent>& locE
 		{
 			if((locParticles[loc_j]->PID() != dParticleID) && (dParticleID != UnknownParticle))
 				continue;
-			if(ParticleCharge(dParticleID) == 0)
+			if(ParticleCharge(locParticles[loc_j]->PID()) == 0)
 			{
-				const DNeutralParticleHypothesis* locNeutralParticleHypothesis = static_cast<const DNeutralParticleHypothesis*>(locParticles[loc_i]);
+				const DNeutralParticleHypothesis* locNeutralParticleHypothesis = static_cast<const DNeutralParticleHypothesis*>(locParticles[loc_j]);
 				if((locNeutralParticleHypothesis->Get_FOM() < dMinimumConfidenceLevel) && (locNeutralParticleHypothesis->Get_NDF() > 0))
 					return false;
 				if(dCutNDFZeroFlag && (locNeutralParticleHypothesis->Get_NDF() == 0))
@@ -110,7 +110,7 @@ bool DCutAction_PIDFOM::Perform_Action(const std::shared_ptr<const JEvent>& locE
 			}
 			else
 			{
-				const DChargedTrackHypothesis* locChargedTrackHypothesis = static_cast<const DChargedTrackHypothesis*>(locParticles[loc_i]);
+				const DChargedTrackHypothesis* locChargedTrackHypothesis = static_cast<const DChargedTrackHypothesis*>(locParticles[loc_j]);
 				if((locChargedTrackHypothesis->Get_FOM() < dMinimumConfidenceLevel) && (locChargedTrackHypothesis->Get_NDF() > 0))
 					return false;
 				if(dCutNDFZeroFlag && (locChargedTrackHypothesis->Get_NDF() == 0))
