@@ -59,6 +59,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_BeamParticle(int locPID, int locC
 		return NULL; //is not 7x7
 
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -83,6 +84,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_BeamParticle(int locPID, int locC
 shared_ptr<DKinFitParticle> DKinFitUtils::Make_TargetParticle(int locPID, int locCharge, double locMass)
 {
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -105,6 +107,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_DetectedParticle(int locPID, int 
 		return NULL; //is not 7x7
 
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -131,6 +134,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_DetectedShower(int locPID, double
 		return NULL; //is not 5x5
 
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(0);
@@ -155,6 +159,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_DetectedShower(int locPID, double
 shared_ptr<DKinFitParticle> DKinFitUtils::Make_MissingParticle(int locPID, int locCharge, double locMass)
 {
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -174,6 +179,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Make_MissingParticle(int locPID, int l
 shared_ptr<DKinFitParticle> DKinFitUtils::Make_DecayingParticle(int locPID, int locCharge, double locMass, const set<shared_ptr<DKinFitParticle>>& locFromInitialState, const set<shared_ptr<DKinFitParticle>>& locFromFinalState)
 {
 	auto locKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
+	locKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locKinFitParticle->Set_DebugStream(dDebugStream);
 	locKinFitParticle->Set_PID(locPID);
 	locKinFitParticle->Set_Charge(locCharge);
@@ -207,6 +213,7 @@ shared_ptr<DKinFitConstraint_Mass> DKinFitUtils::Make_MassConstraint(const share
 		return locIterator->second;
 
 	auto locConstraint = dResourcePool_MassConstraint->Get_SharedResource();
+	locConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locConstraint->Set_DebugStream(dDebugStream);
 	locConstraint->Set_DecayingParticle(locDecayingParticle);
 
@@ -223,6 +230,7 @@ shared_ptr<DKinFitConstraint_P4> DKinFitUtils::Make_P4Constraint(const set<share
 		return locIterator->second;
 
 	auto locConstraint = dResourcePool_P4Constraint->Get_SharedResource();
+	locConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locConstraint->Set_DebugStream(dDebugStream);
 	locConstraint->Set_InitialParticles(locInitialParticles);
 	locConstraint->Set_FinalParticles(locFinalParticles);
@@ -240,6 +248,7 @@ shared_ptr<DKinFitConstraint_Vertex> DKinFitUtils::Make_VertexConstraint(const s
 		return locIterator->second;
 
 	auto locConstraint = dResourcePool_VertexConstraint->Get_SharedResource();
+	locConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locConstraint->Set_DebugStream(dDebugStream);
 	locConstraint->Set_FullConstrainParticles(locFullConstrainParticles);
 	locConstraint->Set_NoConstrainParticles(locNoConstrainParticles);
@@ -261,6 +270,7 @@ shared_ptr<DKinFitConstraint_Spacetime> DKinFitUtils::Make_SpacetimeConstraint(c
 		return locIterator->second;
 
 	auto locConstraint = dResourcePool_SpacetimeConstraint->Get_SharedResource();
+	locConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27
 	locConstraint->Set_DebugStream(dDebugStream);
 	locConstraint->Set_FullConstrainParticles(locFullConstrainParticles);
 	locConstraint->Set_OnlyConstrainTimeParticles(locOnlyConstrainTimeParticles);
@@ -288,6 +298,7 @@ shared_ptr<DKinFitParticle> DKinFitUtils::Clone_KinFitParticle(const shared_ptr<
 {
 	auto locClonedKinFitParticle = dResourcePool_KinFitParticle->Get_SharedResource();
 	*locClonedKinFitParticle = *locKinFitParticle;
+	locClonedKinFitParticle->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	dParticleMap_OutputToInput[locClonedKinFitParticle] = locKinFitParticle;
 
 	if(dDebugLevel > 20)
@@ -306,6 +317,7 @@ shared_ptr<DKinFitConstraint_P4> DKinFitUtils::Clone_KinFitConstraint_P4(const D
 	//to be called PRIOR to a fit
 	auto locClonedConstraint = dResourcePool_P4Constraint->Get_SharedResource();
 	*locClonedConstraint = *locConstraint;
+	locClonedConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	return locClonedConstraint;
 }
 
@@ -314,6 +326,7 @@ shared_ptr<DKinFitConstraint_Mass> DKinFitUtils::Clone_KinFitConstraint_Mass(con
 	//to be called PRIOR to a fit
 	auto locClonedConstraint = dResourcePool_MassConstraint->Get_SharedResource();
 	*locClonedConstraint = *locConstraint;
+	locClonedConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	return locClonedConstraint;
 }
 
@@ -322,6 +335,7 @@ shared_ptr<DKinFitConstraint_Vertex> DKinFitUtils::Clone_KinFitConstraint_Vertex
 	//to be called PRIOR to a fit
 	auto locClonedConstraint = dResourcePool_VertexConstraint->Get_SharedResource();
 	*locClonedConstraint = *locConstraint;
+	locClonedConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	return locClonedConstraint;
 }
 
@@ -330,6 +344,7 @@ shared_ptr<DKinFitConstraint_Spacetime> DKinFitUtils::Clone_KinFitConstraint_Spa
 	//to be called PRIOR to a fit
 	auto locClonedConstraint = dResourcePool_SpacetimeConstraint->Get_SharedResource();
 	*locClonedConstraint = *locConstraint;
+	locClonedConstraint->Set_CreationIndex(++Get_KinFitCreationCounter()); //R7-27: a clone is a new object
 	return locClonedConstraint;
 }
 
@@ -1120,18 +1135,18 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 		if(dDebugLevel > 50)
 			Get_DebugStream() << "jacobian: partials part 1" << endl;
 
-		locJacobian(0, locPxParamIndex) = 1.0;
-		locJacobian(1, locPxParamIndex + 1) = 1.0;
-		locJacobian(2, locPxParamIndex + 2) = 1.0;
+		locJacobian(0, locPxParamIndex) = locStateSignMultiplier;
+		locJacobian(1, locPxParamIndex + 1) = locStateSignMultiplier;
+		locJacobian(2, locPxParamIndex + 2) = locStateSignMultiplier;
 
-		locJacobian(0, locVxParamIndex + 1) = locA*locH.Z();
-		locJacobian(0, locVxParamIndex + 2) = -1.0*locA*locH.Y();
+		locJacobian(0, locVxParamIndex + 1) = locStateSignMultiplier*(locA*locH.Z());
+		locJacobian(0, locVxParamIndex + 2) = locStateSignMultiplier*(-1.0*locA*locH.Y());
 
-		locJacobian(1, locVxParamIndex) = -1.0*locA*locH.Z();
-		locJacobian(1, locVxParamIndex + 2) = locA*locH.X();
+		locJacobian(1, locVxParamIndex) = locStateSignMultiplier*(-1.0*locA*locH.Z());
+		locJacobian(1, locVxParamIndex + 2) = locStateSignMultiplier*(locA*locH.X());
 
-		locJacobian(2, locVxParamIndex) = locA*locH.Y();
-		locJacobian(2, locVxParamIndex + 1) = -1.0*locA*locH.X();
+		locJacobian(2, locVxParamIndex) = locStateSignMultiplier*(locA*locH.Y());
+		locJacobian(2, locVxParamIndex + 1) = locStateSignMultiplier*(-1.0*locA*locH.X());
 
 		locJacobian(0, locCommonVxParamIndex + 1) -= locJacobian(0, locVxParamIndex + 1);
 		locJacobian(0, locCommonVxParamIndex + 2) -= locJacobian(0, locVxParamIndex + 2);
@@ -1148,24 +1163,24 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 			Get_DebugStream() << "jacobian: partials part 2" << endl;
 
 		double locEOverPSq = locP4.E()/locP4.Vect().Mag2();
-		locJacobian(0, locEParamIndex) = locEOverPSq*locP4.Px();
-		locJacobian(1, locEParamIndex) = locEOverPSq*locP4.Py();
-		locJacobian(2, locEParamIndex) = locEOverPSq*locP4.Pz();
+		locJacobian(0, locEParamIndex) = locStateSignMultiplier*(locEOverPSq*locP4.Px());
+		locJacobian(1, locEParamIndex) = locStateSignMultiplier*(locEOverPSq*locP4.Py());
+		locJacobian(2, locEParamIndex) = locStateSignMultiplier*(locEOverPSq*locP4.Pz());
 
 		TVector3 locDeltaXOverMagDeltaXSq = locDeltaX*(1.0/locDeltaX.Mag2());
 
-		locJacobian(0, locVxParamIndex) = locP4.Px()*(locDeltaXOverMagDeltaXSq.X() - 1.0/locDeltaX.X());
-		locJacobian(1, locVxParamIndex + 1) = locP4.Py()*(locDeltaXOverMagDeltaXSq.Y() - 1.0/locDeltaX.Y());
-		locJacobian(2, locVxParamIndex + 2) = locP4.Pz()*(locDeltaXOverMagDeltaXSq.Z() - 1.0/locDeltaX.Z());
+		locJacobian(0, locVxParamIndex) = locStateSignMultiplier*(locP4.Px()*locDeltaXOverMagDeltaXSq.X() - locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2());
+		locJacobian(1, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Py()*locDeltaXOverMagDeltaXSq.Y() - locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2());
+		locJacobian(2, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Pz()*locDeltaXOverMagDeltaXSq.Z() - locP4.Vect().Dot(locDeltaX)/locDeltaX.Mag2());
 
-		locJacobian(0, locVxParamIndex + 1) = locP4.Px()*locDeltaXOverMagDeltaXSq.Y();
-		locJacobian(0, locVxParamIndex + 2) = locP4.Px()*locDeltaXOverMagDeltaXSq.Z();
+		locJacobian(0, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Px()*locDeltaXOverMagDeltaXSq.Y());
+		locJacobian(0, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Px()*locDeltaXOverMagDeltaXSq.Z());
 
-		locJacobian(1, locVxParamIndex) = locP4.Py()*locDeltaXOverMagDeltaXSq.X();
-		locJacobian(1, locVxParamIndex + 2) = locP4.Py()*locDeltaXOverMagDeltaXSq.Z();
+		locJacobian(1, locVxParamIndex) = locStateSignMultiplier*(locP4.Py()*locDeltaXOverMagDeltaXSq.X());
+		locJacobian(1, locVxParamIndex + 2) = locStateSignMultiplier*(locP4.Py()*locDeltaXOverMagDeltaXSq.Z());
 
-		locJacobian(2, locVxParamIndex) = locP4.Pz()*locDeltaXOverMagDeltaXSq.X();
-		locJacobian(2, locVxParamIndex + 1) = locP4.Pz()*locDeltaXOverMagDeltaXSq.Y();
+		locJacobian(2, locVxParamIndex) = locStateSignMultiplier*(locP4.Pz()*locDeltaXOverMagDeltaXSq.X());
+		locJacobian(2, locVxParamIndex + 1) = locStateSignMultiplier*(locP4.Pz()*locDeltaXOverMagDeltaXSq.Y());
 
 		locJacobian(0, locCommonVxParamIndex) -= locJacobian(0, locVxParamIndex);
 		locJacobian(1, locCommonVxParamIndex + 1) -= locJacobian(1, locVxParamIndex + 1);
@@ -1186,9 +1201,9 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 			Get_DebugStream() << "jacobian: partials part 3" << endl;
 
 		//missing or open-ended-decaying particle: p3 is unknown (not derivable)
-		locJacobian(0, locPxParamIndex) = 1.0;
-		locJacobian(1, locPxParamIndex + 1) = 1.0;
-		locJacobian(2, locPxParamIndex + 2) = 1.0;
+		locJacobian(0, locPxParamIndex) = locStateSignMultiplier;
+		locJacobian(1, locPxParamIndex + 1) = locStateSignMultiplier;
+		locJacobian(2, locPxParamIndex + 2) = locStateSignMultiplier;
 	}
 	else if(locKinFitParticleType == d_DecayingParticle)
 	{
@@ -1202,14 +1217,14 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 				Get_DebugStream() << "jacobian: partials part 4a" << endl;
 
 			//vertex factors
-			locJacobian(0, locVxParamIndex + 1) += locA*locH.Z();
-			locJacobian(0, locVxParamIndex + 2) += -1.0*locA*locH.Y();
+			locJacobian(0, locVxParamIndex + 1) += locStateSignMultiplier*(locA*locH.Z());
+			locJacobian(0, locVxParamIndex + 2) += locStateSignMultiplier*(-1.0*locA*locH.Y());
 
-			locJacobian(1, locVxParamIndex) += -1.0*locA*locH.Z();
-			locJacobian(1, locVxParamIndex + 2) += locA*locH.X();
+			locJacobian(1, locVxParamIndex) += locStateSignMultiplier*(-1.0*locA*locH.Z());
+			locJacobian(1, locVxParamIndex + 2) += locStateSignMultiplier*(locA*locH.X());
 
-			locJacobian(2, locVxParamIndex) += locA*locH.Y();
-			locJacobian(2, locVxParamIndex + 1) += -1.0*locA*locH.X();
+			locJacobian(2, locVxParamIndex) += locStateSignMultiplier*(locA*locH.Y());
+			locJacobian(2, locVxParamIndex + 1) += locStateSignMultiplier*(-1.0*locA*locH.X());
 
 			locJacobian(0, locCommonVxParamIndex + 1) -= locJacobian(0, locVxParamIndex + 1);
 			locJacobian(0, locCommonVxParamIndex + 2) -= locJacobian(0, locVxParamIndex + 2);
@@ -1250,9 +1265,9 @@ void DKinFitUtils::Calc_DecayingParticleJacobian(const DKinFitParticle* locKinFi
 			Get_DebugStream() << "jacobian: partials part 5" << endl;
 
 		// either no common vertex constraint, charged and detected but b-field = 0, or neutral particle with pre-ordained vertex (e.g. beam particle)
-		locJacobian(0, locPxParamIndex) = 1.0;
-		locJacobian(1, locPxParamIndex + 1) = 1.0;
-		locJacobian(2, locPxParamIndex + 2) = 1.0;
+		locJacobian(0, locPxParamIndex) = locStateSignMultiplier;
+		locJacobian(1, locPxParamIndex + 1) = locStateSignMultiplier;
+		locJacobian(2, locPxParamIndex + 2) = locStateSignMultiplier;
 	}
 }
 
