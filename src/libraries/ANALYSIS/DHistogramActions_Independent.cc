@@ -2929,6 +2929,11 @@ void DHistogramAction_DetectorMatchParams::Fill_Hists(const std::shared_ptr<cons
 
 void DHistogramAction_EventVertex::Initialize(const std::shared_ptr<const JEvent>& locEvent)
 {
+	//beam bunch period from CCDB: DRFTime_factory::BeginRun() is never called when DRFTime comes from the event source (REST), so its dBeamBunchPeriod is unset there
+	vector<double> locBeamPeriodVector;
+	DEvent::GetCalib(locEvent, "PHOTON_BEAM/RF/beam_period", locBeamPeriodVector);
+	dBeamBunchPeriod = locBeamPeriodVector[0];
+
 	string locHistName, locHistTitle;
 
 	auto app = locEvent->GetJApplication();
@@ -3097,7 +3102,7 @@ bool DHistogramAction_EventVertex::Perform_Action(const std::shared_ptr<const JE
 		{
 			const DChargedTrackHypothesis* locChargedTrackHypothesis = locChargedTracks[loc_i]->Get_BestFOM();
 			double locPropagatedRFTime = locParticleID->Calc_PropagatedRFTime(locChargedTrackHypothesis, locEventRFBunch);
-			double locShiftedRFTime = locRFTimeFactory->Step_TimeToNearInputTime(locPropagatedRFTime, locChargedTrackHypothesis->time());
+			double locShiftedRFTime = locRFTimeFactory->Step_TimeToNearInputTime(locPropagatedRFTime, locChargedTrackHypothesis->time(), dBeamBunchPeriod);
 			double locDeltaT = locShiftedRFTime - locChargedTrackHypothesis->time();
 			dRFTrackDeltaT->Fill(locDeltaT);
 		}
