@@ -6,6 +6,7 @@
  */
 
 #include <iostream>
+#include <map>
 
 using namespace std;
 
@@ -193,6 +194,7 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
   //but we need a different (higher) minimum seed energy.
   float layer4_minSeed = 50*k_MeV;
   float tracked_phi = 0.;
+  std::map<const DBCALPoint*, float> point_track_phi; // track phi of each track-matched point
   float matched_dphi = .175;
   float matched_dtheta = .087; 
   
@@ -227,6 +229,7 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
 	  if(fabs(dPhi) < matched_dphi && dTheta < matched_dtheta){
 	    q = 1; // if point and track are matched then set q = 1
 	    tracked_phi = extrapolations[0].position.Phi();
+	    point_track_phi[*pt] = tracked_phi;
 	    break;
 	  }
 	}
@@ -237,7 +240,13 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
 	   ++clust ){
 	
 	if((**clust).Q()==1){
-	  if(overlap_charged( **clust,*pt, tracked_phi ) ){
+	  // use the phi of the track matched to this cluster's own points, not the last matched point of the event
+	  float clust_track_phi = tracked_phi;
+	  for( const DBCALPoint* cpt : (**clust).points() ){
+	    auto it = point_track_phi.find( cpt );
+	    if( it != point_track_phi.end() ){ clust_track_phi = it->second; break; }
+	  }
+	  if(overlap_charged( **clust,*pt, clust_track_phi ) ){
 	    usedPoints.push_back( *pt );
 	    int point_q = 1;
 	    (**clust).addPoint( *pt, point_q );
@@ -351,7 +360,7 @@ DBCALCluster_factory::recycle_points( vector<const DBCALPoint*> usedPoints, vect
       }
     }
     
-    if(got_overlap==false) break;
+    if(got_overlap==false) continue;
 
     // Find the points closest cluster in distance along the sphere and in phi
     for( vector<DBCALCluster*>::iterator clust = clusters.begin();
@@ -589,7 +598,7 @@ DBCALCluster_factory::overlap( const DBCALCluster& highEClust,
 	bool phi_match = (sigPhi < m_mergeSig) || (deltaPhi < deltaPhi_force_merge);
 
 	//very loose cut to check that the two clusters are in time
-	bool time_match = (highEClust.t() - lowEClust.t()) < m_timeCut;
+	bool time_match = fabs(highEClust.t() - lowEClust.t()) < m_timeCut;
 
 	if(BCALCLUSTERVERBOSE>1) cout << " clust merge: " << " theta match success = " << theta_match << " phi match = " << phi_match << " time match = " << time_match << " high E = " << highEClust.E() << " low E = " << lowEClust.E() << " highE z = " << z1 << " lowE z = " << z2 << " deltaTheta = " << fabs(highEClust.theta()-lowEClust.theta()) << " sigTheta = " << sigTheta << " highE sigTheta = " << highEClust.sigTheta() << " lowE sigTheta = " << lowEClust.sigTheta() << endl;
 
@@ -853,7 +862,10 @@ DBCALCluster_factory::overlap_charged( const DBCALCluster& clust,
 	//very loose cuts to make sure the two hits are in time
 	bool time_match = fabs(clust.t() - point->t()) < m_timeCut;
 
-        bool phi_match = fabs( clust.phi() - point->phi() ) < phiCut;
+        float dphi_c = clust.phi() - point->phi();
+        while (dphi_c >  M_PI) dphi_c -= 2*M_PI;
+        while (dphi_c < -M_PI) dphi_c += 2*M_PI;
+        bool phi_match = fabs(dphi_c) < phiCut;
 
 	double clust_z = clust.rho()*cos(clust.theta());
 

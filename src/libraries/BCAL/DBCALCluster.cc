@@ -97,6 +97,9 @@ DBCALCluster::mergeClust( const DBCALCluster& clust, double point_reatten_E ){
       pt != otherPoints.end();
       ++pt ){
 
+    // recycle_points can leave one point in both clusters (two clusters at the same phi): count it once
+    if( find( m_points.begin(), m_points.end(), *pt ) != m_points.end() ) continue;
+
     m_point_reatten_E_sum += point_reatten_E;
     // offset phi of the point by +- 2TMath::Pi() to match the cluster if needed
     if( phi() > (**pt).phi() ){
@@ -355,7 +358,7 @@ DBCALCluster::makeFromPoints(){
   //need to think about what to do with these sqrt(n)'s
   //also should add sig_phi and sig_theta here
   if( m_sig_phi   < 1E-6 ) m_sig_phi   = m_points.at(0)->sigPhi()/sqrt(n_avg);
-  if( m_sig_theta < 1E-6 ) m_sig_theta = m_points.at(0)->sigPhi()/sqrt(n_avg);
+  if( m_sig_theta < 1E-6 ) m_sig_theta = m_points.at(0)->sigTheta()/sqrt(n_avg);
   
   // correct phi of the cluster if we've drifted outside of 0 - 2TMath::Pi()
   if( m_phi > 2*TMath::Pi() ) m_phi -= 2*TMath::Pi();
