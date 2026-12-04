@@ -236,7 +236,7 @@ void DTPOLHit_factory::Process(const std::shared_ptr<const JEvent>& event)
     const vector<uint16_t> &samplesvector = windowraw->samples;
     unsigned int nsamples=samplesvector.size();
     // loop over the samples to calculate integral, min, max
-    if (nsamples<1) jerr << "Raw samples vector is empty." << endl;
+    if (nsamples<1) { jerr << "Raw samples vector is empty." << endl; continue; }
     
     //if (samplesvector[0] > 133.0) continue; // require first sample below readout threshold
     unsigned int w_integral = samplesvector[0];
@@ -263,7 +263,7 @@ void DTPOLHit_factory::Process(const std::shared_ptr<const JEvent>& event)
     hit->integral = w_integral;
     hit->pulse_peak = pulse_height;
     if (w_max == w_samp1) hit->t_proxy = 0.0;
-    else hit->t_proxy = 4.0*nsamples - 4.0*((w_integral - w_samp1*nsamples) / (w_max - w_samp1));
+    else hit->t_proxy = 4.0*nsamples - 4.0*(((int)w_integral - (int)(w_samp1*nsamples)) / (int)(w_max - w_samp1));
     hit->dE_proxy = pulse_height*1125*2000.0/4096.0;
     hit->dE = pulse_height;
     hit->t = t_scale*GetPulseTime(samplesvector,w_min,w_max,ADC_THRESHOLD);
@@ -306,7 +306,7 @@ double DTPOLHit_factory::GetPulseTime(const vector<uint16_t> waveform,double w_m
       if (waveform[c_samp]>threshold) {
 	firstaboveheight = waveform[c_samp];
 	lastbelowsamp = c_samp-1;
-	lastbelowheight = waveform[c_samp-1];
+	lastbelowheight = (c_samp>0) ? waveform[c_samp-1] : w_min;
 	break;
       }
     }
