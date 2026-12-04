@@ -537,7 +537,8 @@ void DParticleComboCreator::Set_DecayingParticles(const DReaction* locReaction, 
 	auto locPID = PDGtoPType(locKinFitParticle->Get_PID());
 	auto locFromStepIndex = DAnalysis::Get_InitialParticleDecayFromIndices(locReaction, locStepIndex).first;
 
-	auto locProductionSpacetimeVertex = locNewParticleCombo->Get_ParticleComboStep(locFromStepIndex)->Get_SpacetimeVertex();
+	//open-ended decaying particle in step 0 (no production step: locFromStepIndex is -1, Get_ParticleComboStep returns NULL): its only vertex is this step's
+	auto locProductionSpacetimeVertex = (locFromStepIndex >= 0) ? locNewParticleCombo->Get_ParticleComboStep(locFromStepIndex)->Get_SpacetimeVertex() : locNewParticleComboStep->Get_SpacetimeVertex();
 	auto locKinematicData_Production = Build_KinematicData(locKinFitResults, locKinFitParticle.get(), locProductionSpacetimeVertex, true);
 
 	bool locCreate2ndObjectFlag = (IsDetachedVertex(locPID) && (locStepIndex != 0) && (locFromStepIndex >= 0));

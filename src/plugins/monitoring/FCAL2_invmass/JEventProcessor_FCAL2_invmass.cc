@@ -162,6 +162,7 @@ void JEventProcessor_FCAL2_invmass::Process(const std::shared_ptr<const JEvent> 
       }
     } 
    
+    auto shower1=shower; // photon 1 (shower is overwritten by photon 2 below)
     for(size_t j=i+1;j<neutrals.size();j++){
       gamma=neutrals[j]->Get_Hypothesis(Gamma);
  
@@ -175,7 +176,7 @@ void JEventProcessor_FCAL2_invmass::Process(const std::shared_ptr<const JEvent> 
       if (det2==SYS_ECAL){
 	// Avoid the beam hole
 	auto pos_rel=shower->dSpacetimeVertex.Vect()-m_FCALCenter;
-	if (fabs(pos_rel.X())<4. && fabs(pos_rel.Y())<4.) continue;
+	if (fabs(pos_rel.X())<ECAL_POS_CUT && fabs(pos_rel.Y())<ECAL_POS_CUT) continue;
       }
       // Compute the lorentz momentum
       diff=shower->dSpacetimeVertex.Vect()-vertex;
@@ -236,11 +237,16 @@ void JEventProcessor_FCAL2_invmass::Process(const std::shared_ptr<const JEvent> 
 	if (ecal_cluster){
 	  h_2gamma_ECAL_ECAL_vs_ch->Fill(ecal_cluster->channel_Emax,mass);
 	}
+	auto ecal_shower1=static_cast<const DECALShower *>(shower1->dBCALFCALShower);
+	auto ecal_cluster1=ecal_shower1->GetSingle<DECALCluster>();
+	if (ecal_cluster1){
+	  h_2gamma_ECAL_ECAL_vs_ch->Fill(ecal_cluster1->channel_Emax,mass);
+	}
       }
       else if ((det1==SYS_ECAL && det2==SYS_FCAL)
 	       || (det2==SYS_ECAL && det1==SYS_FCAL)){
 	h_2gamma_ECAL_FCAL->Fill(mass);
-	if (fabs(E1cluster-E2cluster)<0.1){
+	if (fabs(E1cluster-E2cluster)<DELTA_E_CUT){
 	  h_2gamma_ECAL_FCAL_vs_E->Fill(E_average,mass);
 	}
       }
@@ -257,6 +263,11 @@ void JEventProcessor_FCAL2_invmass::Process(const std::shared_ptr<const JEvent> 
 	auto fcal_cluster=fcal_shower->GetSingle<DFCALCluster>();
 	if (fcal_cluster){
 	  h_2gamma_FCAL_FCAL_vs_ch->Fill(fcal_cluster->getChannelEmax(),mass);
+	}
+	auto fcal_shower1=static_cast<const DFCALShower *>(shower1->dBCALFCALShower);
+	auto fcal_cluster1=fcal_shower1->GetSingle<DFCALCluster>();
+	if (fcal_cluster1){
+	  h_2gamma_FCAL_FCAL_vs_ch->Fill(fcal_cluster1->getChannelEmax(),mass);
 	}
       }   
     }
