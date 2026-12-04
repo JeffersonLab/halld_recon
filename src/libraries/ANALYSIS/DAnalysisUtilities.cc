@@ -1175,7 +1175,7 @@ double DAnalysisUtilities::Calc_DOCA(const DVector3 &locUnitDir1, const DVector3
 	if(fabs(locDenominator) < 1.0e-15) //parallel
 	{
 		locDistVertToInterDOCA1 = (locVertex2 - locVertex1).Dot(locUnitDir2)/locUnitDot; //the opposite
-		locDistVertToInterDOCA2 = (locVertex1 - locVertex2).Dot(locUnitDir1)/locUnitDot;
+		locDistVertToInterDOCA2 = 0.0; //parallel: keep point 2 (the fixed vertex); its projection onto line 1 is POCA1
 	}
 	else
 	{
