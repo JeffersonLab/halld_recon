@@ -1792,7 +1792,7 @@ void DHistogramAction_DetectorMatching::Fill_MatchingHists(const std::shared_ptr
 			}
 
 			//SC
-			if(locDetectorMatches->Get_IsMatchedToDetector(locTrack, SYS_BCAL) || locDetectorMatches->Get_IsMatchedToDetector(locTrack, SYS_FCAL) || locDetectorMatches->Get_IsMatchedToDetector(locTrack, SYS_TOF))
+			if(locDetectorMatches->Get_IsMatchedToDetector(locTrack, SYS_BCAL) || locDetectorMatches->Get_IsMatchedToDetector(locTrack, SYS_FCAL) || locDetectorMatches->Get_IsMatchedToDetector(locTrack, SYS_ECAL) || locDetectorMatches->Get_IsMatchedToDetector(locTrack, SYS_TOF))
 			{
 				if(locDetectorMatches->Get_IsMatchedToDetector(locTrack, SYS_START))
 				{
@@ -2328,7 +2328,7 @@ bool DHistogramAction_DetectorPID::Perform_Action(const std::shared_ptr<const JE
 					dHistMap_BetaVsP[SYS_BCAL][0]->Fill(locShowerEnergy, locBeta_Timing);
 					dHistMap_DeltaTVsP[SYS_BCAL][Gamma]->Fill(locShowerEnergy, locDeltaT);
 				}
-				else if(locNeutralShower->dDetectorSystem == SYS_FCAL)
+				else if((locNeutralShower->dDetectorSystem == SYS_FCAL) || (locNeutralShower->dDetectorSystem == SYS_ECAL_FCAL)) //merged ECAL+FCAL showers are built on the FCAL shower
 				{
 					dHistMap_BetaVsP[SYS_FCAL][0]->Fill(locShowerEnergy, locBeta_Timing);
 					dHistMap_DeltaTVsP[SYS_FCAL][Gamma]->Fill(locShowerEnergy, locDeltaT);
@@ -2629,7 +2629,7 @@ bool DHistogramAction_Neutrals::Perform_Action(const std::shared_ptr<const JEven
 			double locPathLength = (locNeutralShowers[loc_i]->dSpacetimeVertex.Vect() - dTargetCenter).Mag();
 			double locDeltaT = locNeutralShowers[loc_i]->dSpacetimeVertex.T() - locPathLength/29.9792458 - locStartTime;
 			
-			if(locNeutralShowers[loc_i]->dDetectorSystem == SYS_FCAL)
+			if((locNeutralShowers[loc_i]->dDetectorSystem == SYS_FCAL) || (locNeutralShowers[loc_i]->dDetectorSystem == SYS_ECAL_FCAL)) //merged ECAL+FCAL showers keep the FCAL shower as associated object
 			{
 				const DFCALShower* locFCALShower = NULL;
 				locNeutralShowers[loc_i]->GetSingle(locFCALShower);
@@ -3675,6 +3675,8 @@ bool DHistogramAction_TrackShowerErrors::Perform_Action(const std::shared_ptr<co
 
 		const DNeutralShower* locNeutralShower = locNeutralParticles[loc_i]->dNeutralShower;
 		const TMatrixFSym& locCovarianceMatrix = *(locNeutralShower->dCovarianceMatrix);
+		if((locNeutralShower->dDetectorSystem != SYS_BCAL) && (locNeutralShower->dDetectorSystem != SYS_FCAL))
+			continue; //only BCAL and FCAL histograms exist: keep ECAL, CCAL and merged showers out of Photon_FCAL
 		bool locIsBCALFlag = (locNeutralShower->dDetectorSystem == SYS_BCAL);
 		double locEError = sqrt(locCovarianceMatrix(0, 0));
 		double locXError = sqrt(locCovarianceMatrix(1, 1));
