@@ -56,6 +56,7 @@ void DNeutralShower_factory_HadronPreSelect::BeginRun(const std::shared_ptr<cons
 	}
   	dFCALGeometry = fcalGeomVec[0];		
 
+	dFCALInnerChannels.clear();
 	if (haveInsert){
 	  const DECALGeometry *ecalGeometry=nullptr;
 	  event->GetSingle(ecalGeometry);

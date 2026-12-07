@@ -312,10 +312,15 @@ DParticleID::DParticleID(const std::shared_ptr<const JEvent>& event)
     if(jcalib->Get("START_COUNTER/TRvsPL", sc_paddle_resolution_params))
         jout << "Error in loading START_COUNTER/TRvsPL !" << jendl;
 	else {
-        if(sc_paddle_resolution_params.size() != MAX_SC_SECTORS)
+        if(sc_paddle_resolution_params.size() != MAX_SC_SECTORS) {
             jerr << "Start counter paddle resolutions table has wrong number of entries:\n"
                  << "  loaded = " << sc_paddle_resolution_params.size()
                  << "  expected = " << MAX_SC_SECTORS << jendl;
+            throw JException("START_COUNTER/TRvsPL has %zu rows, %u expected", sc_paddle_resolution_params.size(), MAX_SC_SECTORS);
+        }
+        for(auto &row : sc_paddle_resolution_params)
+            if(row.size() < 11)
+                throw JException("START_COUNTER/TRvsPL row has %zu columns, 11 expected", row.size());
 
         for(int i=0; i<(int)MAX_SC_SECTORS; i++) {
             SC_SECTION1_P0.push_back( sc_paddle_resolution_params[i][0] ); 
@@ -406,7 +411,9 @@ jerror_t DParticleID::GetDCdEdxHits(const DTrackTimeBased *track, vector<dedx_t>
     for (unsigned int i=0;i<cdchits.size();i++){ 
       if (cdchits[i]->dE <= 0.0) continue; // pedestal > signal
       
-      DVector3 pos,mom;
+      // default: the last extrapolation point (closest when doca keeps decreasing to the end of the list)
+      DVector3 pos=cdc_extrapolations.back().position;
+      DVector3 mom=cdc_extrapolations.back().momentum;
       double doca2_old=1e6;
       for (unsigned int j=0;j<cdc_extrapolations.size();j++){
 	double z=cdc_extrapolations[j].position.z();
@@ -763,7 +770,7 @@ double DParticleID::Distance_ToTrack(const DFCALShower *locFCALShower,
   const DVector3 fcal_pos=locFCALShower->getPosition();
   // Find minimum distance between track projection and each of the hits
   // associated with the shower.
-  double d2min=(fcal_pos - locProjPos).Mag();
+  double d2min=(fcal_pos - locProjPos).Perp2();
   double xproj=locProjPos.x();
   double yproj=locProjPos.y();
 
@@ -852,7 +859,7 @@ bool DParticleID::Distance_ToTrack(const DReferenceTrajectory* rt, const DFCALSh
 
 	// Find minimum distance between track projection and each of the hits
 	// associated with the shower.
-	double d2min=(fcal_pos - locProjPos).Mag();
+	double d2min=(fcal_pos - locProjPos).Perp2();
 	double xproj=locProjPos.x();
 	double yproj=locProjPos.y();
 	vector<const DFCALCluster*>clusters = locFCALShower->Get<DFCALCluster>();
@@ -1241,7 +1248,7 @@ bool DParticleID::ProjectTo_SC(const DReferenceTrajectory* rt, unsigned int locS
 
 	// Check that the intersection isn't upstream of the paddle
 	double locProjectionZTolerance = 5.0;
-	if (locProjPos.Z() < sc_pos_soss + locProjectionZTolerance)
+	if (locProjPos.Z() < sc_pos_soss - locProjectionZTolerance)
 		return false;
 	if (locProjPos.Z() < sc_pos_soss) //unphysical, adjust: due to track projection uncertainty (or it really did miss)
 		locProjPos.SetZ(sc_pos_soss);
@@ -1406,7 +1413,8 @@ bool DParticleID::Distance_ToTrack(const vector<DTrackFitter::Extrapolation_t> &
   // Correct the flight path and flight time to this point
   double v=(extrapolations[1].s-extrapolations[0].s)/(extrapolations[1].t-extrapolations[0].t);
   double ds=dz/cos(locProjMom.Theta());
-  double dt=ds/v;
+  // two extrapolation points at the same s and t give v = 0/0: no speed, no time correction
+  double dt=(std::isfinite(v) && v>0.) ? ds/v : 0.;
   locFlightTime+=dt;
   locPathLength+=ds;
 
@@ -1505,7 +1513,7 @@ bool DParticleID::Distance_ToTrack(const vector<DTrackFitter::Extrapolation_t>&e
 	locTOFHitMatchParams->dHitTime = locHitTime;
 	locTOFHitMatchParams->dHitTimeVariance = locHitTimeVariance;
 	locTOFHitMatchParams->dHitEnergy = locHitEnergy;
-	locTOFHitMatchParams->dEdx = locTOFPoint->dE/dx/2.;
+	locTOFHitMatchParams->dEdx = locTOFPoint->dE/dx;
 	locTOFHitMatchParams->dEdx1 = locTOFPoint->dE1/dx;
 	locTOFHitMatchParams->dEdx2 = locTOFPoint->dE2/dx;
 	locTOFHitMatchParams->dFlightTime = locFlightTime;
@@ -1592,6 +1600,7 @@ bool DParticleID::Distance_ToTrack(const vector<DTrackFitter::Extrapolation_t> &
 	double z=locProjPos.z();
 	unsigned int locSCPlane=0;
 	if (z>sc_pos[sc_index][0].z()){
+		locSCPlane=sc_pos[sc_index].size()-2; // beyond the last point: last (nose) segment
 		for (unsigned int j=0;j<sc_pos[sc_index].size();j++){
 		  if (z>sc_pos[sc_index][j].z()) continue;
 
@@ -3520,6 +3529,8 @@ bool DParticleID::PredictBCALWedge(const vector<DTrackFitter::Extrapolation_t>&e
 	double slice=phi/7.5;
 	double mid_slice=round(slice);
 	module=int(mid_slice)+1;
+	if(module == 49)
+		module = 1; //e.g. for phi = 357, above gives module = 49 //phi = 0 is middle of module 1
 	sector=int(floor((phi-7.5*mid_slice+3.75)/1.875))+1;
 
 	if (intersection) *intersection=proj_pos;
@@ -3688,7 +3699,7 @@ bool DParticleID::Get_StartTime(const vector<DTrackFitter::Extrapolation_t> &ext
       if (dphi>M_PI) dphi-=2*M_PI;
 
       if (fabs(dphi)<dphi_min){
-	dphi_min=dphi;
+	dphi_min=fabs(dphi);
 	best_sc_match=i;
       }
     }
@@ -3732,12 +3743,12 @@ bool DParticleID::Get_StartTime(const vector<DTrackFitter::Extrapolation_t> &ext
   // Apply matching criteria
   bool got_match=false;
   if (TOFPoints[best_tof_match]->Is_XPositionWellDefined()==false){
-    if (dy_at_min<locMatchCut_1D){
+    if (fabs(dy_at_min)<locMatchCut_1D){
       got_match=true;
     }
   }
   else if (TOFPoints[best_tof_match]->Is_YPositionWellDefined()==false){ 
-    if (dx_at_min<locMatchCut_1D){
+    if (fabs(dx_at_min)<locMatchCut_1D){
       got_match=true;
     }
   }
@@ -3774,7 +3785,7 @@ bool DParticleID::Get_StartTime(const vector<DTrackFitter::Extrapolation_t> &ext
       if (dphi<-M_PI) dphi+=2.*M_PI;
       if (dphi>M_PI) dphi-=2.*M_PI;
       if (fabs(dphi)<dphi_min){
-	dphi_min=dphi;
+	dphi_min=fabs(dphi);
 	dz=pos.z()-bcalpos.z();
 	locP=mom.Mag();
 	BestMatchStartTime=locBCALShowers[i]->t-t;
@@ -3913,7 +3924,13 @@ double DParticleID::Calc_TimingChiSq(const DNeutralParticleHypothesis* locNeutra
 		locTimeDifferenceVariance = (*(locNeutralHypo->Get_NeutralShower()->dCovarianceMatrix))(4, 4);
 	}
 	else
-		locTimeDifferenceVariance = (*locNeutralHypo->errorMatrix())(6, 6) + locStartTimeError*locStartTimeError;
+	{
+		//a photon from a kinematic fit that did not update the covariance matrices (the default) keeps the shower's
+		//5x5 matrix (E, x, y, z, t): the time variance is at (4, 4) there, at (6, 6) in the 7x7 (px, py, pz, x, y, z, t)
+		const auto& locErrorMatrix = *locNeutralHypo->errorMatrix();
+		int locTIndex = (locErrorMatrix.GetNrows() == 5) ? 4 : 6;
+		locTimeDifferenceVariance = locErrorMatrix(locTIndex, locTIndex) + locStartTimeError*locStartTimeError;
+	}
 
 	locTimingPull = locDeltaT/sqrt(locTimeDifferenceVariance);
 	locNDF = 1;

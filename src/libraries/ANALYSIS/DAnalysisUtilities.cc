@@ -210,7 +210,7 @@ bool DAnalysisUtilities::Check_IsBDTSignalEvent(const std::shared_ptr<const JEve
 		//don't try decaying thrown particles: compare as-is
 		DReaction* locThrownReaction = dThrownReactionFactory->Build_ThrownReaction(locEvent, locThrownSteps);
 		auto locThrownCombo = dParticleComboCreator->Build_ThrownCombo(locEvent, locThrownReaction, locThrownSteps);
-		bool locCheckResult = Check_ThrownsMatchReaction(locActualThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
+		bool locCheckResult = Check_ThrownsMatchReaction(locThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
 
 		dParticleComboCreator->Reset();
 		dThrownReactionFactory->Recycle_Reaction(locThrownReaction);
@@ -251,7 +251,7 @@ bool DAnalysisUtilities::Check_IsBDTSignalEvent(const std::shared_ptr<const JEve
 	{
 		DReaction* locThrownReaction = dThrownReactionFactory->Build_ThrownReaction(locEvent, locThrownSteps);
 		auto locThrownCombo = dParticleComboCreator->Build_ThrownCombo(locEvent, locThrownReaction, locThrownSteps);
-		bool locCheckResult = Check_ThrownsMatchReaction(locActualThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
+		bool locCheckResult = Check_ThrownsMatchReaction(locThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
 
 		dParticleComboCreator->Reset();
 		dThrownReactionFactory->Recycle_Reaction(locThrownReaction);
@@ -277,7 +277,7 @@ bool DAnalysisUtilities::Check_IsBDTSignalEvent(const std::shared_ptr<const JEve
 			//combo defined: try it
 			DReaction* locThrownReaction = dThrownReactionFactory->Build_ThrownReaction(locEvent, locCurrentThrownSteps);
 			auto locThrownCombo = dParticleComboCreator->Build_ThrownCombo(locEvent, locThrownReaction, locCurrentThrownSteps);
-			bool locCheckResult = Check_ThrownsMatchReaction(locActualThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
+			bool locCheckResult = Check_ThrownsMatchReaction(locThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
 
 			dParticleComboCreator->Reset();
 			dThrownReactionFactory->Recycle_Reaction(locThrownReaction);
