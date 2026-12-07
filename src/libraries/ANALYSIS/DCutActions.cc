@@ -821,7 +821,8 @@ string DCutAction_GoodEventRFBunch::Get_ActionName(void) const
 bool DCutAction_GoodEventRFBunch::Perform_Action(const std::shared_ptr<const JEvent>& locEvent, const DParticleCombo* locParticleCombo)
 {
 	const DEventRFBunch* locEventRFBunch = locParticleCombo->Get_EventRFBunch();
-	return (locEventRFBunch->dTime == locEventRFBunch->dTime);
+	bool locIsGoodRFBunch = (locEventRFBunch->dTime == locEventRFBunch->dTime);
+	return (dCutIfBadRFBunchFlag ? locIsGoodRFBunch : !locIsGoodRFBunch); //false: cut if good rf bunch (DCutActions.h)
 }
 
 string DCutAction_TransverseMomentum::Get_ActionName(void) const
