@@ -749,6 +749,11 @@ DLorentzVector DSourceComboP4Handler::Calc_MassiveNeutralP4(const DNeutralShower
 	return DLorentzVector(locPath, locEnergy);
 }
 
+//R7-4: the one decay combo whose missing mass is being cut (set by Cut_MissingMassSquared). The (use, instance) pair is not unique
+//across the levels of the recursion: a nested decay with the same use and instance (e.g. the pi0 of omega -> pi+ pi- pi0 in
+//gamma p -> p pi0 omega) was excluded as well. While it is set, the p4 caches are bypassed (their keys do not hold it).
+static thread_local const DSourceCombo* sComboToExclude = nullptr;
+
 DLorentzVector DSourceComboP4Handler::Calc_P4_NoMassiveNeutrals(const DSourceCombo* locReactionCombo, const DSourceCombo* locVertexCombo, const DVector3& locVertex, signed char locVertexZBin, const DKinematicData* locBeamParticle, const DSourceComboUse& locToExcludeUse, size_t locInstanceToExclude, bool locAccuratePhotonsFlag)
 {
 	//locVertexZBin MUST be a separate argument, to signal special bins!!!
@@ -756,7 +761,7 @@ DLorentzVector DSourceComboP4Handler::Calc_P4_NoMassiveNeutrals(const DSourceCom
 		locVertexZBin = dSourceComboTimeHandler->Get_VertexZBin_TargetCenter(); //we need a zbin for BCAL showers, but it is unknown: we must pick something: center of target
 
 	auto locHasPhotons = !DAnalysis::Get_SourceParticles(locVertexCombo->Get_SourceParticles(true, d_Neutral), Gamma).empty();
-	auto locIterator = (locHasPhotons && locAccuratePhotonsFlag) ? dFinalStateP4ByCombo.end() : dFinalStateP4ByCombo.find(std::make_pair(locVertexCombo, locVertexZBin));
+	auto locIterator = ((locHasPhotons && locAccuratePhotonsFlag) || (sComboToExclude != nullptr)) ? dFinalStateP4ByCombo.end() : dFinalStateP4ByCombo.find(std::make_pair(locVertexCombo, locVertexZBin));
 	if(locIterator != dFinalStateP4ByCombo.end())
 	{
 		if(dDebugLevel >= 10)
@@ -778,7 +783,7 @@ DLorentzVector DSourceComboP4Handler::Calc_P4_NoMassiveNeutrals(const DSourceCom
 		for(size_t loc_i = 0; loc_i < locCombosByUsePair.second.size(); ++loc_i)
 		{
 			const auto& locCombo = (locCombosByUsePair.second)[loc_i];
-			if((locCombosByUsePair.first == locToExcludeUse) && ((loc_i + 1) == locInstanceToExclude))
+			if((sComboToExclude != nullptr) ? (locCombo == sComboToExclude) : ((locCombosByUsePair.first == locToExcludeUse) && ((loc_i + 1) == locInstanceToExclude)))
 				continue;
 			//2nd false: either during charged-only stage, and vertex doesn't matter, or on neutral stage, and is-2nd-combo-use flag is false: just use false
 			auto locIsVertexKnown = dSourceComboVertexer->Get_IsVertexKnown(false, locReactionCombo, locCombo, locBeamParticle, false); //1st false: will be detached if needed
@@ -793,7 +798,7 @@ DLorentzVector DSourceComboP4Handler::Calc_P4_NoMassiveNeutrals(const DSourceCom
 	}
 
 	//save the results and return
-	if(!locAccuratePhotonsFlag || !locHasPhotons)
+	if((!locAccuratePhotonsFlag || !locHasPhotons) && (sComboToExclude == nullptr))
 		dFinalStateP4ByCombo.emplace(std::make_pair(locVertexCombo, locVertexZBin), locTotalP4);
 
 	if(!locAccuratePhotonsFlag)
@@ -915,7 +920,7 @@ bool DSourceComboP4Handler::Calc_P4_HasMassiveNeutrals(bool locIsProductionVerte
 	auto locP4LookupTuple = std::make_tuple(locIsProductionVertex, locReactionFullCombo, locCurrentCombo, locRFBunch, locBeamParticle, locToExcludeUse, locInstanceToExclude);
 	auto locHasPhotons = !DAnalysis::Get_SourceParticles(locCurrentCombo->Get_SourceParticles(true, d_Neutral), Gamma).empty();
 
-	if(!locHasPhotons || !locAccuratePhotonsFlag)
+	if((!locHasPhotons || !locAccuratePhotonsFlag) && (sComboToExclude == nullptr))
 	{
 		auto locIterator = dFinalStateP4ByCombo_HasMassiveNeutrals.find(locP4LookupTuple);
 		if(locIterator != dFinalStateP4ByCombo_HasMassiveNeutrals.end())
@@ -941,7 +946,7 @@ bool DSourceComboP4Handler::Calc_P4_HasMassiveNeutrals(bool locIsProductionVerte
 		for(size_t loc_i = 0; loc_i < locCombosByUsePair.second.size(); ++loc_i)
 		{
 			const auto& locDecayCombo = (locCombosByUsePair.second)[loc_i];
-			if((locCombosByUsePair.first == locToExcludeUse) && ((loc_i + 1) == locInstanceToExclude))
+			if((sComboToExclude != nullptr) ? (locDecayCombo == sComboToExclude) : ((locCombosByUsePair.first == locToExcludeUse) && ((loc_i + 1) == locInstanceToExclude)))
 				continue;
 
 			DLorentzVector locDecayP4;
@@ -958,7 +963,7 @@ bool DSourceComboP4Handler::Calc_P4_HasMassiveNeutrals(bool locIsProductionVerte
 			locTotalP4 -= DLorentzVector(TVector3(), ParticleMass(locTargetPIDToSubtract));
 	}
 
-	if(!locAccuratePhotonsFlag || !locHasPhotons)
+	if((!locAccuratePhotonsFlag || !locHasPhotons) && (sComboToExclude == nullptr))
 		dFinalStateP4ByCombo_HasMassiveNeutrals.emplace(locP4LookupTuple, locTotalP4);
 	if(dDebugLevel >= 10)
 		cout << "Save Calc_P4_HasMassiveNeutrals: Combo " << locCurrentCombo << " P4: " << locTotalP4.Px() << ", " << locTotalP4.Py() << ", " << locTotalP4.Pz() << ", " << locTotalP4.E() << endl;
@@ -1317,7 +1322,10 @@ bool DSourceComboP4Handler::Cut_MissingMassSquared(const DReaction* locReaction,
 	//compute final-state p4
 	DLorentzVector locFinalStateP4(0.0, 0.0, 0.0, 0.0);
 	//it may not have massive neutrals, but this function is the worst-case (hardest, most-complete) scenario
-	if(!Calc_P4_HasMassiveNeutrals(locIsProductionVertex, true, locFullCombo, locSourceCombo, locVertex, locTimeOffset, locRFBunch, locRFVertexTime, locToExcludeUsePair.first, locToExcludeUsePair.second, locFinalStateP4, locBeamParticle, true))
+	sComboToExclude = (locDecayStepIndex > 0) ? dSourceComboer->Get_StepSourceCombo(locReaction, locDecayStepIndex, locFullCombo, 0) : nullptr;
+	auto locP4Calculated = Calc_P4_HasMassiveNeutrals(locIsProductionVertex, true, locFullCombo, locSourceCombo, locVertex, locTimeOffset, locRFBunch, locRFVertexTime, locToExcludeUsePair.first, locToExcludeUsePair.second, locFinalStateP4, locBeamParticle, true);
+	sComboToExclude = nullptr;
+	if(!locP4Calculated)
 	{
 		locMissingP4.SetE(0.0);
 		return true; //failed to calculate somehow
