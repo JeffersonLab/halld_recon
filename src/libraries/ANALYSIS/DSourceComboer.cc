@@ -3290,6 +3290,8 @@ void DSourceComboer::Create_Combo_OneParticle(const DSourceComboUse& locComboUse
 			{
 				auto locCombo = locIterator->second;
 				locSourceCombosByUseSoFar[locComboUseToCreate]->push_back(locCombo);
+				//register the valid RF bunches for this zbin too: else the combo has none here, and the combos built from it are lost
+				Register_ValidRFBunches(locComboUseToCreate, locCombo, dSourceComboTimeHandler->Get_ValidRFBunches(locParticle, locVertexZBin), locComboingStage, nullptr);
 				if(dDebugLevel >= 15)
 				{
 					for(decltype(locNumTabs) locTabNum = 0; locTabNum < locNumTabs; ++locTabNum) cout << "\t";
