@@ -282,6 +282,11 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 	  hddm_r::EcalShowerPropertiesList locEcalShowerPropertiesList = ecal().addEcalShowerPropertiesList(1);
 	  locEcalShowerPropertiesList().setE1E9(ecalshowers[i]->E1E9);
 	  locEcalShowerPropertiesList().setE9E25(ecalshowers[i]->E9E25);
+	  hddm_r::EcalShowerMorePropertiesList locEcalShowerMorePropertiesList = ecal().addEcalShowerMorePropertiesList(1);
+	  locEcalShowerMorePropertiesList().setSumU(ecalshowers[i]->sumU);
+	  locEcalShowerMorePropertiesList().setSumV(ecalshowers[i]->sumV);
+	  locEcalShowerMorePropertiesList().setDocaTrack(ecalshowers[i]->docaTrack);
+	  locEcalShowerMorePropertiesList().setTimeTrack(ecalshowers[i]->timeTrack);
 	}
 	// push any DFCALShower objects to the output record
 	for (size_t i=0; i < fcalshowers.size(); i++)
@@ -423,11 +428,20 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 		tof().setZ(tofpoints[i]->pos(2));
 		tof().setT(tofpoints[i]->t);
 		tof().setDE(tofpoints[i]->dE);
+		tof().setTerr(tofpoints[i]->tErr);
 
 		//Status //Assume compiler optimizes multiplication
 		hddm_r::TofStatusList tofstatus = tof().addTofStatuses(1);
-		int locStatus = tofpoints[i]->dHorizontalBar + 45*tofpoints[i]->dVerticalBar;
-		locStatus += 45*45*tofpoints[i]->dHorizontalBarStatus + 45*45*4*tofpoints[i]->dVerticalBarStatus;
+		// Base 45 (the format of all existing REST files) when both bars are <= 44. The TOF has up to 46 paddles per
+		// plane; a point on bar 45 or 46 is written as 65536 + the base-47 packing. The largest base-45 value is
+		// 44 + 45*44 + 45*45*3 + 45*45*4*3 = 32399, so a value >= 65536 can only be base 47 (see DEventSourceREST).
+		int locHBar = tofpoints[i]->dHorizontalBar, locVBar = tofpoints[i]->dVerticalBar;
+		int locHStatus = tofpoints[i]->dHorizontalBarStatus, locVStatus = tofpoints[i]->dVerticalBarStatus;
+		int locStatus;
+		if ((locHBar <= 44) && (locVBar <= 44))
+			locStatus = locHBar + 45*locVBar + 45*45*locHStatus + 45*45*4*locVStatus;
+		else
+			locStatus = 65536 + locHBar + 47*locVBar + 47*47*locHStatus + 47*47*4*locVStatus;
 		tofstatus().setStatus(locStatus);
 		// Energy deposition for each plane
 		hddm_r::TofEnergyDepositionList tofEnergyDeposition = tof().addTofEnergyDepositions(1);
@@ -637,6 +651,8 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 		blocks().setCount(hitStats[0]->fcal_blocks);
 		hddm_r::CcalBlocksList bloccs = stats().addCcalBlockses(1);
 		bloccs().setCount(hitStats[0]->ccal_blocks);
+		hddm_r::TofPaddlesList paddles = stats().addTofPaddleses(1);
+		paddles().setCount(hitStats[0]->tof_paddles);
 		hddm_r::DircPMTsList pmts = stats().addDircPMTses(1);
 		pmts().setCount(hitStats[0]->dirc_PMTs);
 	}
@@ -993,6 +1009,17 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 			hddm_r::FcalDOCAtoTrackList fcalDocaList = matches().addFcalDOCAtoTracks(1);
 			fcalDocaList().setShower(loc_j);
 			fcalDocaList().setDoca(locDistance);
+		}
+		
+		for(size_t loc_j = 0; loc_j < ecalshowers.size(); ++loc_j)
+		{
+			double locDistance = 0.0;
+			if(!locDetectorMatches[loc_i]->Get_DistanceToNearestTrack(ecalshowers[loc_j], locDistance))
+				continue;
+
+			hddm_r::EcalDOCAtoTrackList ecalDocaList = matches().addEcalDOCAtoTracks(1);
+			ecalDocaList().setShower(loc_j);
+			ecalDocaList().setDoca(locDistance);
 		}
 	}
 

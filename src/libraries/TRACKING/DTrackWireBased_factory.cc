@@ -192,7 +192,7 @@ void DTrackWireBased_factory::BeginRun(const std::shared_ptr<const JEvent>& even
    }
 
    // set up reference trajectory
-   rt = new DReferenceTrajectory(bfield);
+   rt = new DReferenceTrajectory(bfield, app);
    rt->SetDGeometry(geom);
 
    // Start counter geometry

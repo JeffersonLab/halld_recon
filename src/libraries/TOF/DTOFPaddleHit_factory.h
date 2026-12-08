@@ -5,9 +5,6 @@
  *+ Creator: davidl (on Darwin wire129.jlab.org 7.8.0 powerpc)
  *+ Purpose: Create TOF paddle hits for long paddles with both ends instrumented with PMTs based
  * on matched DTOFHit objects.
- *+ Addition: command line parmeter -PTOF:TOF_POINT_TAG=TRUTH will initiate 
- *           the use of TOFHitRaw::TRUTH information to calculate the TOFHit positions 
- *           (e.q. use of unsmeared data)
 */
 
 /// \addtogroup TOFDetector
@@ -33,7 +30,6 @@ class DTOFPaddleHit_factory:public JFactoryT<DTOFPaddleHit>{
   DTOFPaddleHit_factory(){};
   ~DTOFPaddleHit_factory(){};
   
-  string TOF_POINT_TAG; ///< JFactory tag for TOF Paddle Hit factory: command line -PTOF:TOF_POINT_TAG=XXX
   double C_EFFECTIVE;   ///< effective speed of light in paddle
   double HALFPADDLE;    ///< length of short paddles
   double E_THRESHOLD;   ///< energy threshold applied to ADC hits

@@ -42,7 +42,7 @@ class DNeutralParticleHypothesis : public DKinematicData
 		double t0(void) const{return dTimingInfo->dt0;}
 		double t0_err(void) const{return dTimingInfo->dt0_err;}
 		double t1(void) const{return dNeutralShower->dSpacetimeVertex.T();}
-		double t1_err(void) const{return (*(dNeutralShower->dCovarianceMatrix))(4, 4);}
+		double t1_err(void) const{return sqrt((*(dNeutralShower->dCovarianceMatrix))(4, 4));}
 		DetectorSystem_t t0_detector(void) const{return dTimingInfo->dt0_detector;}
 		DetectorSystem_t t1_detector(void) const{return dNeutralShower->dDetectorSystem;}
 		double Get_PathLength(void) const{return (dNeutralShower->dSpacetimeVertex.Vect() - position()).Mag();}

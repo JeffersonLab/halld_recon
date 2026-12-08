@@ -354,6 +354,7 @@ void DDetectorMatches_factory::MatchToDIRC(const DParticleID* locParticleID, con
 	// run DIRC LUT algorithm and add detector match
 	if(locParticleID->Cut_MatchDIRC(extrapolations, locDIRCHits, locInputStartTime, locTrackTimeBased->PID(), locDIRCMatchParams, locDIRCBarHits, locDIRCTrackMatchParams))
 		locDetectorMatches->Add_Match(locTrackTimeBased, locDIRCMatchParams);
+	locDetectorMatches->Set_DIRCTrackMatchParamsMap(locDIRCTrackMatchParams);
 }
 
 void DDetectorMatches_factory::MatchToTRD(const DParticleID* locParticleID, const DTrackTimeBased* locTrackTimeBased, const vector<const DTRDSegment*>& locTRDSegments, DDetectorMatches* locDetectorMatches) const

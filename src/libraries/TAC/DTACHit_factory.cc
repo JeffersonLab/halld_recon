@@ -264,7 +264,9 @@ void DTACHit_factory::makeTDCHits(const std::shared_ptr<const JEvent>& event, ui
 			tacHitCombined->setT(tdcTime);
 
 			// Check if the time-walk corrections are needed and adjust time time.
-			if (useTimeWalkCorrections && (tacHitCombined->getE() > 0.0)) {
+			// the correction reads timeWalkParameters[1..4]; the 4-entry default (DTACHit_factory.h) has no A0
+			if (useTimeWalkCorrections && (tacHitCombined->getE() > 0.0)
+					&& timeWalkParameters.size() > 4) {
 				// Correct for time walk
 				// The correction is the form t=t_tdc- C1 (A^C2 - A0^C2)
 				// double A  = tacHitCombined->dE;

@@ -455,7 +455,7 @@ DTrackFitterKalmanSIMD::DTrackFitterKalmanSIMD(const std::shared_ptr<const JEven
    
    USE_PASS1_TIME_MODE=false;
    if (FAST_TRACKING_MODE) USE_PASS1_TIME_MODE=true;
-   app->SetDefaultParameter("KALMAN:USE_PASS1_TIME_MODE",USE_PASS1_TIME_MODE); 
+   app->SetDefaultParameter("KALMAN:USE_PASS1_TIME_MODE",USE_PASS1_TIME_MODE);
 
    RECOVER_BROKEN_TRACKS=true;
    app->SetDefaultParameter("KALMAN:RECOVER_BROKEN_TRACKS",RECOVER_BROKEN_TRACKS);
@@ -790,6 +790,9 @@ void DTrackFitterKalmanSIMD::ResetKalmanSIMD(void)
 
 
    mT0=0.;
+   mT0MinimumDriftTime=1e6;
+   mT0Detector=SYS_CDC;
+
    mVarT0=25.;
 
    mCDCInternalStepSize=0.5;
@@ -955,9 +958,20 @@ DTrackFitter::fit_status_t DTrackFitterKalmanSIMD::FitTrack(void)
    double charge = GetCharge();
    fit_params.setPosition(pos);
    fit_params.setMomentum(mom);
-   fit_params.setTime(mT0);
+   // Since we subtracted mT0 when creating hit objects used in the fit, add
+   // this back in to get the estimate for T0 from the chambers
    fit_params.setPID(IDTrack(charge, MASS));
-   fit_params.setT0(mT0,sqrt(mVarT0),input_params.t0_detector());
+   if (mT0MinimumDriftTime<1e6){
+     mT0MinimumDriftTime+=mT0;
+     fit_params.setTime(mT0MinimumDriftTime);
+     fit_params.setT0(mT0MinimumDriftTime,4.,mT0Detector);
+   }
+   else{
+     // No hit on the trajectory gave a drift time (initial value 1e6 left):
+     // keep the start time the fit used
+     fit_params.setTime(mT0);
+     fit_params.setT0(mT0,input_params.t0_err(),input_params.t0_detector());
+   }
 
    if (DEBUG_LEVEL>0){
       _DBG_ << "----- Pass: " 
@@ -1765,7 +1779,11 @@ jerror_t DTrackFitterKalmanSIMD::PropagateForward(int length,int &i,
       }
    }
 
-   double dz=stepped_to_endplate ? endplate_dz : ds*dz_ds;
+   double dz=ds*dz_ds;
+   if (stepped_to_endplate){ // one step through the endplate, then normal steps again
+      dz=endplate_dz;
+      stepped_to_endplate=false;
+   }
    double newz=z+dz; // new z position  
    // Check if we are stepping through the CDC endplate
    if (newz>endplate_z && z<endplate_z){
@@ -2278,7 +2296,7 @@ jerror_t DTrackFitterKalmanSIMD::StepJacobian(double oldz,double newz,
    J(state_ty,state_y)= kq_over_p_ds*(one_plus_ty2*myField.dBxdy-txty*myField.dBydy-tx*myField.dBzdy);
    J(state_tx,state_ty)=kqdz_over_p_over_dsdz
      *((Bxtx+myField.Bz)*(one_plus_twoty2_plus_tx2)-Byty*one_plus_tx2);
-   J(state_tx,state_y)= kq_over_p_ds*(tx*myField.dBzdy+txty*myField.dBxdy-one_plus_tx2*myField.dBydy);
+   J(state_tx,state_y)= kq_over_p_ds*(ty*myField.dBzdy+txty*myField.dBxdy-one_plus_tx2*myField.dBydy);
    J(state_ty,state_tx)=-kqdz_over_p_over_dsdz*((Byty+myField.Bz)*(one_plus_twotx2_plus_ty2)
          -Bxtx*one_plus_ty2);
    J(state_ty,state_x)=kq_over_p_ds*(one_plus_ty2*myField.dBxdx-txty*myField.dBydx-tx*myField.dBzdx);
@@ -3101,7 +3119,7 @@ double DTrackFitterKalmanSIMD::GetdEdx(double q_over_p,double K_rho_Z_over_A,
 
       // collision loss (Leo eq. 2.66)
       double dEdx_coll
-         =-K_rho_Z_over_A/beta2*(log(0.5*tau_sq*tau_plus_2*m_e_sq)-LnI+f-delta);
+         =-K_rho_Z_over_A/beta2*(log(0.5*tau_sq*tau_plus_2*m_e_sq)-2.*LnI+f-delta);
 
       // radiation loss (Leo eqs. 2.74, 2.76 with Z^2 -> Z(Z+1)
       double a=Z*ALPHA;
@@ -3405,8 +3423,10 @@ jerror_t DTrackFitterKalmanSIMD::KalmanLoop(void){
 	     //                         _DBG_ << endl;
 	     return NOERROR;
             }
-
+	 }
+	 {
             // Save the best values for the parameters and chi2 for now
+            // (also for CDC-only tracks: the save used to sit inside the FDC branch)
             chisq_forward=chisq_;
             ndof_forward=ndf_;
             x=x_;
@@ -4332,8 +4352,9 @@ kalman_error_t DTrackFitterKalmanSIMD::KalmanForward(double fdc_anneal_factor,
     
 
     //C=J*(C*J_T)+Q;   
-    C=Q.AddSym(C.SandwichMultiply(J));
+    //C=Q.AddSym(C.SandwichMultiply(J));
     //C=Q.AddSym(J*C*J.Transpose());
+    C=Q.AddSym(C.TransformCovariance(J));
     
     // Save the current state and covariance matrix in the deque
     if (fit_type==kTimeBased || FAST_TRACKING_MODE){
@@ -4730,7 +4751,8 @@ kalman_error_t DTrackFitterKalmanSIMD::KalmanForward(double fdc_anneal_factor,
       // Step C along z
       StepJacobian(z_,newz,S,0.,J);
       //C=J*C*J.Transpose();
-      C=C.SandwichMultiply(J);
+      //C=C.SandwichMultiply(J);
+      C=C.TransformCovariance(J);
       
       // Step S along z
       Step(z_,newz,0.,S);
@@ -4741,7 +4763,8 @@ kalman_error_t DTrackFitterKalmanSIMD::KalmanForward(double fdc_anneal_factor,
     // Step C along z
     StepJacobian(z_,TARGET_Z,S,0.,J);
     //C=J*C*J.Transpose();
-    C=C.SandwichMultiply(J);
+    //C=C.SandwichMultiply(J);
+    C=C.TransformCovariance(J);
     
     // Step S along z
     Step(z_,TARGET_Z,0.,S);
@@ -4984,7 +5007,8 @@ kalman_error_t DTrackFitterKalmanSIMD::KalmanForwardCDC(double anneal,
    
     //C=J*(C*J_T)+Q;   
     //C=Q.AddSym(J*C*J.Transpose());
-    C=Q.AddSym(C.SandwichMultiply(J));
+    //C=Q.AddSym(C.SandwichMultiply(J));
+    C=Q.AddSym(C.TransformCovariance(J));
     
     // Save the current state of the reference trajectory
     S0_=S0;
@@ -5344,7 +5368,8 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToVertex(DMatrix5x1 &S,
 
          // Propagate the covariance matrix
          //C=J*C*J.Transpose();
-         C=C.SandwichMultiply(J);
+         //C=C.SandwichMultiply(J);
+	 C=C.TransformCovariance(J);
 
          // Step to the position of the doca
          Step(z,z_,dEdx,S);
@@ -5365,7 +5390,8 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToVertex(DMatrix5x1 &S,
 
          // Propagate the covariance matrix
          //C=J*C*J.Transpose();
-         C=C.SandwichMultiply(J);
+	 // C=C.SandwichMultiply(J);
+	 C=C.TransformCovariance(J);
 
          S2=S;
          S=S1;
@@ -5384,8 +5410,9 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToVertex(DMatrix5x1 &S,
 
          // Propagate the covariance matrix
          //C=J*C*J.Transpose();
-         C=C.SandwichMultiply(J);
-
+         //C=C.SandwichMultiply(J);
+	 C=C.TransformCovariance(J);
+	 
          S1=S;
          S=S2;
          dz_old=dz;
@@ -5471,8 +5498,9 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToVertex(DMatrix5x1 &S,
 
       // Propagate the covariance matrix
       //C=Q.AddSym(J*C*J.Transpose());
-      C=Q.AddSym(C.SandwichMultiply(J));
-
+      //C=Q.AddSym(C.SandwichMultiply(J));
+      C=Q.AddSym(C.TransformCovariance(J));
+      
       // Step through field
       Step(z,newz,dEdx,S);
 
@@ -5498,8 +5526,8 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToVertex(DMatrix5x1 &S,
          // Propagate the covariance matrix
          //C=J*C*J.Transpose()+(dz/(newz-z))*Q;
          //C=((dz/newz-z)*Q).AddSym(C.SandwichMultiply(J));
-         C=C.SandwichMultiply(J);
-	 //C=J*C*J.Transpose();
+         //C=C.SandwichMultiply(J);
+	 C=C.TransformCovariance(J);
 
          // update internal variables
          x_=S(state_x);
@@ -5704,7 +5732,7 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToVertex(DVector2 &xy,
       // Get dEdx for the upcoming step
       double q_over_p=Sc(state_q_over_pt)*cos(atan(Sc(state_tanl)));
       if (CORRECT_FOR_ELOSS){
-         dedx=-GetdEdx(q_over_p,K_rho_Z_over_A,rho_Z_over_A,LnI,Z); 
+         dedx=GetdEdx(q_over_p,K_rho_Z_over_A,rho_Z_over_A,LnI,Z); 
       }
       // Adjust the step size
       double sign=(ds>0.0)?1.:-1.;
@@ -6548,7 +6576,8 @@ kalman_error_t DTrackFitterKalmanSIMD::ForwardFit(const DMatrix5x1 &S0,const DMa
 	   Step(z,newz,dEdx,SReverse);
 	   
 	   //CReverse=forward_traj[k].Q.AddSym(J*CReverse*J.Transpose());
-	   CReverse=forward_traj[k].Q.AddSym(CReverse.SandwichMultiply(J));
+	   //CReverse=forward_traj[k].Q.AddSym(CReverse.SandwichMultiply(J));
+	   CReverse=forward_traj[k].Q.AddSym(CReverse.TransformCovariance(J));
 	 }
 
 	 double reduced_chisq=reverse_chisq/double(reverse_ndf);
@@ -6868,7 +6897,8 @@ kalman_error_t DTrackFitterKalmanSIMD::ForwardCDCFit(const DMatrix5x1 &S0,const 
 	   Step(z,newz,dEdx,SReverse);
 	   
 	   //CReverse=forward_traj[k].Q.AddSym(J*CReverse*J.Transpose());
-	   CReverse=forward_traj[k].Q.AddSym(CReverse.SandwichMultiply(J));
+	   //CReverse=forward_traj[k].Q.AddSym(CReverse.SandwichMultiply(J));
+	   CReverse=forward_traj[k].Q.AddSym(CReverse.TransformCovariance(J));
 	 }
 	 
 	 double reduced_chisq=reverse_chisq/double(reverse_ndf);
@@ -8343,12 +8373,13 @@ void DTrackFitterKalmanSIMD::TransformCovariance(DMatrix5x5 &C){
    double tanl2=tanl_*tanl_;
    double tanl3=tanl2*tanl_;
    double factor=1./sqrt(1.+tsquare);
-   J(state_z,state_x)=tx_/tsquare;
-   J(state_z,state_y)=ty_/tsquare;
+   // z at the doca: z - (x tx + y ty)/t^2 (same signs as Get7x7ErrorMatrixForward)
+   J(state_z,state_x)=-tx_/tsquare;
+   J(state_z,state_y)=-ty_/tsquare;
    double diff=tx_*tx_-ty_*ty_;
    double frac=1./(tsquare*tsquare);
-   J(state_z,state_tx)=-(x_*diff+2.*tx_*ty_*y_)*frac;
-   J(state_z,state_ty)=-(2.*tx_*ty_*x_-y_*diff)*frac;
+   J(state_z,state_tx)=(x_*diff+2.*tx_*ty_*y_)*frac;
+   J(state_z,state_ty)=(2.*tx_*ty_*x_-y_*diff)*frac;
    J(state_tanl,state_tx)=-tx_*tanl3;
    J(state_tanl,state_ty)=-ty_*tanl3;
    J(state_q_over_pt,state_q_over_p)=1./cosl;
@@ -8888,11 +8919,31 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToInnerDetectors(){
 
   // Deal with points within fiducial volume of chambers
   unsigned int fdc_plane=0;
+  mT0Detector=SYS_NULL;
+  mT0MinimumDriftTime=1e6;
   for (int k=intersected_start_counter?index_beyond_start_counter:inner_index;k>=0;k--){
     double z=forward_traj[k].z;
     double t=forward_traj[k].t;
     double s=forward_traj[k].s;
     DMatrix5x1 S=forward_traj[k].S;
+
+    // Find estimate for t0 using earliest drift time
+    if (forward_traj[k].h_id>999){
+      unsigned int index=forward_traj[k].h_id-1000;
+      double dt=my_cdchits[index]->tdrift-t*TIME_UNIT_CONVERSION;
+      if (dt<mT0MinimumDriftTime){
+	mT0MinimumDriftTime=dt;
+	mT0Detector=SYS_CDC;
+      }
+    }
+    else if (forward_traj[k].h_id>0){
+      unsigned int index=forward_traj[k].h_id-1;
+      double dt=my_fdchits[index]->t-t*TIME_UNIT_CONVERSION;  
+      if (dt<mT0MinimumDriftTime){
+	mT0MinimumDriftTime=dt;
+	mT0Detector=SYS_FDC;
+      }
+    }
 
     //multiple scattering terms
     if (k>0){
@@ -9026,7 +9077,7 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToInnerDetectors(){
     z=newz;
 
     if (got_fdc_hit){
-      AddExtrapolation(SYS_FDC,z,S,s,t,s_theta_ms_sum,theta2ms_sum);
+      AddExtrapolation(SYS_FDC,z,S,t,s,s_theta_ms_sum,theta2ms_sum);
       fdc_plane++;
     }          
   }
@@ -9166,12 +9217,25 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateCentralToOtherDetectors(){
   }
   
   // Deal with points within fiducial volume of chambers
+  mT0Detector=SYS_NULL;
+  mT0MinimumDriftTime=1e6;
   for (int k=index_beyond_start_counter;k>=0;k--){ 
     S=central_traj[k].S;
     xy=central_traj[k].xy;
     double t=central_traj[k].t;
     double s=central_traj[k].s;
 
+    // Find estimate for t0 using earliest drift time
+    if (central_traj[k].h_id>0){
+      unsigned int index=central_traj[k].h_id-1;
+      double dt=my_cdchits[index]->tdrift-t*TIME_UNIT_CONVERSION;  
+      if (dt<mT0MinimumDriftTime){
+	mT0MinimumDriftTime=dt;
+	mT0Detector=SYS_CDC;
+      }
+    }
+
+    
     //multiple scattering terms
     if (k>0){
       double ds_theta_ms_sq=3.*fabs(central_traj[k].Q(state_D,state_D));
@@ -9346,7 +9410,8 @@ kalman_error_t DTrackFitterKalmanSIMD::KalmanReverse(double fdc_anneal_factor,
      // Update the actual state vector and covariance matrix
      S=S0+J*(S-S0_);
      //C=Q.AddSym(J*C*J.Transpose());
-     C=Q.AddSym(C.SandwichMultiply(J));
+     //C=Q.AddSym(C.SandwichMultiply(J));
+     C=Q.AddSym(C.TransformCovariance(J));
 
      //C.Print();
      
@@ -9648,6 +9713,7 @@ DTrackFitterKalmanSIMD::FindDoca(const DKalmanSIMDCDCHit_t *hit,
       // Check for exiting the straw
       if (newz>endplate_z){
 	dz=endplate_z-z;
+	newz=endplate_z;  // evaluate the wire at the same z as the track
       }
     }
   }
@@ -9675,7 +9741,8 @@ DTrackFitterKalmanSIMD::FindDoca(const DKalmanSIMDCDCHit_t *hit,
 	// propagate error matrix to z-position of hit
 	StepJacobian(my_z,newz,S0,dedx,J);
 	//C=J*C*J.Transpose();
-	C=C.SandwichMultiply(J);
+	//C=C.SandwichMultiply(J);
+	C=C.TransformCovariance(J);
 	
 	// Step reference trajectory by my_dz
 	Step(my_z,newz,dedx,S0); 
@@ -9687,8 +9754,9 @@ DTrackFitterKalmanSIMD::FindDoca(const DKalmanSIMDCDCHit_t *hit,
       // propagate error matrix to z-position of hit
       StepJacobian(my_z,newz,S0,dedx,J);
       //C=J*C*J.Transpose();
-      C=C.SandwichMultiply(J);
-
+      //C=C.SandwichMultiply(J);
+      C=C.TransformCovariance(J);
+      
       // Step reference trajectory by dz3
       Step(my_z,newz,dedx,S0); 	    
     }
@@ -9698,7 +9766,8 @@ DTrackFitterKalmanSIMD::FindDoca(const DKalmanSIMDCDCHit_t *hit,
       // propagate error matrix to z-position of hit
       StepJacobian(z,newz,S0,dedx,J);
       //C=J*C*J.Transpose();
-      C=C.SandwichMultiply(J);
+      //C=C.SandwichMultiply(J);
+      C=C.TransformCovariance(J);
       
       // Step reference trajectory by dz
       Step(z,newz,dedx,S0); 
@@ -9741,7 +9810,8 @@ void DTrackFitterKalmanSIMD::StepBack(double dedx,double newz,double z,
     // Step C back to the z-position on the reference trajectory
     StepJacobian(newz,z,S0,dedx,J);
     //C=J*C*J.Transpose();
-    C=C.SandwichMultiply(J);
+    //C=C.SandwichMultiply(J);
+    C=C.TransformCovariance(J);
 
     // Step S to current position on the reference trajectory
     Step(newz,z,dedx,S);
@@ -9759,7 +9829,8 @@ void DTrackFitterKalmanSIMD::StepBack(double dedx,double newz,double z,
       // Step C along z
       StepJacobian(my_z,z,S0,dedx,J);
       //C=J*C*J.Transpose();
-      C=C.SandwichMultiply(J);
+      //C=C.SandwichMultiply(J);
+      C=C.TransformCovariance(J);
       
       // Step S along z
       Step(my_z,z,dedx,S); 
@@ -9774,7 +9845,8 @@ void DTrackFitterKalmanSIMD::StepBack(double dedx,double newz,double z,
     // Step C back to the z-position on the reference trajectory
     StepJacobian(my_z,z,S0,dedx,J);
     //C=J*C*J.Transpose();
-    C=C.SandwichMultiply(J);
+    //C=C.SandwichMultiply(J);
+    C=C.TransformCovariance(J);
 
     // Step S to current position on the reference trajectory
     Step(my_z,z,dedx,S);

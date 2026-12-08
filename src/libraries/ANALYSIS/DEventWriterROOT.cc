@@ -17,6 +17,7 @@ static bool STORE_MC_TRAJECTORIES = false;
 
 static bool STORE_SC_VETO_INFO = false;
 static bool STORE_THROWN_DECAYING_PARTICLES = true;
+static bool STORE_TAGGEDMCGEN_PER_SYSTEM_ROWS = true; //true = current (post-c3deea4b6) behavior: 1 row per TAGGEDMCGEN entry; false = pre-c3deea4b6: collapse to TAGGEDMCGEN[0]/MCGEN[0]
 
 void DEventWriterROOT::Initialize(const std::shared_ptr<const JEvent>& locEvent)
 {
@@ -144,6 +145,7 @@ void DEventWriterROOT::Create_ThrownTree(const std::shared_ptr<const JEvent>& lo
 	// set parameters specifically for thrown trees
 	// if(japp->Exists("ANALYSIS:STORE_THROWN_DECAYING_PARTICLES"))
 	japp->GetParameter("ANALYSIS:STORE_THROWN_DECAYING_PARTICLES",STORE_THROWN_DECAYING_PARTICLES); cout << "ANALYSIS:STORE_THROWN_DECAYING_PARTICLES set to " << STORE_THROWN_DECAYING_PARTICLES << ", IGNORE the \"<-- NO DEFAULT! (TYPO?)\" message " << endl;
+	japp->GetParameter("ANALYSIS:STORE_TAGGEDMCGEN_PER_SYSTEM_ROWS",STORE_TAGGEDMCGEN_PER_SYSTEM_ROWS); cout << "ANALYSIS:STORE_TAGGEDMCGEN_PER_SYSTEM_ROWS set to " << STORE_TAGGEDMCGEN_PER_SYSTEM_ROWS << ", IGNORE the \"<-- NO DEFAULT! (TYPO?)\" message " << endl;
 
 	//TTREE BRANCHES
 	DTreeBranchRegister locBranchRegister;
@@ -221,8 +223,8 @@ void DEventWriterROOT::Create_DataTree(const DReaction* locReaction, const std::
 	//create branches for final-state particle hypotheses
 	if(locBeamUsedFlag)
 		Create_Branches_Beam(locBranchRegister, locIsMCDataFlag);
-	Create_Branches_NeutralHypotheses(locBranchRegister, locIsMCDataFlag);
-	Create_Branches_ChargedHypotheses(locBranchRegister, locIsMCDataFlag);
+	Create_Branches_NeutralHypotheses(locBranchRegister, locIsMCDataFlag, locReaction->Get_KinFitType());
+	Create_Branches_ChargedHypotheses(locBranchRegister, locIsMCDataFlag, locReaction->Get_KinFitType());
 	Create_Branches_PIMU(locBranchRegister);
 
 	//create branches for combos
@@ -652,6 +654,7 @@ void DEventWriterROOT::Create_Branches_Thrown(DTreeBranchRegister& locBranchRegi
 	locBranchRegister.Register_Single<TLorentzVector>(Build_BranchName("ThrownBeam", "X4")); //reported at target center
 	locBranchRegister.Register_Single<TLorentzVector>(Build_BranchName("ThrownBeam", "P4"));
 	locBranchRegister.Register_Single<Float_t>(Build_BranchName("ThrownBeam", "GeneratedEnergy"));
+	locBranchRegister.Register_Single<Bool_t>(Build_BranchName("ThrownBeam", "IsTAGH")); //true: beam photon tagged in TAGH; false: TAGM or SYS_NULL (untagged/MCGEN fallback)
 
 	//EVENT-WIDE INFO
 	locBranchRegister.Register_Single<ULong64_t>("NumPIDThrown_FinalState"); //19 digits
@@ -711,7 +714,7 @@ void DEventWriterROOT::Create_Branches_Beam(DTreeBranchRegister& locBranchRegist
 	locBranchRegister.Register_ClonesArray<TLorentzVector>(Build_BranchName(locParticleBranchName, "P4_Measured"), dInitNumThrownArraySize);
 }
 
-void DEventWriterROOT::Create_Branches_ChargedHypotheses(DTreeBranchRegister& locBranchRegister, bool locIsMCDataFlag) const
+void DEventWriterROOT::Create_Branches_ChargedHypotheses(DTreeBranchRegister& locBranchRegister, bool locIsMCDataFlag, DKinFitType locKinFitType) const
 {
 	string locArraySizeString = "NumChargedHypos";
 	locBranchRegister.Register_Single<UInt_t>(locArraySizeString);
@@ -788,12 +791,19 @@ void DEventWriterROOT::Create_Branches_ChargedHypotheses(DTreeBranchRegister& lo
 	
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "Energy_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "NumBlocks_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
+	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "E1E9_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
+	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "E9E25_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
+	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "SumU_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
+	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "SumV_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
+	
 
 	//SHOWER MATCHING:
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackBCAL_DeltaPhi"), locArraySizeString, dInitNumTrackArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackBCAL_DeltaZ"), locArraySizeString, dInitNumTrackArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackFCAL_DOCA"), locArraySizeString, dInitNumTrackArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackFCAL_DeltaT"), locArraySizeString, dInitNumTrackArraySize);
+	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DOCA"), locArraySizeString, dInitNumTrackArraySize);
+	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DeltaT"), locArraySizeString, dInitNumTrackArraySize);
 
 	//DIRC:
 	if(DIRC_OUTPUT) {
@@ -819,6 +829,14 @@ void DEventWriterROOT::Create_Branches_ChargedHypotheses(DTreeBranchRegister& lo
 		locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "Extrapolated_Y_TRD"), locArraySizeString, dInitNumTrackArraySize);
 	}
 
+	//KINFIT ERROR MATRIX
+	int locNumErrMEntries = Get_NumErrMEntries_Charged(locKinFitType);
+	if(STORE_ERROR_MATRIX_INFO && (locNumErrMEntries > 0))
+	{
+		locBranchRegister.Register_Single<Int_t>("numEntries_ParticleErrM");
+		locBranchRegister.Register_Single<UInt_t>("NumChargedHypoErrM");
+		locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "ErrMatrix"), "NumChargedHypoErrM", dInitNumTrackArraySize*locNumErrMEntries);
+	}
 }
 
 void DEventWriterROOT::Create_Branches_PIMU(DTreeBranchRegister& locBranchRegister) const{
@@ -841,7 +859,7 @@ void DEventWriterROOT::Create_Branches_PIMU(DTreeBranchRegister& locBranchRegist
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName,"Chamber6_Multiplicity"),locArraySizeString,dInitNumTrackArraySize);
 }
 
-void DEventWriterROOT::Create_Branches_NeutralHypotheses(DTreeBranchRegister& locBranchRegister, bool locIsMCDataFlag) const
+void DEventWriterROOT::Create_Branches_NeutralHypotheses(DTreeBranchRegister& locBranchRegister, bool locIsMCDataFlag, DKinFitType locKinFitType) const
 {
 	string locArraySizeString = "NumNeutralHypos";
 	string locParticleBranchName = "NeutralHypo";
@@ -897,19 +915,36 @@ void DEventWriterROOT::Create_Branches_NeutralHypotheses(DTreeBranchRegister& lo
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "Energy_CCAL"), locArraySizeString, dInitNumNeutralArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "Energy_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
 	if(ECAL_VERBOSE_OUTPUT) {
+	  	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "E1E9_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
+		locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "E9E25_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
+		locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "SumU_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
+		locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "SumV_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
 		locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "NumBlocks_ECAL"), locArraySizeString, dInitNumNeutralArraySize);
+		
 	}
 	//NEARBY TRACKS
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackBCAL_DeltaPhi"), locArraySizeString, dInitNumNeutralArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackBCAL_DeltaZ"), locArraySizeString, dInitNumNeutralArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackFCAL_DOCA"), locArraySizeString, dInitNumNeutralArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackFCAL_DeltaT"), locArraySizeString, dInitNumNeutralArraySize);
+	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DOCA"), locArraySizeString, dInitNumNeutralArraySize);
+	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DeltaT"), locArraySizeString, dInitNumNeutralArraySize);
 
 	//PHOTON PID INFO
 		//Computed using DVertex (best estimate of reaction vertex using all "good" tracks)
 		//Can be used to compute timing chisq //is invalid for non-photons, so computed assuming photon PID
 		//Variance of X4_Measured.T() - RFTime, regardless of which RF bunch is chosen. //RF bunch is combo-depende
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "PhotonRFDeltaTVar"), locArraySizeString, dInitNumNeutralArraySize);
+
+	//KINFIT ERROR MATRIX
+	//P4 fit writes 7x7 particle matrix, P4+vertex fit 5x5 shower matrix
+	int locNumErrMEntries = Get_NumErrMEntries_Neutral(locKinFitType);
+	if(STORE_ERROR_MATRIX_INFO && (locNumErrMEntries > 0))
+	{
+		locBranchRegister.Register_Single<Int_t>("numEntries_ShowerErrM");
+		locBranchRegister.Register_Single<UInt_t>("NumNeutralHypoErrM");
+		locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName, "ErrMatrix"), "NumNeutralHypoErrM", dInitNumNeutralArraySize*locNumErrMEntries);
+	}
 }
 
 void DEventWriterROOT::Create_Branches_Combo(DTreeBranchRegister& locBranchRegister, const DReaction* locReaction, bool locIsMCDataFlag, TMap* locPositionToNameMap) const
@@ -1091,7 +1126,7 @@ void DEventWriterROOT::Create_Branches_ComboNeutral(DTreeBranchRegister& locBran
 void DEventWriterROOT::Create_Branches_KinFitData(DTreeBranchRegister& locBranchRegister, const std::shared_ptr<const JEvent>& locEventLoop, const DReaction* locReaction, bool locIsMCDataFlag) const
 {
 
-	if(!STORE_PULL_INFO && !STORE_ERROR_MATRIX_INFO)
+	if(!STORE_PULL_INFO)
 		return;
     
     //Get the fit-type (P4, P4 + Vertex, and Vertex-only)
@@ -1150,19 +1185,9 @@ void DEventWriterROOT::Create_Branches_KinFitData(DTreeBranchRegister& locBranch
     //Get Pulls for the beam:
     //Particle_t beamPID = locReaction->Get_ReactionStep(0)->Get_InitialPID();
     
-    string particleCovM = "numEntries_ParticleErrM";
-    string showerCovM = "numEntries_ShowerErrM";
-    string decayCovM = "numEntries_DecayErrM";
-    if(STORE_ERROR_MATRIX_INFO){
-       locBranchRegister.Register_Single<Int_t>(particleCovM);
-       locBranchRegister.Register_Single<Int_t>(showerCovM); 
-    }
-    
     //Set the branches for the beam photon:
     if(STORE_PULL_INFO) 
     	setTreePullBranches(locBranchRegister,"ComboBeam",kfitType,dInitNumComboArraySize,true);
-    if(STORE_ERROR_MATRIX_INFO) 
-    	locBranchRegister.Register_FundamentalArray< Float_t >(Build_BranchName("ComboBeam","ErrMatrix"),particleCovM,nEntriesParticleCov);
 		
     //----------------------------------------------------------------------------------------------
     for(size_t loc_i=0;loc_i<nReactionSteps;loc_i++){
@@ -1177,7 +1202,6 @@ void DEventWriterROOT::Create_Branches_KinFitData(DTreeBranchRegister& locBranch
             assignMap[finalchargedPIDs.at(loc_j)]--;
             if(branchName != "nada"){
                   if(STORE_PULL_INFO) setTreePullBranches(locBranchRegister,branchName,kfitType,dInitNumComboArraySize,false);
-                  if(STORE_ERROR_MATRIX_INFO) locBranchRegister.Register_FundamentalArray< Float_t >(Build_BranchName(branchName,"ErrMatrix"),particleCovM,nEntriesParticleCov);
             }
         }
         //----------------------------------------------------------------------------------------------
@@ -1192,7 +1216,6 @@ void DEventWriterROOT::Create_Branches_KinFitData(DTreeBranchRegister& locBranch
             assignMap[finalneutralPIDs.at(loc_j)]--;
             if(branchName != "nada"){
                 if(STORE_PULL_INFO) setTreePullBranches(locBranchRegister,branchName,kfitType,dInitNumComboArraySize,true);
-                if(finalneutralPIDs.at(loc_j) == Gamma && STORE_ERROR_MATRIX_INFO) locBranchRegister.Register_FundamentalArray< Float_t >(Build_BranchName(branchName,"ErrMatrix"),showerCovM,nEntriesShowerCov);
             } 
          }
         //----------------------------------------------------------------------------------------------
@@ -1231,22 +1254,43 @@ void DEventWriterROOT::Fill_ThrownTree(const std::shared_ptr<const JEvent>& locE
 	vector<const DMCTrajectoryPoint*> locDMCTrajectoryPoints;
 	locEvent->Get(locDMCTrajectoryPoints);
 
-	const DBeamPhoton* locTaggedMCGenBeam = locTaggedMCGenBeams.empty() ? locMCGenBeams[0] : locTaggedMCGenBeams[0]; //if empty: will have to do. 
+	//if empty: will have to do.
+	//If STORE_TAGGEDMCGEN_PER_SYSTEM_ROWS: write one row per TAGGEDMCGEN entry instead of collapsing
+	//to locTaggedMCGenBeams[0]: in TAGH/TAGM overlap regions TAGGEDMCGEN correctly holds one entry per
+	//truth-tagged system (mirroring DBeamPhoton_factory_TRUTH), and the reconstructed side is likewise
+	//left un-merged, so collapsing the thrown side to a single row would undercount the "thrown"
+	//denominator relative to the (correctly doubled) reconstructed numerator in any analysis that
+	//divides by this tree's row count instead of querying DBeamPhoton:TAGGEDMCGEN object counts
+	//directly. Otherwise (flag off), reproduce the pre-c3deea4b6 single-row-per-event behavior for
+	//consumers that expect exactly one Thrown_Tree row per event.
+	vector<const DBeamPhoton*> locThrownTreeBeams;
+	if(STORE_TAGGEDMCGEN_PER_SYSTEM_ROWS)
+	{
+		locThrownTreeBeams = locTaggedMCGenBeams.empty() ?
+			vector<const DBeamPhoton*>(1, locMCGenBeams[0]) : locTaggedMCGenBeams;
+	}
+	else
+	{
+		locThrownTreeBeams = vector<const DBeamPhoton*>(1, locTaggedMCGenBeams.empty() ? locMCGenBeams[0] : locTaggedMCGenBeams[0]);
+	}
 
 	DEvent::GetLockService(locEvent)->RootWriteLock();
 
-	//primary event info
-	dThrownTreeFillData.Fill_Single<UInt_t>("RunNumber", locEvent->GetRunNumber());
-	dThrownTreeFillData.Fill_Single<ULong64_t>("EventNumber", locEvent->GetEventNumber());
+	for(const DBeamPhoton* locTaggedMCGenBeam : locThrownTreeBeams)
+	{
+		//primary event info
+		dThrownTreeFillData.Fill_Single<UInt_t>("RunNumber", locEvent->GetRunNumber());
+		dThrownTreeFillData.Fill_Single<ULong64_t>("EventNumber", locEvent->GetEventNumber());
 
-	//throwns
-	Fill_ThrownInfo(&dThrownTreeFillData, locMCReaction, locTaggedMCGenBeam, locMCThrownsToSave, locThrownIndexMap, locNumPIDThrown_FinalState, locPIDThrown_Decaying, locDMCTrajectoryPoints);
+		//throwns
+		Fill_ThrownInfo(&dThrownTreeFillData, locMCReaction, locTaggedMCGenBeam, locMCThrownsToSave, locThrownIndexMap, locNumPIDThrown_FinalState, locPIDThrown_Decaying, locDMCTrajectoryPoints);
 
-	//Custom Branches
-	Fill_CustomBranches_ThrownTree(&dThrownTreeFillData, locEvent, locMCReaction, locMCThrownsToSave);
+		//Custom Branches
+		Fill_CustomBranches_ThrownTree(&dThrownTreeFillData, locEvent, locMCReaction, locMCThrownsToSave);
 
-	//FILL TTREE
-	dThrownTreeInterface->Fill(dThrownTreeFillData);
+		//FILL TTREE
+		dThrownTreeInterface->Fill(dThrownTreeFillData);
+	}
 
 	
 	DEvent::GetLockService(locEvent)->RootUnLock();
@@ -1487,7 +1531,21 @@ void DEventWriterROOT::Fill_DataTree(const std::shared_ptr<const JEvent>& locEve
 		}
 	}
 
-	
+	//KINFIT ERROR MATRIX SIZES
+	DKinFitType locKinFitType = locReaction->Get_KinFitType();
+	int locNumErrMEntries_Charged = Get_NumErrMEntries_Charged(locKinFitType);
+	int locNumErrMEntries_Neutral = Get_NumErrMEntries_Neutral(locKinFitType);
+	if(STORE_ERROR_MATRIX_INFO && (locNumErrMEntries_Charged > 0))
+	{
+		locTreeFillData->Fill_Single<Int_t>("numEntries_ParticleErrM", locNumErrMEntries_Charged);
+		locTreeFillData->Fill_Single<UInt_t>("NumChargedHypoErrM", UInt_t(locChargedTrackHypotheses.size()*locNumErrMEntries_Charged));
+	}
+	if(STORE_ERROR_MATRIX_INFO && (locNumErrMEntries_Neutral > 0))
+	{
+		locTreeFillData->Fill_Single<Int_t>("numEntries_ShowerErrM", locNumErrMEntries_Neutral);
+		locTreeFillData->Fill_Single<UInt_t>("NumNeutralHypoErrM", UInt_t(locNeutralParticleHypotheses.size()*locNumErrMEntries_Neutral));
+	}
+
 	//INDEPENDENT CHARGED TRACKS
 	std::map<MWPCKey,std::map<int,double>> chamberWireDiffs;
 	std::vector<const DChargedTrackHypothesis*> locChargedHyposMatched;
@@ -1496,7 +1554,7 @@ void DEventWriterROOT::Fill_DataTree(const std::shared_ptr<const JEvent>& locEve
 
 	locTreeFillData->Fill_Single<UInt_t>("NumChargedHypos", UInt_t(locChargedTrackHypotheses.size()));
 	for(size_t loc_i = 0; loc_i < locChargedTrackHypotheses.size(); ++loc_i){
-		Fill_ChargedHypo(locTreeFillData, loc_i, locChargedTrackHypotheses[loc_i], locMCThrownMatching, locThrownIndexMap, locDetectorMatches);
+		Fill_ChargedHypo(locTreeFillData, loc_i, locChargedTrackHypotheses[loc_i], locMCThrownMatching, locThrownIndexMap, locDetectorMatches, locKinFitType);
 		//CPP PIMU Features for Neural Net
 		const DChargedTrackHypothesis* matchedTrack;
 		Calculate_PIMUFeatures(locTreeFillData,loc_i, locEvent, locChargedTrackHypotheses[loc_i],locChargedTrackHypotheses.size(), chamberWireDiffs,matchedTrack,fcal_matched_hits_plus,fcal_matched_hits_minus,fcal_single_hit_vals_plus,fcal_single_hit_vals_minus);
@@ -1509,7 +1567,7 @@ void DEventWriterROOT::Fill_DataTree(const std::shared_ptr<const JEvent>& locEve
 	//INDEPENDENT NEUTRAL PARTICLES
 	locTreeFillData->Fill_Single<UInt_t>("NumNeutralHypos", UInt_t(locNeutralParticleHypotheses.size()));
 	for(size_t loc_i = 0; loc_i < locNeutralParticleHypotheses.size(); ++loc_i)
-		Fill_NeutralHypo(locTreeFillData, loc_i, locNeutralParticleHypotheses[loc_i], locMCThrownMatching, locThrownIndexMap, locDetectorMatches);
+		Fill_NeutralHypo(locTreeFillData, loc_i, locNeutralParticleHypotheses[loc_i], locMCThrownMatching, locThrownIndexMap, locDetectorMatches, locKinFitType);
 
 	//UNUSED TRACKS
 	double locSumPMag_UnusedTracks = 0.0;
@@ -1759,6 +1817,7 @@ void DEventWriterROOT::Fill_ThrownInfo(DTreeFillData* locTreeFillData, const DMC
 	DLorentzVector locThrownBeamP4 = locTaggedMCGenBeam->lorentzMomentum();
 	TLorentzVector locThrownBeamTP4(locThrownBeamP4.Px(), locThrownBeamP4.Py(), locThrownBeamP4.Pz(), locThrownBeamP4.E());
 	locTreeFillData->Fill_Single<TLorentzVector>(Build_BranchName("ThrownBeam", "P4"), locThrownBeamTP4);
+	locTreeFillData->Fill_Single<Bool_t>(Build_BranchName("ThrownBeam", "IsTAGH"), locTaggedMCGenBeam->dSystem == SYS_TAGH);
 
 	//THROWN PRODUCTS
 	locTreeFillData->Fill_Single<UInt_t>("NumThrown", locMCThrowns.size());
@@ -1886,7 +1945,7 @@ void DEventWriterROOT::Fill_BeamData(DTreeFillData* locTreeFillData, unsigned in
 	locTreeFillData->Fill_Array<TLorentzVector>(Build_BranchName(locParticleBranchName, "P4_Measured"), locP4_Measured, locArrayIndex);
 }
 
-void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned int locArrayIndex, const DChargedTrackHypothesis* locChargedTrackHypothesis, const DMCThrownMatching* locMCThrownMatching, const map<const DMCThrown*, unsigned int>& locThrownIndexMap, const DDetectorMatches* locDetectorMatches) const
+void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned int locArrayIndex, const DChargedTrackHypothesis* locChargedTrackHypothesis, const DMCThrownMatching* locMCThrownMatching, const map<const DMCThrown*, unsigned int>& locThrownIndexMap, const DDetectorMatches* locDetectorMatches, DKinFitType locKinFitType) const
 {
 	string locParticleBranchName = "ChargedHypo";
 
@@ -1919,8 +1978,8 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 
 	shared_ptr<const DFMWPCMatchParams>locFMWPCMatchParams = locChargedTrackHypothesis->Get_FMWPCMatchParams();
 
-	//shared_ptr<const DECALSingleHitMatchParams> locECALSingleHitMatchParams
-	//  = locChargedTrackHypothesis->Get_ECALSingleHitMatchParams();
+	shared_ptr<const DECALSingleHitMatchParams> locECALSingleHitMatchParams
+	  = locChargedTrackHypothesis->Get_ECALSingleHitMatchParams();
 	
 	//IDENTIFIERS
 	locTreeFillData->Fill_Array<Int_t>(Build_BranchName(locParticleBranchName, "TrackID"), locTrackTimeBased->candidateid, locArrayIndex);
@@ -1959,6 +2018,10 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "dEdx_FDC"), locTrackTimeBased->ddEdx_FDC, locArrayIndex);
 	
 	if (FDC_VERBOSE_OUTPUT){
+	  for (unsigned int j=0;j<4;j++){ //packages the track does not reach keep 0, not the previous content of the buffer
+	    locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, dFDCxLeaves[j].c_str()), 0.0, locArrayIndex);
+	    locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, dFDCyLeaves[j].c_str()), 0.0, locArrayIndex);
+	  }
 	  if (locTrackTimeBased->extrapolations.find(SYS_FDC) != locTrackTimeBased->extrapolations.end()) {
 	    vector<DTrackFitter::Extrapolation_t>locExtraps=locTrackTimeBased->extrapolations.at(SYS_FDC);
 	    int locPackageIndex=-1,locOldIndex=-1;
@@ -2042,6 +2105,16 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "NumBlocks_FCAL"), locNumBlocksFCAL, locArrayIndex);
 
 	double locNumBlocksECAL = (locECALShower != NULL) ? locECALShower->nBlocks : 0.0;
+	
+	double locE1E9ECAL = (locECALShower != NULL) ? locECALShower->E1E9 : 0.0;
+	double locE9E25ECAL = (locECALShower != NULL) ? locECALShower->E9E25 : 0.0;
+	double locSumUECAL = (locECALShower != NULL) ? locECALShower->sumU : 0.0;
+	double locSumVECAL = (locECALShower != NULL) ? locECALShower->sumV : 0.0;
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "E1E9_ECAL"), locE1E9ECAL, locArrayIndex);
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "E9E25_ECAL"), locE9E25ECAL, locArrayIndex);
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "SumU_ECAL"), locSumUECAL, locArrayIndex);
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "SumV_ECAL"), locSumVECAL, locArrayIndex);
+	if (locECALSingleHitMatchParams!=nullptr) locNumBlocksECAL=1.;
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "NumBlocks_ECAL"), locNumBlocksECAL, locArrayIndex);
 
 	//TIMING INFO
@@ -2065,6 +2138,31 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "TrackBCAL_DeltaPhi"), locTrackBCAL_DeltaPhi, locArrayIndex);
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "TrackBCAL_DeltaZ"), locTrackBCAL_DeltaZ, locArrayIndex);
 
+	//SHOWER MATCHING: ECAL
+	double locDOCAToShower_ECAL = 999.0;
+	double locDeltaT_TrackToShower_ECAL = 999.0;
+	if(locECALShowerMatchParams!=nullptr) {
+	  locDOCAToShower_ECAL = locECALShowerMatchParams->dDOCAToShower;
+	  locDeltaT_TrackToShower_ECAL = locECALShower->t
+	    -(locChargedTrackHypothesis->t0()
+	      + locECALShowerMatchParams->dFlightTime);
+	}
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DOCA"), locDOCAToShower_ECAL, locArrayIndex);
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DeltaT"), locDeltaT_TrackToShower_ECAL, locArrayIndex);
+
+	// Single hit matching:  ECAL
+	if(locECALSingleHitMatchParams!=nullptr){
+	  double locDOCAToECALHit = locECALSingleHitMatchParams->dDOCAToHit;
+	  locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DOCA"), locDOCAToECALHit, locArrayIndex);
+
+	  locDeltaT_TrackToShower_ECAL = locECALSingleHitMatchParams->dTHit
+	    - ( locChargedTrackHypothesis->t0()
+		+ locECALSingleHitMatchParams->dFlightTime);
+	  locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DeltaT"), locDeltaT_TrackToShower_ECAL, locArrayIndex);
+
+	}
+
+	
 	//SHOWER MATCHING: FCAL
 	double locDOCAToShower_FCAL = 999.0;
 	double locDeltaT_TrackToShower_FCAL = 999.0;
@@ -2151,6 +2249,10 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "Extrapolated_X_TRD"),	locTRDExtrapolatedX, locArrayIndex);
 		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "Extrapolated_Y_TRD"), locTRDExtrapolatedY, locArrayIndex);
 	}
+
+	//KINFIT ERROR MATRIX
+	if(STORE_ERROR_MATRIX_INFO && (Get_NumErrMEntries_Charged(locKinFitType) > 0))
+		fillTreeParticleErrMBranches(locTreeFillData, locParticleBranchName, locChargedTrackHypothesis, locArrayIndex);
 }
 
 void DEventWriterROOT::Calculate_PIMUFeatures(DTreeFillData* locTreeFillData, unsigned int locArrayIndex, const std::shared_ptr<const JEvent>& event, const DChargedTrackHypothesis* locChargedTrackHypothesis,int numTracks,std::map<MWPCKey,std::map<int,double>>& cWireDiff,const DChargedTrackHypothesis*& locCT, vector<const DFCALHit*>& locFCALMatchedHitsPlus,vector<const DFCALHit*>& locFCALMatchedHitsMinus, FCALSingleHitVals& fcal_single_hit_vals_plus,FCALSingleHitVals& fcal_single_hit_vals_minus) const {
@@ -2341,7 +2443,7 @@ void DEventWriterROOT::Fill_PIMUFeatures(DTreeFillData* locTreeFillData, int num
 
 }
 
-void DEventWriterROOT::Fill_NeutralHypo(DTreeFillData* locTreeFillData, unsigned int locArrayIndex, const DNeutralParticleHypothesis* locNeutralParticleHypothesis, const DMCThrownMatching* locMCThrownMatching, const map<const DMCThrown*, unsigned int>& locThrownIndexMap, const DDetectorMatches* locDetectorMatches) const
+void DEventWriterROOT::Fill_NeutralHypo(DTreeFillData* locTreeFillData, unsigned int locArrayIndex, const DNeutralParticleHypothesis* locNeutralParticleHypothesis, const DMCThrownMatching* locMCThrownMatching, const map<const DMCThrown*, unsigned int>& locThrownIndexMap, const DDetectorMatches* locDetectorMatches, DKinFitType locKinFitType) const
 {
 	string locParticleBranchName = "NeutralHypo";
 	const DNeutralShower* locNeutralShower = locNeutralParticleHypothesis->Get_NeutralShower();
@@ -2440,7 +2542,7 @@ void DEventWriterROOT::Fill_NeutralHypo(DTreeFillData* locTreeFillData, unsigned
 		double locE9E25FCAL = (locFCALShower != NULL) ? locFCALShower->getE9E25() : 0.0;
 		double locSumUFCAL = (locFCALShower != NULL) ? locFCALShower->getSumU() : 0.0;
 		double locSumVFCAL = (locFCALShower != NULL) ? locFCALShower->getSumV() : 0.0;
-        double locNumBlocksFCAL = (locFCALShower != NULL) ? locFCALShower->getNumBlocks() : 0.0;
+		double locNumBlocksFCAL = (locFCALShower != NULL) ? locFCALShower->getNumBlocks() : 0.0;
 		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "E1E9_FCAL"), locE1E9FCAL, locArrayIndex);
 		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "E9E25_FCAL"), locE9E25FCAL, locArrayIndex);
 		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "SumU_FCAL"), locSumUFCAL, locArrayIndex);
@@ -2450,6 +2552,14 @@ void DEventWriterROOT::Fill_NeutralHypo(DTreeFillData* locTreeFillData, unsigned
 
 	if(ECAL_VERBOSE_OUTPUT) {
 		double locNumBlocksECAL = (locECALShower != NULL) ? locECALShower->nBlocks : 0.0;
+		double locE1E9ECAL = (locECALShower != NULL) ? locECALShower->E1E9 : 0.0;
+		double locE9E25ECAL = (locECALShower != NULL) ? locECALShower->E9E25 : 0.0;
+		double locSumUECAL = (locECALShower != NULL) ? locECALShower->sumU : 0.0;
+		double locSumVECAL = (locECALShower != NULL) ? locECALShower->sumV  : 0.0;	
+		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "E1E9_ECAL"), locE1E9ECAL, locArrayIndex);
+		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "E9E25_ECAL"), locE9E25ECAL, locArrayIndex);
+		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "SumU_ECAL"), locSumUECAL, locArrayIndex);
+		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "SumV_ECAL"), locSumVECAL, locArrayIndex);
 		locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "NumBlocks_ECAL"), locNumBlocksECAL, locArrayIndex);
 	}	
     
@@ -2472,6 +2582,20 @@ void DEventWriterROOT::Fill_NeutralHypo(DTreeFillData* locTreeFillData, unsigned
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "TrackBCAL_DeltaZ"), locNearestTrackBCALDeltaZ, locArrayIndex);
 
 	//Track DOCA to Shower - FCAL
+	double locDistanceToNearestTrack_ECAL = 999.0;
+	double locDeltaT_TrackToShower_ECAL = 999.0;
+	if(locECALShower != NULL)
+	{
+		if(!locDetectorMatches->Get_DistanceToNearestTrack(locECALShower, locDistanceToNearestTrack_ECAL))
+			locDistanceToNearestTrack_ECAL = 999.0;
+		if(locDistanceToNearestTrack_ECAL > 999.0)
+			locDistanceToNearestTrack_ECAL = 999.0;
+		locDeltaT_TrackToShower_ECAL = locECALShower->t - ( locNeutralParticleHypothesis->t0() + locECALShower->timeTrack );
+	}
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DOCA"),   locDistanceToNearestTrack_ECAL, locArrayIndex);
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "TrackECAL_DeltaT"), locDeltaT_TrackToShower_ECAL, locArrayIndex);
+
+	//Track DOCA to Shower - FCAL
 	double locDistanceToNearestTrack_FCAL = 999.0;
 	double locDeltaT_TrackToShower_FCAL = 999.0;
 	if(locFCALShower != NULL)
@@ -2491,6 +2615,16 @@ void DEventWriterROOT::Fill_NeutralHypo(DTreeFillData* locTreeFillData, unsigned
 	if(locPID != Gamma)
 		locPhotonRFDeltaTVar = 0.0;
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "PhotonRFDeltaTVar"), locPhotonRFDeltaTVar, locArrayIndex);
+
+	//KINFIT ERROR MATRIX
+	if(STORE_ERROR_MATRIX_INFO)
+	{
+		int locNumErrMEntries = Get_NumErrMEntries_Neutral(locKinFitType);
+		if(locNumErrMEntries == nEntriesParticleCov)
+			fillTreeParticleErrMBranches(locTreeFillData, locParticleBranchName, locNeutralParticleHypothesis, locArrayIndex);
+		else if(locNumErrMEntries == nEntriesShowerCov)
+			fillTreeShowerErrMBranches(locTreeFillData, locParticleBranchName, locNeutralShower, locArrayIndex);
+	}
 }
 
 void DEventWriterROOT::Fill_ComboData(DTreeFillData* locTreeFillData, const DReaction* locReaction, const DParticleCombo* locParticleCombo, unsigned int locComboIndex, const map<pair<oid_t, Particle_t>, size_t>& locObjectToArrayIndexMap) const
@@ -2776,13 +2910,9 @@ void DEventWriterROOT::Fill_KinFitData(DTreeFillData* locTreeFillData, const std
 		const vector<const DBeamPhoton*>& locBeamPhotons, const vector<const DChargedTrackHypothesis*>& locChargedHypos,
 		const vector<const DNeutralParticleHypothesis*>& locNeutralHypos, const deque<const DParticleCombo*>& locParticleCombos) const
 {
-	if(!STORE_PULL_INFO && !STORE_ERROR_MATRIX_INFO)
+	if(!STORE_PULL_INFO)
 		return;
 
-	if(STORE_ERROR_MATRIX_INFO){
-	  locTreeFillData->Fill_Single<Int_t>("numEntries_ParticleErrM", nEntriesParticleCov);
-	  locTreeFillData->Fill_Single<Int_t>("numEntries_ShowerErrM", nEntriesShowerCov);
-	}
     bool writeOutPulls = getPullFlag( locReaction );
         
     //Retreive and fill pull-information:
@@ -2854,8 +2984,6 @@ void DEventWriterROOT::Fill_KinFitData(DTreeFillData* locTreeFillData, const std
                     fillTreePullBranches(locTreeFillData,branchName,kfitType,someMap,iPC,isNeutral);
                     fillTreeTrackPullBranches(locTreeFillData,branchName,kfitType,someMap,iPC,isNeutral,part,partFit);
                 }
-                if(STORE_ERROR_MATRIX_INFO)
-                	fillTreeErrMBranches(locTreeFillData,branchName,kfitType,part,sh,isNeutral);
             }
             //-----------------------------------------------------
             if(STORE_PULL_INFO) someMap.clear();
@@ -3054,62 +3182,50 @@ bool DEventWriterROOT::getPullFlag(const DReaction* currentReaction) const
     return outFlag;
 }
 
-//Now fill the individual elements of the error matrix to the tree:
-void DEventWriterROOT::fillTreeErrMBranches(DTreeFillData* locTreeFillData,string yourBranchName,DKinFitType yourFitType, const DKinematicData* particle, const DNeutralShower* shower, bool isNeutral) const
-{
-    if(yourFitType == d_P4Fit) {
-		fillTreeParticleErrMBranches(locTreeFillData,yourBranchName,particle);
-	} else if(yourFitType == d_P4AndVertexFit) {
-		if(isNeutral) {
-			fillTreeShowerErrMBranches(locTreeFillData,yourBranchName,shower);
-		} else {
-			fillTreeParticleErrMBranches(locTreeFillData,yourBranchName,particle);
-		}
-	} else if(yourFitType == d_VertexFit && !isNeutral) {
-		fillTreeParticleErrMBranches(locTreeFillData,yourBranchName,particle);
-	}     	
+int DEventWriterROOT::Get_NumErrMEntries_Charged(DKinFitType yourFitType) const {
+	if((yourFitType == d_P4Fit) || (yourFitType == d_P4AndVertexFit) || (yourFitType == d_VertexFit))
+		return nEntriesParticleCov;
+	return 0;
+}
+
+int DEventWriterROOT::Get_NumErrMEntries_Neutral(DKinFitType yourFitType) const {
+	if(yourFitType == d_P4Fit)
+		return nEntriesParticleCov;
+	if(yourFitType == d_P4AndVertexFit)
+		return nEntriesShowerCov;
+	return 0;
 }
 
 //Fill the 7x7 error matrix elements:
-void DEventWriterROOT::fillTreeParticleErrMBranches(DTreeFillData* locTreeFillData,string yourBranchName, const DKinematicData* particle) const
+void DEventWriterROOT::fillTreeParticleErrMBranches(DTreeFillData* locTreeFillData,string yourBranchName, const DKinematicData* particle, size_t yourArrayIndex) const
 {
-	if(particle != NULL){	
-	   const TMatrixTSym<float> errMatrix = *( particle->errorMatrix() );
-	
-	   int mIndex = 0;
-	   float matrixEl = 0.0;
-	   for(int row=0;row<7;row++){
-		   for(int col=0;col<7;col++){
-			    if(col >= row){
-					matrixEl = errMatrix[row][col];
-					locTreeFillData->Fill_Array<Float_t>(Build_BranchName(yourBranchName, "ErrMatrix"),matrixEl,mIndex);
-					mIndex++;
-				}
-		   }
-	   }
+	const TMatrixFSym* errMatrix = (particle != nullptr) ? particle->errorMatrix().get() : nullptr;
 
-    }
+	size_t mIndex = yourArrayIndex * nEntriesParticleCov;
+	float matrixEl = 0.0; // zerofill if need be to maintain alignment
+	for(int row = 0; row < 7; row++){
+		for(int col = row; col < 7; col++){
+			matrixEl = (errMatrix != nullptr) ? (*errMatrix)[row][col] : 0.0;
+			locTreeFillData->Fill_Array<Float_t>(Build_BranchName(yourBranchName, "ErrMatrix"), matrixEl, mIndex);
+			mIndex++;
+		}
+	}
 }
 
 //Fill the 5x5 error matrix elements:
-void DEventWriterROOT::fillTreeShowerErrMBranches(DTreeFillData* locTreeFillData,string yourBranchName, const DNeutralShower* shower) const
+void DEventWriterROOT::fillTreeShowerErrMBranches(DTreeFillData* locTreeFillData,string yourBranchName, const DNeutralShower* shower, size_t yourArrayIndex) const
 {
-	if(shower != NULL){
-	   const TMatrixTSym <float> errMatrix = *( shower->dCovarianceMatrix );
-	   float matrixEl = 0.0;
-	   
-	   int mIndex = 0;
-	   for(int row=0;row<5;row++){
-		   for(int col=0;col<5;col++){
-			    if(col >= row){
-				   matrixEl = errMatrix[row][col];
-			       locTreeFillData->Fill_Array<Float_t>(Build_BranchName(yourBranchName, "ErrMatrix"),matrixEl,mIndex);
-				   mIndex++;
-				}
-		   }
-	   }
+	const TMatrixFSym* errMatrix = (shower != nullptr) ? shower->dCovarianceMatrix.get() : nullptr;
 
-    }
+	size_t mIndex = yourArrayIndex * nEntriesShowerCov;
+	float matrixEl = 0.0; // zerofill if need be to maintain alignment
+	for(int row = 0; row < 5; row++){
+		for(int col = row; col < 5; col++){
+			matrixEl = (errMatrix != nullptr) ? (*errMatrix)[row][col] : 0.0;
+			locTreeFillData->Fill_Array<Float_t>(Build_BranchName(yourBranchName, "ErrMatrix"),matrixEl,mIndex);
+			mIndex++;
+		}
+	}
 }
 
 //GET THE TRACKING PULLS:

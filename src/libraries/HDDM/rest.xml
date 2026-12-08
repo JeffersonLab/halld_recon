@@ -36,6 +36,9 @@
                 lunit="cm" tunit="ns" Eunit="GeV">
       <ecalShowerProperties minOccurs="0" maxOccurs="1"
                             E1E9="float" E9E25="float"/>
+      <ecalShowerMoreProperties minOccurs="0" maxOccurs="1"
+				docaTrack="float" timeTrack="float"
+				sumU="float" sumV="float"/>
     </ecalShower>  
     <fcalShower minOccurs="0" maxOccurs="unbounded" jtag="string"
                 x="float" y="float" z="float" t="float" E="float"
@@ -114,6 +117,9 @@
       <!-- 
          tofStatus = horizontal_bar + 45*vertical_bar + 45*45*horizontal_status + 45*45*4*vertical_status
          *_bar = 0 -> 44 (0 for none (not matched to this plane))
+         If either bar number is above 44 (TOF with 46 paddles per plane):
+         tofStatus = 65536 + horizontal_bar + 47*vertical_bar + 47*47*horizontal_status + 47*47*4*vertical_status
+         (the first form never reaches 65536; see DEventWriterREST.cc and DEventSourceREST.cc)
          *_Status: 0 if no hit (not matched to this plane), 1 if only North hit above threshold, 2 if only South hit above threshold, 3 if both hits above threshold
          Note that if it's a single-ended bar, the status cannot be 3. 
       -->
@@ -196,6 +202,9 @@
       <dircMatchHit maxOccurs="unbounded" minOccurs="0" track="int" hit="int"/>
       <bcalDOCAtoTrack maxOccurs="unbounded" minOccurs="0"
                 shower="int" deltaphi="float" deltaz="float"
+                lunit="cm"/>
+      <ecalDOCAtoTrack maxOccurs="unbounded" minOccurs="0"
+                shower="int" doca="float"
                 lunit="cm"/>
       <fcalDOCAtoTrack maxOccurs="unbounded" minOccurs="0"
                 shower="int" doca="float"

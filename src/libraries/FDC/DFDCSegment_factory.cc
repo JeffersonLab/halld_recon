@@ -252,8 +252,8 @@ jerror_t DFDCSegment_factory::UpdatePositionsAndCovariance(unsigned int n,
   // Predicted positions
   Phi1=atan2(delta_y,delta_x);
   double z1=XYZ[ref_plane].z;
-  double y1=XYZ[ref_plane].xy.X();
-  double x1=XYZ[ref_plane].xy.Y();
+  double y1=XYZ[ref_plane].xy.Y();
+  double x1=XYZ[ref_plane].xy.X();
   double var_R1=CR(ref_plane,ref_plane);
   for (unsigned int k=0;k<n;k++){       
     double sperp=rotation_sense*(XYZ[k].z-z1)/tanl;
@@ -305,9 +305,12 @@ jerror_t DFDCSegment_factory::UpdatePositionsAndCovariance(unsigned int n,
     double dx1_dr1=-r1*(2.*N[0]*N[2]*x1+2.*N[2]*cdist-N[1]*N[1])/xdenom;
     double var_x1=dx1_dr1*dx1_dr1*var_R1;
 
-    CRPhi(k,k)=dRPhi_dx1*dRPhi_dx1*var_x1+dRPhi_dy1*dRPhi_dy1*var_y1
+    // x1 and y1 both follow from the single measured r1: their errors are fully correlated
+    double dRPhi_dr1=dRPhi_dx1*dx1_dr1+dRPhi_dy1*dy1_dr1;
+    double dR_dr1=dR_dx1*dx1_dr1+dR_dy1*dy1_dr1;
+    CRPhi(k,k)=dRPhi_dr1*dRPhi_dr1*var_R1
       +dRPhi_dtanl*dRPhi_dtanl*var_tanl;
-    CR(k,k)=dR_dx1*dR_dx1*var_x1+dR_dy1*dR_dy1*var_y1
+    CR(k,k)=dR_dr1*dR_dr1*var_R1
       +dR_dtanl*dR_dtanl*var_tanl;
 
     // double stemp=sqrt(XYZ(k,0)*XYZ(k,0)+XYZ(k,1)*XYZ(k,1))/(4.*rc);
@@ -798,8 +801,9 @@ jerror_t DFDCSegment_factory::FindSegments(vector<const DFDCPseudo*>&points){
 	  if (packNo==segment->package){
 	    double z=points[i]->wire->origin.z();
 	    double z0=segment->hits[0]->wire->origin.z();
+	    double seg_sense=segment->q/RotationSenseToCharge; // this segment's own rotation sense
 	    double phi_s=segment->Phi1
-	      +rotation_sense*(z-z0)/(segment->rc*segment->tanl);
+	      +seg_sense*(z-z0)/(segment->rc*segment->tanl);
 	    
 	    double dx=segment->xc+segment->rc*cos(phi_s)-points[i]->xy.X();
 	    double dy=segment->yc+segment->rc*sin(phi_s)-points[i]->xy.Y();

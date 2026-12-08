@@ -2039,7 +2039,7 @@ inline static double ParticleMass(Particle_t p)
   case Sm152:       return 141.51236;
   case Dy164:       return 152.69909;
   case Yb174:       return 162.02245;
-  case Ta181:       return 180.94788;
+  case Ta181:       return 168.43;
   case W184:        return 171.34924;
   case Pt194:       return 180.67513;
   case Au197:       return 183.47324;
@@ -2050,7 +2050,7 @@ inline static double ParticleMass(Particle_t p)
   case Sigma_1385_0:		return 1.3837;
   case Sigma_1385_Plus:	return 1.38280;
   case DeltaPlusPlus:   return 1.232;
-  case Jpsi:            return 3.069916;
+  case Jpsi:            return 3.0969;
   case Eta_c:           return 2.9836;
   case Chi_c0:          return 3.41475;
   case Chi_c1:          return 3.51066;
@@ -2257,7 +2257,7 @@ inline static int PDGtype(Particle_t p)
   case omega:		return  223;
   case EtaPrime:	return  331;
   case phiMeson:	return  333;
-  case a0_980:		return  9000110;
+  case a0_980:		return  9000111;
   case f0_980:		return  9010221;
   case KStar_892_0: return  313;
   case AntiKStar_892_0: return  -313;
@@ -2388,7 +2388,7 @@ inline static Particle_t PDGtoPType(int locPDG_PID)
   case 223:			return omega;
   case 331:			return EtaPrime;
   case 333:			return phiMeson;
-  case 9000110:		return a0_980;
+  case 9000111:		return a0_980;
   case 9010221:		return f0_980;
   case 313: 			return KStar_892_0;
   case -313:			return AntiKStar_892_0;
