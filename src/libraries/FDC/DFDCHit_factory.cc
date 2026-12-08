@@ -172,6 +172,11 @@ void DFDCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
       // gPlane  : 1 through 72
       // gLayer  : 1 through 24
 
+      if ((digihit->QF & 0x1) != 0 ) {
+        continue;
+      }
+
+      
       int layer=digihit->view;
       int gLayer=digihit->chamber + 6*(digihit->package - 1);
       int gPlane=layer + 3*(gLayer - 1);
@@ -203,8 +208,8 @@ void DFDCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
       //uint16_t IBIT = 0; // 2^{IBIT} Scale factor for integral
       uint16_t ABIT = 0; // 2^{ABIT} Scale factor for amplitude
       uint16_t PBIT = 0; // 2^{PBIT} Scale factor for pedestal
-      uint16_t NW   = 0;
-      uint16_t IE   = 0;
+      //uint16_t NW   = 0;
+      //uint16_t IE   = 0;
 
       // This is the place to make quality cuts on the data.
       // Try to get the new data type, if that fails, try to get the old...
@@ -223,8 +228,8 @@ void DFDCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
             //IBIT = config->IBIT == 0xffff ? 4 : config->IBIT;
             ABIT = config->ABIT == 0xffff ? 3 : config->ABIT;
             PBIT = config->PBIT == 0xffff ? 0 : config->PBIT;
-            NW   = config->NW   == 0xffff ? 80 : config->NW;
-            IE   = config->IE   == 0xffff ? 16 : config->IE;
+            //NW   = config->NW   == 0xffff ? 80 : config->NW;
+            //IE   = config->IE   == 0xffff ? 16 : config->IE;
          }else{
             static int Nwarnings = 0;
             if(Nwarnings<10){
@@ -233,13 +238,6 @@ void DFDCHit_factory::Process(const std::shared_ptr<const JEvent>& event)
                if(Nwarnings==10) _DBG_ << " --- LAST WARNING!! ---" << endl;
             }
          }
-         if ((NW - (digihit->pulse_time / 10)) < IE){
-            //                nsamples_integral = (NW - (digihit->pulse_time / 10));
-         }
-         else{
-            //                nsamples_integral = IE;
-         }
-
          pulse_peak = FDCPulseObj->peak_amp << ABIT;
       }
       else{
