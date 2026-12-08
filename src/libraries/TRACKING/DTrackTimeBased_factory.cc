@@ -391,6 +391,12 @@ void DTrackTimeBased_factory::Process(const std::shared_ptr<const JEvent>& event
   // Fill in track data for missing hypotheses 
   if (INSERT_MISSING_HYPOTHESES){
     InsertMissingHypotheses(event);
+    // The hypotheses added here carry the tracking FOM (or the source track's
+    // truth FOM); with PID_FORCE_TRUTH every hypothesis gets the truth FOM
+    if (PID_FORCE_TRUTH){
+      for (size_t loc_i = 0; loc_i < mData.size(); ++loc_i)
+        mData[loc_i]->FOM = GetTruthMatchingFOM(loc_i, mData[loc_i], mcthrowns);
+    }
   }
 
   // Set MC Hit-matching information
@@ -652,13 +658,18 @@ double DTrackTimeBased_factory::GetTruthMatchingFOM(int trackIndex,DTrackTimeBas
   double f = 0.;
   int thrownIndex = GetThrownIndex(mcthrowns, track, f);
   if(thrownIndex<=0 || f<=0.5) return 0.;
+  // thrownIndex is a DMCThrown::myid; find its position in mcthrowns
+  int thrownPos=-1;
+  for(unsigned int i=0; i<mcthrowns.size(); i++)
+    if(mcthrowns[i]->myid==thrownIndex) thrownPos=i;
+  if(thrownPos<0) return 0.;
 
-  double delta_pt_over_pt = (fourMom.Pt()-gen_fourMom[thrownIndex-1].Pt())/gen_fourMom[thrownIndex-1].Pt();
-  double delta_theta = (fourMom.Theta()-gen_fourMom[thrownIndex-1].Theta())*1000.0; // in milliradians
-  double delta_phi = (fourMom.Phi()-gen_fourMom[thrownIndex-1].Phi())*1000.0; // in milliradians
+  double delta_pt_over_pt = (fourMom.Pt()-gen_fourMom[thrownPos].Pt())/gen_fourMom[thrownPos].Pt();
+  double delta_theta = (fourMom.Theta()-gen_fourMom[thrownPos].Theta())*1000.0; // in milliradians
+  double delta_phi = (fourMom.Phi()-gen_fourMom[thrownPos].Phi())*1000.0; // in milliradians
   double chisq = pow(delta_pt_over_pt/0.04, 2.0) + pow(delta_theta/20.0, 2.0) + pow(delta_phi/20.0, 2.0);
 
-  if (fabs(track->mass()-mcthrowns[thrownIndex-1]->mass())<0.01 && track->charge()==mcthrowns[thrownIndex-1]->charge()) 
+  if (fabs(track->mass()-mcthrowns[thrownPos]->mass())<0.01 && track->charge()==mcthrowns[thrownPos]->charge()) 
     match = true;
   
   double trk_chi2=track->chisq;

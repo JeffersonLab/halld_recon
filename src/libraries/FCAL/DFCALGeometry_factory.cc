@@ -20,24 +20,40 @@
 //------------------
 void DFCALGeometry_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
 {
-	assert( mData.empty() );
-	SetFactoryFlag(PERSISTENT);
+	// Not PERSISTENT: a persistent factory is never processed again, so JANA never
+	// calls BeginRun for a later run and the first run's geometry stays in use.
+	// The object is inserted in every event and owned here.
+	SetFactoryFlag(NOT_OBJECT_OWNER);
 	auto runnumber = event->GetRunNumber();
+	auto it = m_geometries.find(runnumber);
+	if (it != m_geometries.end()) {
+		m_current = it->second;
+		return;
+	}
 	auto app = event->GetJApplication();
 	auto geo_manager = app->GetService<DGeometryManager>();
 	auto dgeom = geo_manager->GetDGeometry(runnumber);
-	Insert(new DFCALGeometry(dgeom));
+	m_current = new DFCALGeometry(dgeom);
+	m_geometries[runnumber] = m_current;
 }
 
 //------------------
-// EndRun
+// Process
 //------------------
-void DFCALGeometry_factory::EndRun()
+void DFCALGeometry_factory::Process(const std::shared_ptr<const JEvent>& event)
 {
-	// We have to manually clear and delete the contents of mData because PERSISTENT flag was set.
-	for (auto geom : mData) {
-		delete geom;
+	if (m_current) Insert(m_current);
+}
+
+//------------------
+// Finish
+//------------------
+void DFCALGeometry_factory::Finish()
+{
+	for (auto& p : m_geometries) {
+		delete p.second;
 	}
-	mData.clear();
+	m_geometries.clear();
+	m_current = nullptr;
 }
 

@@ -47,7 +47,7 @@ DTAGHGeometry::DTAGHGeometry(const std::shared_ptr<const JEvent>& event)
 	}
 	pthread_mutex_unlock(&print_mutex);
 
-	JCalibrationCCDB *jcalib =  dynamic_cast<JCalibrationCCDB*>( DEvent::GetJCalibration(event) );
+	JCalibration *jcalib = DEvent::GetJCalibration(event);
 
 	Initialize(jcalib, print_messages);
 }

@@ -6,6 +6,7 @@
 //
 
 #include "DEventRFBunch_factory.h"
+#include <cmath>
 #include "BCAL/DBCALShower.h"
 #include "FCAL/DFCALShower.h"
 #include "CCAL/DCCALShower.h"
@@ -370,6 +371,8 @@ int DEventRFBunch_factory::Find_BestRFBunchShifts(double locRFHitTime, const vec
 	for(unsigned int loc_i = 0; loc_i < locTimes.size(); ++loc_i)
 	{
 		double locDeltaT = locTimes[loc_i].first - locRFHitTime;
+		if(!std::isfinite(locDeltaT))
+			continue; //a non-finite detector time cannot vote (int() of NaN is undefined)
 		int locNumBeamBucketsShifted = (locDeltaT > 0.0) ? int(locDeltaT/dBeamBunchPeriod + 0.5) : int(locDeltaT/dBeamBunchPeriod - 0.5);
 		locNumBeamBucketsShiftedMap[locNumBeamBucketsShifted].push_back(locTimes[loc_i].second);
 
@@ -396,6 +399,8 @@ bool DEventRFBunch_factory::Break_TieVote_BeamPhotons(vector<const DBeamPhoton*>
 	for(size_t loc_i = 0; loc_i < locBeamPhotons.size(); ++loc_i)
 	{
 		double locDeltaT = locBeamPhotons[loc_i]->time() - locRFTime;
+		if(!std::isfinite(locDeltaT))
+			continue;
 		int locNumBeamBucketsShifted = (locDeltaT > 0.0) ? int(locDeltaT/dBeamBunchPeriod + 0.5) : int(locDeltaT/dBeamBunchPeriod - 0.5);
 		if(locInputRFBunchShifts.find(locNumBeamBucketsShifted) == locInputRFBunchShifts.end())
 			continue; //only use beam votes to break input tie, not contribute to other beam buckets
@@ -579,7 +584,7 @@ void DEventRFBunch_factory::Get_RFTimeGuess(vector<pair<double, const JObject*> 
 	for(size_t loc_i = 1; loc_i < locTimes.size(); ++loc_i)
 	{
 		double locDeltaT = locTimes[loc_i].first - locTimes[0].first;
-		double locNumBeamBucketsShifted = (locDeltaT > 0.0) ? floor(locDeltaT/dBeamBunchPeriod + 0.5) : floor(locDeltaT/dBeamBunchPeriod - 0.5);
+		double locNumBeamBucketsShifted = (locDeltaT > 0.0) ? floor(locDeltaT/dBeamBunchPeriod + 0.5) : ceil(locDeltaT/dBeamBunchPeriod - 0.5);
 		locRFTimeGuess += locTimes[loc_i].first - locNumBeamBucketsShifted*dBeamBunchPeriod;
 	}
 	locRFTimeGuess /= double(locTimes.size());

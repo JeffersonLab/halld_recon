@@ -233,7 +233,7 @@ void DL1MCTrigger_factory_DATA::Init(void)
   time_shift = 0;  // I don't think we need this for real data?
 
   time_min  =  0;
-  time_max  =  (sample - 1)*max_adc_bins;
+  time_max  =  (sample - 1)*time_stamp;
   
   vector< vector<double > > fcal_gains_temp(DFCALGeometry::kBlocksTall, 
 					    vector<double>(DFCALGeometry::kBlocksWide));
@@ -269,11 +269,18 @@ void DL1MCTrigger_factory_DATA::BeginRun(const std::shared_ptr<const JEvent>& ev
 
   int status   = 0;
 
-  fcal_trig_mask.clear();
-  bcal_trig_mask.clear();
-  ecal_trig_mask.clear();
-  
-  triggers_enabled.clear();
+  // The tables are static and Read_RCDB fills them once per job (RCDB_LOADED): clear them only before that,
+  // as the MC factory does, or every later BeginRun (each further thread, a second run) leaves them empty.
+  {
+  std::lock_guard<std::mutex> lock(rcdb_mutex);
+  if(!RCDB_LOADED) {
+    fcal_trig_mask.clear();
+    bcal_trig_mask.clear();
+    ecal_trig_mask.clear();
+
+    triggers_enabled.clear();
+  }
+  }
 
   // Only print messages for one thread whenever run number change
 
@@ -316,6 +323,8 @@ void DL1MCTrigger_factory_DATA::BeginRun(const std::shared_ptr<const JEvent>& ev
   }
 
   
+  {
+  std::lock_guard<std::mutex> lock(rcdb_mutex);  // the size test and push_back on the shared list
   if( (use_rcdb == 0) || (status > 0) || (triggers_enabled.size() == 0)){
 
     // Simulate FCAL & BCAL main production trigger only
@@ -330,6 +339,7 @@ void DL1MCTrigger_factory_DATA::BeginRun(const std::shared_ptr<const JEvent>& ev
 	
 	if(print_messages) 
 	    cout << " Do not use RCDB for the trigger simulation. Default (spring 2017) trigger settings are used " << endl;
+  }
   }
 
 
@@ -548,6 +558,7 @@ void DL1MCTrigger_factory_DATA::Process(const std::shared_ptr<const JEvent>& eve
 	       
 
 	DL1MCTrigger *trigger = new DL1MCTrigger;
+	for(int kk = 0; kk < 32; kk++) trigger->trig_time[kk] = 0;
 
 	//  FCAL energy sum	
 	double fcal_hit_en = 0;
@@ -1034,7 +1045,7 @@ void DL1MCTrigger_factory_DATA::Process(const std::shared_ptr<const JEvent>& eve
 
 	//cerr << "find triggers" << endl;
 
-	// l1_found = FindTriggers(trigger);
+	int l1_found = FindTriggers(trigger); // sets trig_mask and trig_time; the call went out with the unused l1_found in 847e9f92f2
 
 // 	  int fcal_gtp_max = 0;
 // 	  int bcal_gtp_max = 0;
@@ -1373,6 +1384,10 @@ auto runnumber = event->GetRunNumber();
 	  cout << " Incorrect Trigger type " << triggerTypes[jj][1] << endl;
 	}
 	
+	// FCAL_EMAX / BCAL_EMAX not given in the config line: no upper limit (the memset left 0, which clamps every sum to 0) (R6-25)
+	if(trigger_tmp.gtp.fcal_max == 0) trigger_tmp.gtp.fcal_max = 65535;
+	if(trigger_tmp.gtp.bcal_max == 0) trigger_tmp.gtp.bcal_max = 65535;
+
 	if(trig_found > 0){
 	  triggers_enabled.push_back(trigger_tmp);
 	}

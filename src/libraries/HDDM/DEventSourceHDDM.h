@@ -20,6 +20,8 @@
 using namespace std;
 
 #include <pthread.h>
+#include <atomic>
+#include <mutex>
 
 #include <JANA/JEventSource.h>
 #include <JANA/Calibrations/JCalibration.h>
@@ -181,6 +183,8 @@ class DEventSourceHDDM:public JEventSource
 
    private:
       bool initialized;
+      std::recursive_mutex dInitMutex;          // held by the first-event setup of GetObjects
+      std::atomic<bool> dInitDone{false};       // set once that setup is complete: later calls skip the lock
       int dRunNumber;
       static thread_local shared_ptr<DResourcePool<TMatrixFSym>> dResourcePool_TMatrixFSym;
 

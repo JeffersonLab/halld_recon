@@ -226,9 +226,9 @@ void DL1MCTrigger_factory::Init()
   
   app->SetDefaultParameter("TRIG:ECAL_OFFSET", ECAL_OFFSET,
 			   "Timing offset of the ECAL energies at GTP (sampels)");	   
-  app->SetDefaultParameter("TRIG:ECAL_OFFSET", FCAL_ECAL_OFFSET,
+  app->SetDefaultParameter("TRIG:FCAL_ECAL_OFFSET", FCAL_ECAL_OFFSET,
 			   "Timing offset of the FCAL energies at GTP (sampels)");
-  app->SetDefaultParameter("TRIG:ECAL_OFFSET", BCAL_ECAL_OFFSET,
+  app->SetDefaultParameter("TRIG:BCAL_ECAL_OFFSET", BCAL_ECAL_OFFSET,
 			   "Timing offset of the BCAL energies at GTP (sampels)");	  
   app->SetDefaultParameter("TRIG:SC_OFFSET", SC_OFFSET,
 			   "Timing offset between SC and FCAL and BCAL energies at GTP (sampels)");	    
@@ -239,7 +239,7 @@ void DL1MCTrigger_factory::Init()
   time_shift = 100;
 
   time_min  =  0;
-  time_max  =  (sample - 1)*max_adc_bins;
+  time_max  =  (sample - 1)*time_stamp;
   
   vector< vector<double > > fcal_gains_temp(DFCALGeometry::kBlocksTall, 
 					    vector<double>(DFCALGeometry::kBlocksWide));
@@ -280,6 +280,9 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
   auto runnumber = event->GetRunNumber();
 
   int status   = 0;
+
+  // the static trigger tables are cleared and filled under rcdb_mutex, taken at the beginning of the run
+  std::unique_lock<std::mutex> rcdb_lock(rcdb_mutex);
 
   if(!RCDB_LOADED) {
     fcal_trig_mask.clear();
@@ -344,7 +347,9 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
   
 
   if(use_rcdb == 1){
+    rcdb_lock.unlock();   // Read_RCDB takes rcdb_mutex itself
     status = Read_RCDB(event, runnumber, print_messages);
+    rcdb_lock.lock();
   }
   
     
@@ -374,6 +379,8 @@ void DL1MCTrigger_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
       RCDB_LOADED = true;
     }
   }
+
+  rcdb_lock.unlock();   // end of the static trigger tables
 
   
   // extract the FCAL Geometry
@@ -806,6 +813,7 @@ void DL1MCTrigger_factory::Process(const std::shared_ptr<const JEvent>& event){
 	
 		// for data, don't add in baseline shifts, since they already exist
 		simu_baseline_fcal = 0;
+		simu_baseline_ecal = 0;
 		simu_baseline_bcal = 0;
 	} else {
 		// Initialize random number generator
@@ -831,6 +839,7 @@ void DL1MCTrigger_factory::Process(const std::shared_ptr<const JEvent>& event){
 	       
 
 	DL1MCTrigger *trigger = new DL1MCTrigger;
+	for(int kk = 0; kk < 32; kk++) trigger->trig_time[kk] = 0;
 
 
 
@@ -1244,7 +1253,8 @@ void DL1MCTrigger_factory::Process(const std::shared_ptr<const JEvent>& event){
 	int bcal_hit_adc_en = 0;
 	for(unsigned int ii = 0; ii < bcal_merged_hits.size(); ii++)	  
 	  for(int jj = 0; jj < sample; jj++)
-	    bcal_hit_adc_en += bcal_merged_hits[ii].adc_amp[jj];	  
+	    if( (bcal_merged_hits[ii].adc_amp[jj] - TRIG_BASELINE) > 0.)
+	      bcal_hit_adc_en += (bcal_merged_hits[ii].adc_amp[jj] - TRIG_BASELINE);
 	
 	
 	status = FADC_SSP(bcal_merged_hits, 2);
@@ -1367,6 +1377,9 @@ int  DL1MCTrigger_factory::Read_RCDB(const std::shared_ptr<const JEvent>& event,
   {
   // RCDB queries are heavy, so we load the data once for all threads
   std::lock_guard<std::mutex> lock(rcdb_mutex);
+  // the thresholds and windows written below are the statics that Init of every factory copy writes
+  // through SetDefaultParameter under params_mutex (Init never takes rcdb_mutex: no lock-order inversion)
+  std::lock_guard<std::mutex> params_lock(params_mutex);
   
   if(RCDB_LOADED) return 0;
   RCDB_LOADED = true;
@@ -1592,6 +1605,10 @@ int  DL1MCTrigger_factory::Read_RCDB(const std::shared_ptr<const JEvent>& event,
 	  cout << " Incorrect Trigger type " << triggerTypes[jj][1] << endl;
 	}
 	
+	// FCAL_EMAX / BCAL_EMAX not given in the config line: no upper limit (the memset left 0, which clamps every sum to 0)
+	if(trigger_tmp.gtp.fcal_max == 0) trigger_tmp.gtp.fcal_max = ECAL_EMAX;   // default 65535
+	if(trigger_tmp.gtp.bcal_max == 0) trigger_tmp.gtp.bcal_max = BCAL_EMAX;   // default 65535
+
 	if(trig_found > 0){
 	  triggers_enabled.push_back(trigger_tmp);
 	}
@@ -1956,7 +1973,7 @@ int  DL1MCTrigger_factory::SignalPulse(double en, double time, double amp_array[
   }
   
   if(ind_max > sample){
-    ind_max = sample - 1;
+    ind_max = sample;
   }
 
 
@@ -2961,7 +2978,7 @@ void DL1MCTrigger_factory::BCAL_average_gain(){
   for (int ii = 0; ii < BCAL_MAX_PAIR; ii++){
     if( (bcal_gains[ii].first >  GAIN_MIN ) && (bcal_gains[ii].first <  GAIN_MAX )) 
       num.push_back(bcal_gains[ii].first);
-    if( (bcal_gains[ii].first >  GAIN_MIN ) && (bcal_gains[ii].first <  GAIN_MAX )) 
+    if( (bcal_gains[ii].second >  GAIN_MIN ) && (bcal_gains[ii].second <  GAIN_MAX )) 
       num.push_back(bcal_gains[ii].second);
   }
   
@@ -2971,6 +2988,7 @@ void DL1MCTrigger_factory::BCAL_average_gain(){
   memset(dif,0,sizeof(dif));
   
   unsigned int slide_wind = 40;  // Typical size sqrt(BCAL_MAX_CHANNELS)
+  if(num.size() <= slide_wind) return;   // too few gains in range: keep BCAL_ADC_PER_MEV
   
   if(VERBOSE == 1){
     for(unsigned int ii = 0; ii < num.size(); ii++){

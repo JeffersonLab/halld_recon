@@ -303,7 +303,12 @@ void DSourceComboer::Get_CommandLineCuts_dEdx(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+			{
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_DEDXCUT:") + locParamPair.first + " = \"" + locParamPair.second + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
+			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
@@ -379,7 +384,12 @@ void DSourceComboer::Get_CommandLineCuts_EOverP(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+			{
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_EOVERP:") + locParamPair.first + " = \"" + locParamPair.second + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
+			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
@@ -452,7 +462,12 @@ void DSourceComboer::Get_CommandLineCuts_Beta(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+			{
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_BETA:") + locParamPair.first + " = \"" + locParamPair.second + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
+			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 

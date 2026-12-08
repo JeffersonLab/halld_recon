@@ -110,6 +110,7 @@ void DEventSourceEventStore::Open() {
 	////////////////////////////////////////////////////////////
 
 	// initialize database connection
+	esdb = NULL;
 	if(esdb_connection.substr(0,8) == "mysql://") {
 		cout << "MySQL connection" << endl;
 		esdb = static_cast<DESDBProvider *>(new DESDBProviderMySQL(esdb_connection));
@@ -117,6 +118,10 @@ void DEventSourceEventStore::Open() {
 		cout << "SQLite connection" << endl;	
 	} 
 	
+	// only the MySQL provider exists: any other connection leaves no provider
+	if(esdb == NULL)
+		throw JException("No EventStore DB provider for connection " + esdb_connection);
+
 	// Connect to database
 	esdb->Open();
 	

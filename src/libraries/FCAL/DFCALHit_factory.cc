@@ -292,13 +292,13 @@ const double DFCALHit_factory::GetConstant(const fcal_digi_constants_t &the_tabl
 {
     char str[256];
 
-    if ( (in_row <= 0) || (in_row > DFCALGeometry::kBlocksTall)) {
+    if ( (in_row < 0) || (in_row >= DFCALGeometry::kBlocksTall)) {
         sprintf(str, "Bad row # requested in DFCALHit_factory::GetConstant()!"
                 " requested=%d , should be %ud", in_row, DFCALGeometry::kBlocksTall);
         cerr << str << endl;
         throw JException(str);
     }
-    if ( (in_column <= 0) || (in_column > DFCALGeometry::kBlocksWide)) {
+    if ( (in_column < 0) || (in_column >= DFCALGeometry::kBlocksWide)) {
         sprintf(str, "Bad column # requested in DFCALHit_factory::GetConstant()!"
                 " requested=%d , should be %ud", in_column, DFCALGeometry::kBlocksWide);
         cerr << str << endl;
@@ -313,14 +313,14 @@ const double DFCALHit_factory::GetConstant(const fcal_digi_constants_t &the_tabl
 {
     char str[256];
 
-    if ( (in_digihit->row <= 0) || (in_digihit->row > DFCALGeometry::kBlocksTall)) {
+    if ( (in_digihit->row < 0) || (in_digihit->row >= DFCALGeometry::kBlocksTall)) {
         sprintf(str, "Bad row # requested in DFCALHit_factory::GetConstant()!"
                 " requested=%d , should be %ud", 
                 in_digihit->row, DFCALGeometry::kBlocksTall);
         cerr << str << endl;
         throw JException(str);
     }
-    if ( (in_digihit->column <= 0) || (in_digihit->column > DFCALGeometry::kBlocksWide)) {
+    if ( (in_digihit->column < 0) || (in_digihit->column >= DFCALGeometry::kBlocksWide)) {
         sprintf(str, "Bad column # requested in DFCALHit_factory::GetConstant()!"
                 " requested=%d , should be %ud",
                 in_digihit->column, DFCALGeometry::kBlocksWide);
@@ -336,13 +336,13 @@ const double DFCALHit_factory::GetConstant(const fcal_digi_constants_t &the_tabl
 
     char str[256];
 
-    if ( (in_hit->row <= 0) || (in_hit->row > DFCALGeometry::kBlocksTall)) {
+    if ( (in_hit->row < 0) || (in_hit->row >= DFCALGeometry::kBlocksTall)) {
         sprintf(str, "Bad row # requested in DFCALHit_factory::GetConstant()! "
                 "requested=%d , should be %ud", in_hit->row, DFCALGeometry::kBlocksTall);
         cerr << str << endl;
         throw JException(str);
     }
-    if ( (in_hit->column <= 0) || (in_hit->column > DFCALGeometry::kBlocksWide)) {
+    if ( (in_hit->column < 0) || (in_hit->column >= DFCALGeometry::kBlocksWide)) {
         sprintf(str, "Bad column # requested in DFCALHit_factory::GetConstant()!"
                 " requested=%d , should be %ud", 
                 in_hit->column, DFCALGeometry::kBlocksWide);

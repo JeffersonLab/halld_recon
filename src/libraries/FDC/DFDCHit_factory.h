@@ -37,17 +37,6 @@ class DFDCHit_factory:public JFactoryT<DFDCHit>{
 		fdc_digi_constants_t a_pedestals;
 		fdc_digi_constants_t timing_offsets;
 
-		const double GetConstant(const fdc_digi_constants_t &the_table,
-					 const int in_gPlane, const int in_element) const;
-		const double GetConstant(const fdc_digi_constants_t &the_table,
-					 const DFDCCathodeDigiHit *the_digihit) const;
-		const double GetConstant(const fdc_digi_constants_t &the_table,
-					 const DFDCWireDigiHit *the_digihit) const;
-		const double GetConstant(const fdc_digi_constants_t &the_table,
-					 const DFDCHit *the_hit) const;
-		//const double GetConstant(const fdc_digi_constants_t &the_table,
-		//			 const DTranslationTable *ttab,
-		//			 const int in_rocid, const int in_slot, const int in_channel) const;
 
 	private:
 		void Init() override;
