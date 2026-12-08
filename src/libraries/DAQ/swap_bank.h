@@ -64,12 +64,8 @@ inline void swap_block(uint32_t *inbuff, uint32_t len, uint32_t *outbuff)
 //---------------------------------
 inline void swap_block(uint64_t *inbuff, uint64_t len, uint64_t *outbuff)
 {
-	// EVIO buffers are 4-byte aligned: copy each 64-bit word instead of dereferencing a uint64_t*
 	for(uint64_t i=0; i<len; i++, inbuff++, outbuff++){
-		uint64_t v;
-		__builtin_memcpy(&v, inbuff, sizeof(v));
-		v = swap64(v);
-		__builtin_memcpy(outbuff, &v, sizeof(v));
+		*outbuff = swap64(*inbuff);
 	}
 }
 
