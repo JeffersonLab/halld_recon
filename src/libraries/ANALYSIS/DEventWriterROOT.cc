@@ -1921,6 +1921,9 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 
 	shared_ptr<const DECALSingleHitMatchParams> locECALSingleHitMatchParams
 	  = locChargedTrackHypothesis->Get_ECALSingleHitMatchParams();
+
+	//no CCAL shower match for charged tracks exists yet (DDetectorMatches has none): set locCCALShower here once it does
+	const DCCALShower* locCCALShower = NULL;
 	
 	//IDENTIFIERS
 	locTreeFillData->Fill_Array<Int_t>(Build_BranchName(locParticleBranchName, "TrackID"), locTrackTimeBased->candidateid, locArrayIndex);
@@ -2016,9 +2019,9 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 	//  locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "Energy_ECAL"), locECALEnergy, locArrayIndex);
 	//}
 	
-	//double locCCALEnergy = (locCCALShower != NULL) ? locCCALShower->getEnergy() : 0.0;
-	//the branch is booked (Create_Branches_ChargedHypotheses): fill it, else it keeps whatever the buffer held; charged tracks have no CCAL match
-	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "Energy_CCAL"), 0.0, locArrayIndex);
+	//the branch is booked (Create_Branches_ChargedHypotheses): fill it, else it keeps whatever the buffer held; 0 while locCCALShower has no match
+	double locCCALEnergy = (locCCALShower != NULL) ? locCCALShower->E : 0.0;
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "Energy_CCAL"), locCCALEnergy, locArrayIndex);
 
 	//SHOWER PROPERTIES
 	double locSigLongBCAL = (locBCALShower != NULL) ? locBCALShower->sigLong : 0.0;
