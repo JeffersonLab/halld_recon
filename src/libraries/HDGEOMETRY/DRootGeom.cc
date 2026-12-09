@@ -43,7 +43,10 @@ DRootGeom::DRootGeom(JApplication *japp, unsigned int run_number)
 //---------------------------------
 DRootGeom::~DRootGeom()
 {
-  if(DRGeom != NULL)
+  // hddsroot() builds into the global gGeoManager and returns it, so the DRootGeom objects of
+  // every run of a job share one TGeoManager. Delete it once: ~TGeoManager sets gGeoManager to
+  // null, so the objects of the other runs see a pointer that is no longer current and leave it.
+  if(DRGeom != NULL && DRGeom == gGeoManager)
     delete DRGeom;
 }
 
@@ -507,6 +510,7 @@ jerror_t DRootGeom::FindMatLL(DVector3 pos,double &density, double &A, double &Z
     I*=1e-9; // Convert to GeV
     LnI=log(I);
   }
+  pthread_mutex_unlock(const_cast<pthread_mutex_t*>(&mutex));
  
   return NOERROR;
 }

@@ -153,7 +153,7 @@ void DDetectorMatches_factory_WireBased::MatchToSC(const DParticleID* locParticl
 	for(size_t loc_i = 0; loc_i < locSCHits.size(); ++loc_i)
 	{
 	  shared_ptr<DSCHitMatchParams> locSCHitMatchParams;
-	  if(locParticleID->Cut_MatchDistance(extrapolations, locSCHits[loc_i], locInputStartTime, locSCHitMatchParams, true))
+	  if(locParticleID->Cut_MatchDistance(extrapolations, locSCHits[loc_i], locInputStartTime, locSCHitMatchParams, false))
 	    locDetectorMatches->Add_Match(locTrackWireBased, locSCHits[loc_i], locSCHitMatchParams);
 	}
 }

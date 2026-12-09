@@ -300,6 +300,7 @@ void DTrackCandidate_factory_FDCCathodes::Process(const std::shared_ptr<const JE
 	    mData[index]->dCharge=FactorForSenseOfRotation*fit.h;
 	    mData[index]->dPosition=pos;
 	    mData[index]->dMomentum=mom;
+	    mData[index]->LastPackage=mytracks[j][1]->package;
 	  }
 	}
       }
@@ -641,6 +642,8 @@ bool DTrackCandidate_factory_FDCCathodes::LinkStraySegment(const DFDCSegment *se
 	  mData[i]->dCharge=FactorForSenseOfRotation*fit.h;
 	  mData[i]->dPosition=pos;
 	  mData[i]->dMomentum=mom; 
+	  mData[i]->FirstPackage=segments[0]->package;
+	  mData[i]->LastPackage=segments[segments.size()-1]->package;
 	
 	  return true;
 	} // got a match to a stray segment

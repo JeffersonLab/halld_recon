@@ -1959,6 +1959,10 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, "dEdx_FDC"), locTrackTimeBased->ddEdx_FDC, locArrayIndex);
 	
 	if (FDC_VERBOSE_OUTPUT){
+	  for (unsigned int j=0;j<4;j++){ //packages the track does not reach keep 0, not the previous content of the buffer
+	    locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, dFDCxLeaves[j].c_str()), 0.0, locArrayIndex);
+	    locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName, dFDCyLeaves[j].c_str()), 0.0, locArrayIndex);
+	  }
 	  if (locTrackTimeBased->extrapolations.find(SYS_FDC) != locTrackTimeBased->extrapolations.end()) {
 	    vector<DTrackFitter::Extrapolation_t>locExtraps=locTrackTimeBased->extrapolations.at(SYS_FDC);
 	    int locPackageIndex=-1,locOldIndex=-1;

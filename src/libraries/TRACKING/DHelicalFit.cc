@@ -282,8 +282,9 @@ jerror_t DHelicalFit::AddStereoHit(const DCDCWire *wire){
   if (fabs(dz2)<fabs(dz1)){
     dz=dz2;
   }
-  // distance along wire relative to origin
-  double s=dz/cos(wire->stereo);
+  // distance along wire relative to origin (udir is a unit vector, so the
+  // root dz is already the distance along the wire)
+  double s=dz;
   if(fabs(s) > 0.5*wire->L) return VALUE_OUT_OF_RANGE; // if wire doesn't cross circle, skip hit
 		
   // Compute the position for this hit

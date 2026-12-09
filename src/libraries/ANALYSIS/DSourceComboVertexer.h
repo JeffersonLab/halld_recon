@@ -174,12 +174,12 @@ inline bool DSourceComboVertexer::Get_IsTimeOffsetKnown(bool locIsPrimaryProduct
 
 	auto locIterator = dTimeOffsets.find(std::make_tuple(locIsPrimaryProductionVertex, locReactionCombo, locBeamParticle));
 	if(locIterator == dTimeOffsets.end())
-		return Get_TimeOffset(locIsPrimaryProductionVertex, locReactionCombo, locVertexCombo, nullptr); //try without beam
+		return Get_IsTimeOffsetKnown(locIsPrimaryProductionVertex, locReactionCombo, locVertexCombo, nullptr); //try without beam
 
 	auto& locComboMap = locIterator->second;
 	auto locComboIterator = locComboMap.find(locVertexCombo);
 	if(locComboIterator == locComboMap.end())
-		return Get_TimeOffset(locIsPrimaryProductionVertex, locReactionCombo, locVertexCombo, nullptr); //try without beam
+		return Get_IsTimeOffsetKnown(locIsPrimaryProductionVertex, locReactionCombo, locVertexCombo, nullptr); //try without beam
 
 	return true;
 }

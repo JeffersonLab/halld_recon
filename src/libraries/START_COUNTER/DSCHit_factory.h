@@ -54,15 +54,6 @@ class DSCHit_factory:public JFactoryT<DSCHit>{
   
   DSCHit* FindMatch(vector<DSCHit*>&schits,int sector, double T);
   
-  const double GetConstant(const vector<double>  &the_table,
-			   const int in_sector) const;
-  const double GetConstant(const vector<double>  &the_table,
-			   const DSCDigiHit *the_digihit) const;
-  const double GetConstant(const vector<double>  &the_table,
-			   const DSCHit *the_hit) const;
-  //const double GetConstant(const vector<double>  &the_table,
-  //			 const DTranslationTable *ttab,
-  //			 const int in_rocid, const int in_slot, const int in_channel) const;
   
  private:
   void Init() override;

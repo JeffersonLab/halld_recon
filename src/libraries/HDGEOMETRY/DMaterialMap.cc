@@ -166,6 +166,7 @@ void DMaterialMap::FindBoundaries(void)
 			if(RadLen1<0.5*RadLen2 || RadLen2<0.5*RadLen1){
 				iz_boundaries.insert(iz);
 			}
+			RadLen1 = RadLen2;
 		}
 	}
 
@@ -182,6 +183,7 @@ void DMaterialMap::FindBoundaries(void)
 			if(RadLen1<0.5*RadLen2 || RadLen2<0.5*RadLen1){
 				ir_boundaries.insert(ir);
 			}
+			RadLen1 = RadLen2;
 		}
 	}
 

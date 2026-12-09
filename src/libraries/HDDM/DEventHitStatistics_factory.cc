@@ -32,7 +32,7 @@ void DEventHitStatistics_factory::Init()
 {
     // Setting this flag makes it so that JANA does not delete the objects in _data.
     // This factory will manage this memory.
-    SetFactoryFlag(NOT_OBJECT_OWNER);
+    // the factory creates a new DEventHitStatistics every event: it must own (and delete) it
 }
 
 //------------------

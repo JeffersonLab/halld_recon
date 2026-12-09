@@ -513,8 +513,8 @@ inline void DNeutralShower_FCALQualityMLP::Transform_1( std::vector<double>& iv,
    // get indices of used variables
 
    // define the indices of the variables which are transformed by this transformation
-   static std::vector<int> indicesGet;
-   static std::vector<int> indicesPut;
+   std::vector<int> indicesGet;
+   std::vector<int> indicesPut;
 
    if ( indicesGet.empty() ) { 
       indicesGet.reserve(fNvars);
@@ -539,8 +539,7 @@ inline void DNeutralShower_FCALQualityMLP::Transform_1( std::vector<double>& iv,
       indicesPut.push_back( 7);
    } 
 
-   static std::vector<double> dv;
-   dv.resize(nVar);
+   std::vector<double> dv(nVar);
    for (int ivar=0; ivar<nVar; ivar++) dv[ivar] = iv[indicesGet.at(ivar)];
    for (int ivar=0;ivar<8;ivar++) {
       double offset = fMin_1[cls][ivar];

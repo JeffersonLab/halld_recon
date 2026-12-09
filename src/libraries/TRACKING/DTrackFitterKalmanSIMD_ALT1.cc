@@ -622,12 +622,12 @@ kalman_error_t DTrackFitterKalmanSIMD_ALT1::KalmanForward(double fdc_anneal_fact
                      //Step(z,newz,dedx,S);
 
                      // propagate error matrix to z-position of hit
-                     StepJacobian(z,newz,S0,dedx,J);
+                     StepJacobian(my_z,newz,S0,dedx,J);
                      //C=J*C*J.Transpose();
                      C=C.SandwichMultiply(J);
 
                      // Step reference trajectory by my_dz
-                     Step(z,newz,dedx,S0); 
+                     Step(my_z,newz,dedx,S0); 
 
                      my_z=newz;
                   }

@@ -6,8 +6,8 @@
 class DMatrix3x2{
  public:
   DMatrix3x2(){
-    for (unsigned int i=0;i<2;i++){
-      for (unsigned int j=0;j<3;j++){
+    for (unsigned int i=0;i<3;i++){
+      for (unsigned int j=0;j<2;j++){
 	mA[i][j]=0.;
       }
     }

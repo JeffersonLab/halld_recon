@@ -960,10 +960,18 @@ DTrackFitter::fit_status_t DTrackFitterKalmanSIMD::FitTrack(void)
    fit_params.setMomentum(mom);
    // Since we subtracted mT0 when creating hit objects used in the fit, add
    // this back in to get the estimate for T0 from the chambers
-   mT0MinimumDriftTime+=mT0;
-   fit_params.setTime(mT0MinimumDriftTime);
    fit_params.setPID(IDTrack(charge, MASS));
-   fit_params.setT0(mT0MinimumDriftTime,4.,mT0Detector);
+   if (mT0MinimumDriftTime<1e6){
+     mT0MinimumDriftTime+=mT0;
+     fit_params.setTime(mT0MinimumDriftTime);
+     fit_params.setT0(mT0MinimumDriftTime,4.,mT0Detector);
+   }
+   else{
+     // No hit on the trajectory gave a drift time (initial value 1e6 left):
+     // keep the start time the fit used
+     fit_params.setTime(mT0);
+     fit_params.setT0(mT0,input_params.t0_err(),input_params.t0_detector());
+   }
 
    if (DEBUG_LEVEL>0){
       _DBG_ << "----- Pass: " 
@@ -1771,7 +1779,11 @@ jerror_t DTrackFitterKalmanSIMD::PropagateForward(int length,int &i,
       }
    }
 
-   double dz=stepped_to_endplate ? endplate_dz : ds*dz_ds;
+   double dz=ds*dz_ds;
+   if (stepped_to_endplate){ // one step through the endplate, then normal steps again
+      dz=endplate_dz;
+      stepped_to_endplate=false;
+   }
    double newz=z+dz; // new z position  
    // Check if we are stepping through the CDC endplate
    if (newz>endplate_z && z<endplate_z){
@@ -2284,7 +2296,7 @@ jerror_t DTrackFitterKalmanSIMD::StepJacobian(double oldz,double newz,
    J(state_ty,state_y)= kq_over_p_ds*(one_plus_ty2*myField.dBxdy-txty*myField.dBydy-tx*myField.dBzdy);
    J(state_tx,state_ty)=kqdz_over_p_over_dsdz
      *((Bxtx+myField.Bz)*(one_plus_twoty2_plus_tx2)-Byty*one_plus_tx2);
-   J(state_tx,state_y)= kq_over_p_ds*(tx*myField.dBzdy+txty*myField.dBxdy-one_plus_tx2*myField.dBydy);
+   J(state_tx,state_y)= kq_over_p_ds*(ty*myField.dBzdy+txty*myField.dBxdy-one_plus_tx2*myField.dBydy);
    J(state_ty,state_tx)=-kqdz_over_p_over_dsdz*((Byty+myField.Bz)*(one_plus_twotx2_plus_ty2)
          -Bxtx*one_plus_ty2);
    J(state_ty,state_x)=kq_over_p_ds*(one_plus_ty2*myField.dBxdx-txty*myField.dBydx-tx*myField.dBzdx);
@@ -3107,7 +3119,7 @@ double DTrackFitterKalmanSIMD::GetdEdx(double q_over_p,double K_rho_Z_over_A,
 
       // collision loss (Leo eq. 2.66)
       double dEdx_coll
-         =-K_rho_Z_over_A/beta2*(log(0.5*tau_sq*tau_plus_2*m_e_sq)-LnI+f-delta);
+         =-K_rho_Z_over_A/beta2*(log(0.5*tau_sq*tau_plus_2*m_e_sq)-2.*LnI+f-delta);
 
       // radiation loss (Leo eqs. 2.74, 2.76 with Z^2 -> Z(Z+1)
       double a=Z*ALPHA;
@@ -3411,8 +3423,10 @@ jerror_t DTrackFitterKalmanSIMD::KalmanLoop(void){
 	     //                         _DBG_ << endl;
 	     return NOERROR;
             }
-
+	 }
+	 {
             // Save the best values for the parameters and chi2 for now
+            // (also for CDC-only tracks: the save used to sit inside the FDC branch)
             chisq_forward=chisq_;
             ndof_forward=ndf_;
             x=x_;
@@ -5718,7 +5732,7 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToVertex(DVector2 &xy,
       // Get dEdx for the upcoming step
       double q_over_p=Sc(state_q_over_pt)*cos(atan(Sc(state_tanl)));
       if (CORRECT_FOR_ELOSS){
-         dedx=-GetdEdx(q_over_p,K_rho_Z_over_A,rho_Z_over_A,LnI,Z); 
+         dedx=GetdEdx(q_over_p,K_rho_Z_over_A,rho_Z_over_A,LnI,Z); 
       }
       // Adjust the step size
       double sign=(ds>0.0)?1.:-1.;
@@ -8360,12 +8374,13 @@ void DTrackFitterKalmanSIMD::TransformCovariance(DMatrix5x5 &C){
    double tanl2=tanl_*tanl_;
    double tanl3=tanl2*tanl_;
    double factor=1./sqrt(1.+tsquare);
-   J(state_z,state_x)=tx_/tsquare;
-   J(state_z,state_y)=ty_/tsquare;
+   // z at the doca: z - (x tx + y ty)/t^2 (same signs as Get7x7ErrorMatrixForward)
+   J(state_z,state_x)=-tx_/tsquare;
+   J(state_z,state_y)=-ty_/tsquare;
    double diff=tx_*tx_-ty_*ty_;
    double frac=1./(tsquare*tsquare);
-   J(state_z,state_tx)=-(x_*diff+2.*tx_*ty_*y_)*frac;
-   J(state_z,state_ty)=-(2.*tx_*ty_*x_-y_*diff)*frac;
+   J(state_z,state_tx)=(x_*diff+2.*tx_*ty_*y_)*frac;
+   J(state_z,state_ty)=(2.*tx_*ty_*x_-y_*diff)*frac;
    J(state_tanl,state_tx)=-tx_*tanl3;
    J(state_tanl,state_ty)=-ty_*tanl3;
    J(state_q_over_pt,state_q_over_p)=1./cosl;
@@ -9063,7 +9078,7 @@ jerror_t DTrackFitterKalmanSIMD::ExtrapolateToInnerDetectors(){
     z=newz;
 
     if (got_fdc_hit){
-      AddExtrapolation(SYS_FDC,z,S,s,t,s_theta_ms_sum,theta2ms_sum);
+      AddExtrapolation(SYS_FDC,z,S,t,s,s_theta_ms_sum,theta2ms_sum);
       fdc_plane++;
     }          
   }
@@ -9699,6 +9714,7 @@ DTrackFitterKalmanSIMD::FindDoca(const DKalmanSIMDCDCHit_t *hit,
       // Check for exiting the straw
       if (newz>endplate_z){
 	dz=endplate_z-z;
+	newz=endplate_z;  // evaluate the wire at the same z as the track
       }
     }
   }

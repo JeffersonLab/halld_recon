@@ -501,7 +501,7 @@ class DCutAction_InvariantMass : public DAnalysisAction
 class DCutAction_GoodEventRFBunch : public DAnalysisAction
 {
 	public:
-		DCutAction_GoodEventRFBunch(const DReaction* locReaction, bool locCutIfBadRFBunchFlag, string locActionUniqueString = "") : 
+		DCutAction_GoodEventRFBunch(const DReaction* locReaction, bool locCutIfBadRFBunchFlag = true, string locActionUniqueString = "") : 
 		DAnalysisAction(locReaction, "Cut_GoodEventRFBunch", false, locActionUniqueString), 
 		dCutIfBadRFBunchFlag(locCutIfBadRFBunchFlag){}
 
@@ -512,7 +512,7 @@ class DCutAction_GoodEventRFBunch : public DAnalysisAction
 	private:
 		bool Perform_Action(const std::shared_ptr<const JEvent>& locEvent, const DParticleCombo* locParticleCombo);
 
-		bool dCutIfBadRFBunchFlag; //if false, will cut if good rf bunch
+		bool dCutIfBadRFBunchFlag; //default true: cut if bad rf bunch; if false, will cut if good rf bunch
 };
 
 class DCutAction_TransverseMomentum : public DAnalysisAction

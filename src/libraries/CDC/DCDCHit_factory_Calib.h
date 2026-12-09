@@ -52,16 +52,6 @@ class DCDCHit_factory_Calib:public JFactoryT<DCDCHit>{
   cdc_digi_constants_t pedestals;
   cdc_digi_constants_t time_offsets;
   
-  const double GetConstant(const cdc_digi_constants_t &the_table,
-			   const int in_ring, const int in_straw) const;
-  const double GetConstant(const cdc_digi_constants_t &the_table,
-			   const DCDCDigiHit *the_digihit) const;
-  const double GetConstant(const cdc_digi_constants_t &the_table,
-			   const DCDCHit *the_hit) const;
-  //const double GetConstant(const cdc_digi_constants_t &the_table,
-  //			 const DTranslationTable *ttab,
-  //			 const int in_rocid, const int in_slot, const int in_channel) const;
-  
  private:
   void Init() override;
   void BeginRun(const std::shared_ptr<const JEvent>& event) override;

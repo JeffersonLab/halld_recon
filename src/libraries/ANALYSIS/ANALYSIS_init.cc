@@ -82,7 +82,7 @@ void ANALYSIS_init(JFactorySet* factorySet)
 	DCutAction_KinFitFOM(NULL, 0.0);
 	DCutAction_TruePID(NULL, UnknownParticle, UnknownParticle, 0.0);
 	DCutAction_AllTruePID(NULL, 0.0);
-	DCutAction_GoodEventRFBunch(NULL, false);
+	DCutAction_GoodEventRFBunch(NULL, true);
 	DCutAction_TransverseMomentum(NULL, 0.0);
 	DCutAction_TrueBeamParticle(NULL);
 	DCutAction_TrueCombo(NULL, 0.0, false);
