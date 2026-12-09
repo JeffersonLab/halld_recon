@@ -2,70 +2,147 @@
 //
 // Created June 10, 2014  David Lawrence
 
-#include <iostream>
+#include <algorithm>
+#include <csignal>
+#include <cstdint>
+#include <cstdlib>
+#include <ctime>
 #include <fstream>
-#include <iomanip>
+#include <iostream>
+#include <string>
 #include <vector>
+
+#include <DAQ/HDEVIO.h>
+
 using namespace std;
-
-#include <signal.h>
-#include <time.h>
-#include <stdlib.h>
-
-#include <evioFileChannel.hxx>
-#include <evioUtil.hxx>
-using namespace evio;
-
-
-#ifndef _DBG_
-#define _DBG_ cout<<__FILE__<<":"<<__LINE__<<" "
-#define _DBG__ cout<<__FILE__<<":"<<__LINE__<<endl
-#endif
 
 void ParseCommandLineArguments(int narg, char* argv[]);
 void Usage(void);
 void ctrlCHandle(int x);
 void Process(unsigned int &NEvents, unsigned int &NEvents_read);
-uint64_t FindEventNumber(evioDOMTree *evt, uint64_t &block_size);
 
-
-vector<char*> INFILENAMES;
-char *OUTFILENAME = NULL;
+vector<string> INFILENAMES;
+string OUTFILENAME;
 int QUIT = 0;
 unsigned int EVENTS_TO_SKIP = 0;
 unsigned int EVENTS_TO_KEEP = 1;
 unsigned int SPECIFIC_OFFSET_TO_KEEP = 0;
 unsigned int SPECIFIC_EVENT_TO_KEEP = 0;
 unsigned int BUFFER_SIZE = 20000000;
-bool EVENT_TO_KEEP_MODE = false;
 
+namespace {
 
+const uint32_t MAX_OUTPUT_BLOCK_WORDS = 250 * 1024;
+const uint32_t MAX_EVENTS_PER_BLOCK = 100;
+
+class EVIOOutputWriter {
+public:
+	explicit EVIOOutputWriter(const string &filename)
+		: output(filename, ios::out | ios::binary)
+	{
+	}
+
+	bool IsOpen() const { return output.is_open(); }
+
+	bool WriteEvent(const uint32_t *event, uint32_t event_words, bool swap_needed)
+	{
+		if(event_words == 0) return false;
+
+		if(event_count > 0 &&
+		   (swap_needed != output_swap_needed ||
+		    event_count >= MAX_EVENTS_PER_BLOCK ||
+		    event_words > MAX_OUTPUT_BLOCK_WORDS - 8 - events.size())) {
+			if(!Flush()) return false;
+		}
+
+		if(event_count == 0) output_swap_needed = swap_needed;
+		events.insert(events.end(), event, event + event_words);
+		++event_count;
+
+		if(events.size() + 8 > MAX_OUTPUT_BLOCK_WORDS ||
+		   event_count >= MAX_EVENTS_PER_BLOCK) {
+			return Flush();
+		}
+		return true;
+	}
+
+	bool Close()
+	{
+		if(closed) return output.good();
+		if(!Flush()) return false;
+		if(!WriteBlockHeader(0, 0, output_swap_needed)) return false;
+		output.close();
+		closed = true;
+		return output.good();
+	}
+
+private:
+	bool WriteBlockHeader(uint32_t payload_words, uint32_t count, bool swap_needed)
+	{
+		// Preserve event bytes verbatim and write the enclosing block in their byte order.
+		uint32_t header[8] = {
+			8 + payload_words,
+			++block_number,
+			8,
+			count,
+			0,
+			0x00060004,
+			0,
+			0xc0da0100
+		};
+		if(swap_needed) {
+			for(uint32_t &word : header) word = swap32(word);
+		}
+		output.write(reinterpret_cast<const char*>(header), sizeof(header));
+		return output.good();
+	}
+
+	bool Flush()
+	{
+		if(event_count == 0) return true;
+		if(!WriteBlockHeader(static_cast<uint32_t>(events.size()), event_count,
+		                     output_swap_needed)) {
+			return false;
+		}
+		output.write(reinterpret_cast<const char*>(events.data()),
+		             static_cast<streamsize>(events.size() * sizeof(uint32_t)));
+		if(!output.good()) return false;
+		events.clear();
+		event_count = 0;
+		return true;
+	}
+
+	ofstream output;
+	vector<uint32_t> events;
+	uint32_t event_count = 0;
+	uint32_t block_number = 0;
+	bool output_swap_needed = false;
+	bool closed = false;
+};
+
+} // namespace
 
 //-----------
 // main
 //-----------
-int main(int narg,char* argv[])
+int main(int narg, char* argv[])
 {
-	// Set up to catch SIGINTs for graceful exits
-	signal(SIGINT,ctrlCHandle);
-
+	signal(SIGINT, ctrlCHandle);
 	ParseCommandLineArguments(narg, argv);
-	
-	if(SPECIFIC_EVENT_TO_KEEP>0) {
-		cout<<"Searching for event " << SPECIFIC_EVENT_TO_KEEP << " ..." << endl;
-	}else{
-		cout<<"Skipping "<<EVENTS_TO_SKIP<<endl;
-		cout<<"Keeping  "<<EVENTS_TO_KEEP<<endl;
+
+	if(SPECIFIC_EVENT_TO_KEEP > 0) {
+		cout << "Searching for event " << SPECIFIC_EVENT_TO_KEEP << " ..." << endl;
+	} else {
+		cout << "Skipping " << EVENTS_TO_SKIP << endl;
+		cout << "Keeping  " << EVENTS_TO_KEEP << endl;
 	}
+
 	unsigned int NEvents = 0;
 	unsigned int NEvents_read = 0;
-
-	// Process all events
 	Process(NEvents, NEvents_read);
-	
-	cout<<endl;
-	cout<<" "<<NEvents_read<<" events read, "<<NEvents<<" events written"<<endl;
 
+	cout << endl;
+	cout << " " << NEvents_read << " events read, " << NEvents << " events written" << endl;
 	return 0;
 }
 
@@ -76,99 +153,80 @@ void ParseCommandLineArguments(int narg, char* argv[])
 {
 	INFILENAMES.clear();
 
-	for(int i=1; i<narg; i++){
+	for(int i = 1; i < narg; i++) {
 		char *ptr = argv[i];
-		
-		if(ptr[0] == '-'){
-			switch(ptr[1]){
-				case 'h': Usage();  break;
-				case 'o': OUTFILENAME=&ptr[2];  break;
-				case 'b': BUFFER_SIZE=atoi(&ptr[2]); break;
-				case 's': EVENTS_TO_SKIP=atoi(&ptr[2]); break;
-				case 'k': EVENTS_TO_KEEP=atoi(&ptr[2]); break;
-				case 'e': SPECIFIC_OFFSET_TO_KEEP=atoi(&ptr[2]); break;
-				case 'E': SPECIFIC_EVENT_TO_KEEP=atoi(&ptr[2]); EVENT_TO_KEEP_MODE=true;
-// 					// WE DON'T SUPPORT THIS YET!!!!
-// 					cout << "The -E option is not yet supported. Sorry! Contact davidl@jlab.org if you need this functionality." <<endl;
-// 					exit(-2);
-					break;
+
+		if(ptr[0] == '-') {
+			switch(ptr[1]) {
+				case 'h': Usage(); break;
+				case 'o': OUTFILENAME = &ptr[2]; break;
+				case 'b': BUFFER_SIZE = atoi(&ptr[2]); break;
+				case 's': EVENTS_TO_SKIP = atoi(&ptr[2]); break;
+				case 'k': EVENTS_TO_KEEP = atoi(&ptr[2]); break;
+				case 'e': SPECIFIC_OFFSET_TO_KEEP = atoi(&ptr[2]); break;
+				case 'E': SPECIFIC_EVENT_TO_KEEP = atoi(&ptr[2]); break;
 			}
-		}else{
+		} else {
 			INFILENAMES.push_back(argv[i]);
 		}
 	}
 
-	if(INFILENAMES.size()==0){
-		cout<<endl<<"You must enter a filename!"<<endl<<endl;
+	if(INFILENAMES.empty()) {
+		cout << endl << "You must enter a filename!" << endl << endl;
 		Usage();
 	}
-	
-	if(SPECIFIC_OFFSET_TO_KEEP>0){
-		EVENTS_TO_KEEP=1;
-		EVENTS_TO_SKIP=SPECIFIC_OFFSET_TO_KEEP-1;
+
+	if(SPECIFIC_OFFSET_TO_KEEP > 0) {
+		EVENTS_TO_KEEP = 1;
+		EVENTS_TO_SKIP = SPECIFIC_OFFSET_TO_KEEP - 1;
 	}
 
-	if(SPECIFIC_EVENT_TO_KEEP>0){
-		EVENTS_TO_KEEP=1;
-		EVENTS_TO_SKIP=1000000000; // Large number of events to read in while looking for the specified event
+	if(SPECIFIC_EVENT_TO_KEEP > 0) {
+		EVENTS_TO_KEEP = 1;
+		EVENTS_TO_SKIP = 1000000000;
 	}
 
-	if(OUTFILENAME==NULL){
-		if(SPECIFIC_OFFSET_TO_KEEP>0){
-			OUTFILENAME = new char[256];
-			sprintf(OUTFILENAME,"evt%d.evio", SPECIFIC_OFFSET_TO_KEEP);
-		}else if(SPECIFIC_EVENT_TO_KEEP>0){
-			OUTFILENAME = new char[256];
-			sprintf(OUTFILENAME,"Evt%d.evio", SPECIFIC_EVENT_TO_KEEP);
-
-		}else{
-			OUTFILENAME = (char*)"culled.evio";
+	if(OUTFILENAME.empty()) {
+		if(SPECIFIC_OFFSET_TO_KEEP > 0) {
+			OUTFILENAME = "evt" + to_string(SPECIFIC_OFFSET_TO_KEEP) + ".evio";
+		} else if(SPECIFIC_EVENT_TO_KEEP > 0) {
+			OUTFILENAME = "Evt" + to_string(SPECIFIC_EVENT_TO_KEEP) + ".evio";
+		} else {
+			OUTFILENAME = "culled.evio";
 		}
 	}
 }
-
 
 //-----------
 // Usage
 //-----------
 void Usage(void)
 {
-	cout<<endl<<"Usage:"<<endl;
-	cout<<"     evio_cull_events [-oOutputfile] [-sNeventsToSkip] [-kNeventsToKeep] file1.evio file2.evio ..."<<endl;
-	cout<<endl;
-	cout<<"options:"<<endl;
-	cout<<"    -oOutputfile  Set output filename (def. merged_files.evio)"<<endl;
-	cout<<"    -sNeventsToSkip  Set number of events to skip (def. 0)"<<endl;
-	cout<<"    -kNeventsToKeep  Set number of events to keep (def. 1)"<<endl;
-	cout<<"    -eSingleEvent    Keep only the single, specified event (file pos.)"<<endl;
-	cout<<"    -ESingleEvent    Keep only the single, specified event (event number)"<<endl;
-	cout<<"    -bBufferSize     Size of EVIO input buffer in bytes (def. " << (BUFFER_SIZE>>20) << "MB)" << endl;
-	cout<<endl;
-	cout<<" This will copy a continguous set of events from the combined event streams"<<endl;
-	cout<<" into a seperate output file. The primary use for this would be to copy"<<endl;
-	cout<<" a single, problematic event into a seperate file for easier debugging."<<endl;
-	cout<<endl;
-	cout<<" If the -eNNN option is used then only a single event is extracted"<<endl;
-	cout<<" (the NNN-th event) and written to a file with the name evtNNN.hddm."<<endl;
-	cout<<" Note that the event is counted from the begining of the file, starting"<<endl;
-	cout<<" with \"1\". This does NOT look at the event number stored in the event itself."<<endl;
-	cout<<" "<<endl;
-	cout<<" If the -ENNN option is used then only a single event is extracted"<<endl;
-	cout<<" (the specified event number) and written to a file with the name EvtNNN.hddm."<<endl;
-	cout<<" "<<endl;
-	cout<<endl;
-
+	cout << endl << "Usage:" << endl;
+	cout << "     evio_cull_events [-oOutputfile] [-sNeventsToSkip] [-kNeventsToKeep] file1.evio file2.evio ..." << endl;
+	cout << endl << "options:" << endl;
+	cout << "    -oOutputfile  Set output filename (default: culled.evio)" << endl;
+	cout << "    -sNeventsToSkip  Set number of events to skip (default: 0)" << endl;
+	cout << "    -kNeventsToKeep  Set number of events to keep (default: 1)" << endl;
+	cout << "    -eSingleEvent    Keep one event by file position (count starts at 1)" << endl;
+	cout << "    -ESingleEvent    Keep one event by event number" << endl;
+	cout << "    -bBufferSize     Initial event buffer size in bytes (default: "
+	     << BUFFER_SIZE << ")" << endl;
+	cout << endl;
+	cout << "Copy a contiguous set of events from the input EVIO files to an output file." << endl;
+	cout << "The -e option counts events across all input files; -E matches the event number" << endl;
+	cout << "and writes the containing EVIO event if it holds multiple physics events." << endl;
 	exit(0);
 }
 
 //-----------------------------------------------------------------
 // ctrlCHandle
 //-----------------------------------------------------------------
-void ctrlCHandle(int x)
+void ctrlCHandle(int)
 {
 	QUIT++;
-	cerr<<endl<<"SIGINT received ("<<QUIT<<")....."<<endl;
-	if(QUIT>=3){
+	cerr << endl << "SIGINT received (" << QUIT << ")....." << endl;
+	if(QUIT >= 3) {
 		cerr << "3 or more SIGINTs received. exiting..." << endl;
 		exit(-1);
 	}
@@ -181,126 +239,107 @@ void Process(unsigned int &NEvents, unsigned int &NEvents_read)
 {
 	NEvents = 0;
 	NEvents_read = 0;
-	time_t last_time = time(NULL);;
+	time_t last_time = time(NULL);
 
-	// Output file
-	cout<<" output file: "<<OUTFILENAME<<endl;
-	evioFileChannel ochan(OUTFILENAME, "w", BUFFER_SIZE);
-	ochan.open();
-	
-	// Loop over input files
-	for(unsigned int i=0; i<INFILENAMES.size(); i++){
-		try{
-			cout << "Opening input file : \"" << INFILENAMES[i] << "\"" << endl;
-			evioFileChannel *ichan = new evioFileChannel(INFILENAMES[i], "r", BUFFER_SIZE);
-			ichan->open();
-			while( ichan->read() ){
-				NEvents_read++;
-				
-				evioDOMTree *dom = NULL;
-				bool write_event = false;
-				if(SPECIFIC_EVENT_TO_KEEP>0){
+	cout << " output file: " << OUTFILENAME << endl;
+	EVIOOutputWriter output(OUTFILENAME);
+	if(!output.IsOpen()) {
+		cerr << "Unable to open output file \"" << OUTFILENAME << "\" for writing" << endl;
+		return;
+	}
 
-					// User specified a specific event by event number within file
-					dom = new evioDOMTree(ichan);
-					uint64_t block_size=0;
-					uint64_t eventnumber = FindEventNumber(dom, block_size);
-					uint64_t min_event = eventnumber;
-					uint64_t max_event = min_event + block_size - 1;
-					if( (SPECIFIC_EVENT_TO_KEEP >= min_event) && (SPECIFIC_EVENT_TO_KEEP <= max_event) ){
-						write_event = true;
-						if(min_event != max_event){
-							cout << endl;
-							cout << "WARNING: The CODA block size for this data is not \"1\"!" << endl;
-							cout << "The entire block of " << block_size << " events is being written" << endl;
-							cout << "that contains the requested event." << endl;
-							cout << "Events " << min_event << " - " << max_event << " will be written." << endl;
-						}
-					}
-					
-				} else if(NEvents_read > EVENTS_TO_SKIP){
-
-					// User specified event range or specific event by offset
-					write_event = true;
-
-				}
-			
-				if(write_event){
-					
-					if(!dom) dom = new evioDOMTree(ichan);
-					ochan.write(dom);
-					if(dom) delete dom;
-					NEvents++;
-				}
-				
-				if(NEvents >= EVENTS_TO_KEEP){
-					QUIT = true;
-					break;
-				}
-
-				// print ticker
-				time_t t = time(NULL);
-				if((t-last_time) >= 2){
-					cout << "  " << NEvents_read << " event read  " << NEvents << " events written       \r";
-					cout.flush();
-					last_time = t;
-				}
-			}
-			cout << endl;
-			ichan->close();
-			delete ichan;
-		}catch(evioException e){
-			cerr << e.what() << endl;
-			// QUIT=true;
+	for(const string &filename : INFILENAMES) {
+		cout << "Opening input file : \"" << filename << "\"" << endl;
+		HDEVIO input(filename, false);
+		if(!input.is_open) {
+			cerr << input.err_mess.str() << endl;
 			break;
 		}
 
-		if(QUIT) break;
+		vector<HDEVIO::EVIOEventRecord*> event_records;
+		if(SPECIFIC_EVENT_TO_KEEP > 0) {
+			for(HDEVIO::EVIOBlockRecord &block : input.GetEVIOBlockRecords()) {
+				for(HDEVIO::EVIOEventRecord &event : block.evio_events) {
+					event_records.push_back(&event);
+				}
+			}
+		}
+
+		vector<uint32_t> event_buffer(max<uint32_t>(1, BUFFER_SIZE / sizeof(uint32_t)));
+		size_t event_index = 0;
+		bool file_error = false;
+		while(!QUIT) {
+			bool read_event = input.readNoFileBuff(event_buffer.data(),
+			                                       static_cast<uint32_t>(event_buffer.size()), false);
+			if(!read_event) {
+				if(input.err_code == HDEVIO::HDEVIO_USER_BUFFER_TOO_SMALL) {
+					event_buffer.resize(input.last_event_len);
+					continue;
+				}
+				if(input.err_code == HDEVIO::HDEVIO_EOF) break;
+				cerr << input.err_mess.str() << endl;
+				file_error = true;
+				break;
+			}
+
+			if(SPECIFIC_EVENT_TO_KEEP > 0 && event_index >= event_records.size()) {
+				cerr << "DAQ event map ended before event reading completed for \""
+				     << filename << "\"" << endl;
+				file_error = true;
+				break;
+			}
+
+			++NEvents_read;
+
+			bool write_event = false;
+			if(SPECIFIC_EVENT_TO_KEEP > 0) {
+				const HDEVIO::EVIOEventRecord &event = *event_records[event_index++];
+				if(event.event_type == HDEVIO::kBT_PHYSICS &&
+				   SPECIFIC_EVENT_TO_KEEP >= event.first_event &&
+				   SPECIFIC_EVENT_TO_KEEP <= event.last_event) {
+					write_event = true;
+					if(event.first_event != event.last_event) {
+						const uint64_t block_size = event.last_event - event.first_event + 1;
+						cout << endl;
+						cout << "WARNING: The CODA block size for this data is not \"1\"!" << endl;
+						cout << "The entire block of " << block_size << " events is being written" << endl;
+						cout << "that contains the requested event." << endl;
+						cout << "Events " << event.first_event << " - " << event.last_event
+						     << " will be written." << endl;
+					}
+				}
+			} else if(NEvents_read > EVENTS_TO_SKIP) {
+				write_event = true;
+			}
+
+			if(write_event) {
+				const uint32_t event_words = input.last_event_len;
+				if(!output.WriteEvent(event_buffer.data(), event_words, input.swap_needed)) {
+					cerr << "Error writing output file \"" << OUTFILENAME << "\"" << endl;
+					file_error = true;
+					break;
+				}
+				++NEvents;
+			}
+
+			if(NEvents >= EVENTS_TO_KEEP) {
+				QUIT = true;
+				break;
+			}
+
+			time_t now = time(NULL);
+			if(now - last_time >= 2) {
+				cout << "  " << NEvents_read << " events read  " << NEvents
+				     << " events written       \r";
+				cout.flush();
+				last_time = now;
+			}
+		}
+		cout << endl;
+
+		if(file_error || QUIT) break;
 	}
-	
-	// Close output file
-	ochan.close();
-
-}
-
-//----------------
-// FindEventNumber
-//----------------
-uint64_t FindEventNumber(evioDOMTree *evt, uint64_t &block_size)
-{
-	evioDOMNodeListP bankList = evt->getNodeList(typeIs<uint64_t>());
-	evioDOMNodeList::iterator iter = bankList->begin();
-	for(; iter!=bankList->end(); iter++){
-
-		// Get pointer to bank data
-		evioDOMNodeP bankPtr = *iter;
-		const vector<uint64_t> *vec = bankPtr->getVector<uint64_t>();
-		if(!vec) continue; // this should never actually happen
-		const uint32_t *iptr = (const uint32_t *)&(*vec)[0];
-	
-		// Check that parent bank is built trigger bank header
-		evioDOMNodeP trigger_bank = bankPtr->getParent();
-		if( trigger_bank == NULL ) continue;
-		if((trigger_bank->tag & 0xFF20) != 0xFF20) continue;
-	
-		// Check that grand-parent (Physics Event Bank) exists
-		evioDOMNodeP physics_event_bank = trigger_bank->getParent();
-		if( physics_event_bank == NULL ) continue;
-
-		// Bomb-proof
-		if(vec->size() < 2) continue;
-		
-		// Copy number of events in block
-		block_size = (uint64_t)physics_event_bank->num;
-	
-		// Extract event number
-		uint64_t loevent_num = iptr[0];
-		uint64_t hievent_num = iptr[1];
-		uint64_t event_num = loevent_num + (hievent_num<<32);
-	
-		return event_num;
+	if(!output.Close()) {
+		cerr << "Error finalizing output file \"" << OUTFILENAME << "\"" << endl;
 	}
-
-	return 0; // couldn't find the Trigger bank bank
 }
-
