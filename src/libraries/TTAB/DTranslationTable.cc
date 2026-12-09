@@ -868,8 +868,12 @@ DECALDigiHit* DTranslationTable::MakeECALDigiHit(const ECALIndex_t &idx,
 {
    // ECAL index convention is -20..-1, 1..20: skip a channel mapped outside it
    // (row/column would otherwise be left uninitialised)
-   if(idx.col == 0 || idx.row == 0 || idx.col < -20 || idx.col > 20 || idx.row < -20 || idx.row > 20)
+   if(idx.col == 0 || idx.row == 0 || idx.col < -20 || idx.col > 20 || idx.row < -20 || idx.row > 20) {
+	  jerr << "DTranslationTable::MakeECALDigiHit(): coordinates out of bounds, row = "
+	  	   << idx.row << ",  col = " << idx.col << endl;
       return nullptr;
+   }
+      
    DECALDigiHit *h = new DECALDigiHit();
    CopyDf250Info(h, pd);
 
