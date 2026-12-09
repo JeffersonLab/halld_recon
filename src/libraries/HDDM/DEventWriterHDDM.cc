@@ -641,48 +641,6 @@ bool DEventWriterHDDM::Write_HDDMEvent(const std::shared_ptr<const JEvent>& locE
 
 
 
-	//========================================ECAL=========================================================
-
-
-	for(uint i=0; i<ECALHits.size(); ++i)
-	  {
-	    if(i == 0)
-	      {
-			hitv->addCrystalEcals();
-		}
-		bool found = false;
-		//ECAL only has one hit per block per event so we need not search
-		hddm_s::EcalBlockList* ECAL_BlockList = &hitv->getCrystalEcal().getEcalBlocks();
-		hddm_s::EcalBlockList::iterator ECAL_BlockIterator = ECAL_BlockList->begin();
-
-		for(ECAL_BlockIterator = ECAL_BlockList->begin(); ECAL_BlockIterator != ECAL_BlockList->end(); ECAL_BlockIterator++)
-				{
-					if(ECALHits[i]->row==ECAL_BlockIterator->getRow() && ECALHits[i]->column==ECAL_BlockIterator->getColumn())
-					{
-						found=true;
-						break;
-					}
-				}
-
-		if(found==false)
-		{
-			hitv->getCrystalEcal().addEcalBlocks();
-			ECAL_BlockIterator=ECAL_BlockList->end()-1;
-			ECAL_BlockIterator->setColumn(ECALHits[i]->column);
-			ECAL_BlockIterator->setRow(ECALHits[i]->row);            
-		}
-
-
-		ECAL_BlockIterator->addEcalHits();
-		hddm_s::EcalHitList* ECAL_HitList = &ECAL_BlockIterator->getEcalHits();
-		hddm_s::EcalHitList::iterator ECAL_HitIterator = ECAL_HitList->end()-1;
-		ECAL_HitIterator->setT(ECALHits[i]->t);
-		ECAL_HitIterator->setE(ECALHits[i]->E);
-
-
-	}
-
-
 
 
 

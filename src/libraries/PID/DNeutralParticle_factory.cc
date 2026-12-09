@@ -39,14 +39,20 @@ void DNeutralParticle_factory::Process(const std::shared_ptr<const JEvent>& even
 	event->Get(locNeutralParticleHypotheses);
 
 	map<const DNeutralShower*, vector<const DNeutralParticleHypothesis*> > locHypothesesByShower;
+	vector<const DNeutralShower*> locShowersInOrder; //first-seen order (the DNeutralShower order), not pointer order
 	for(size_t loc_i = 0; loc_i < locNeutralParticleHypotheses.size(); loc_i++)
-		locHypothesesByShower[locNeutralParticleHypotheses[loc_i]->Get_NeutralShower()].push_back(locNeutralParticleHypotheses[loc_i]);
+	{
+		const DNeutralShower* locShower = locNeutralParticleHypotheses[loc_i]->Get_NeutralShower();
+		if(locHypothesesByShower.find(locShower) == locHypothesesByShower.end())
+			locShowersInOrder.push_back(locShower);
+		locHypothesesByShower[locShower].push_back(locNeutralParticleHypotheses[loc_i]);
+	}
 
-	for(auto& locPair : locHypothesesByShower)
+	for(auto& locShower : locShowersInOrder)
 	{
 		DNeutralParticle* locNeutralParticle = new DNeutralParticle();
-		locNeutralParticle->dNeutralShower = locPair.first;
-		locNeutralParticle->dNeutralParticleHypotheses = locPair.second;
+		locNeutralParticle->dNeutralShower = locShower;
+		locNeutralParticle->dNeutralParticleHypotheses = locHypothesesByShower[locShower];
 		Insert(locNeutralParticle);
 	}
 }

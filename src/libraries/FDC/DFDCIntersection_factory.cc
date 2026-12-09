@@ -36,6 +36,8 @@ void DFDCIntersection_factory::BeginRun(const std::shared_ptr<const JEvent>& eve
 {
   // Get pointer to DGeometry object
   DGeometry *dgeom  = DEvent::GetDGeometry(event);
+  for (auto &layer : fdcwires) for (auto wire : layer) delete wire;
+  fdcwires.clear();
   if (!dgeom->GetFDCWires(fdcwires)){
     _DBG_<< "FDC geometry not available!" <<endl;
     USE_FDC=false;

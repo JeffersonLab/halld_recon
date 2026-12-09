@@ -128,6 +128,34 @@ void DDetectorMatches_factory_Combo::Process(const std::shared_ptr<const JEvent>
 			locDetectorMatches->Add_Match(locTrackTimeBased, locNewMatch);
 		}
 
+		//ECAL
+		vector<shared_ptr<const DECALShowerMatchParams>> locECALShowerMatchParamsVector;
+		locDetectorMatches->Get_ECALMatchParams(locOriginalTrackTimeBased, locECALShowerMatchParamsVector);
+		for(size_t loc_j = 0; loc_j < locECALShowerMatchParamsVector.size(); ++loc_j)
+		{
+			double locDeltaT = locECALShowerMatchParamsVector[loc_j]->dFlightTime;
+			double locDeltaTVar = locECALShowerMatchParamsVector[loc_j]->dFlightTimeVariance;
+			auto locNewMatch = std::make_shared<DECALShowerMatchParams>(*locECALShowerMatchParamsVector[loc_j]);
+			locNewMatch->dFlightTime *= locEnergyRatio.first;
+			//assumes correlation between delta-t and E-ratio is negligible
+			locNewMatch->dFlightTimeVariance = locDeltaTVar*locEnergyRatio.first*locEnergyRatio.first + locEnergyRatio.second*locDeltaT*locDeltaT;
+			locDetectorMatches->Add_Match(locTrackTimeBased, locECALShowerMatchParamsVector[loc_j]->dECALShower, locNewMatch);
+		}
+
+		// Single ECAL Hits
+		vector<shared_ptr<const DECALSingleHitMatchParams>> locECALSingleHitMatchParamsVector;
+		locDetectorMatches->Get_ECALSingleHitMatchParams(locOriginalTrackTimeBased, locECALSingleHitMatchParamsVector);
+		for(size_t loc_j = 0; loc_j < locECALSingleHitMatchParamsVector.size(); ++loc_j)
+		{
+			double locDeltaT = locECALSingleHitMatchParamsVector[loc_j]->dFlightTime;
+			double locDeltaTVar = locECALSingleHitMatchParamsVector[loc_j]->dFlightTimeVariance;
+			auto locNewMatch = std::make_shared<DECALSingleHitMatchParams>(*locECALSingleHitMatchParamsVector[loc_j]);
+			locNewMatch->dFlightTime *= locEnergyRatio.first;
+			//assumes correlation between delta-t and E-ratio is negligible
+			locNewMatch->dFlightTimeVariance = locDeltaTVar*locEnergyRatio.first*locEnergyRatio.first + locEnergyRatio.second*locDeltaT*locDeltaT;
+			locDetectorMatches->Add_Match(locTrackTimeBased, locNewMatch);
+		}
+
 		//TOF
 		vector<shared_ptr<const DTOFHitMatchParams>> locTOFHitMatchParamsVector;
 		locDetectorMatches->Get_TOFMatchParams(locOriginalTrackTimeBased, locTOFHitMatchParamsVector);
@@ -162,6 +190,8 @@ void DDetectorMatches_factory_Combo::Process(const std::shared_ptr<const JEvent>
 			locDetectorMatches->Set_FlightTimePCorrelation(locTrackTimeBased, SYS_BCAL, locFlightTimePCorrelation);
 		if(locDetectorMatches->Get_FlightTimePCorrelation(locOriginalTrackTimeBased, SYS_FCAL, locFlightTimePCorrelation))
 			locDetectorMatches->Set_FlightTimePCorrelation(locTrackTimeBased, SYS_FCAL, locFlightTimePCorrelation);
+		if(locDetectorMatches->Get_FlightTimePCorrelation(locOriginalTrackTimeBased, SYS_ECAL, locFlightTimePCorrelation))
+			locDetectorMatches->Set_FlightTimePCorrelation(locTrackTimeBased, SYS_ECAL, locFlightTimePCorrelation);
 		if(locDetectorMatches->Get_FlightTimePCorrelation(locOriginalTrackTimeBased, SYS_TOF, locFlightTimePCorrelation))
 			locDetectorMatches->Set_FlightTimePCorrelation(locTrackTimeBased, SYS_TOF, locFlightTimePCorrelation);
 		if(locDetectorMatches->Get_FlightTimePCorrelation(locOriginalTrackTimeBased, SYS_START, locFlightTimePCorrelation))

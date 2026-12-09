@@ -227,7 +227,7 @@ void DSCHit_factory::Process(const std::shared_ptr<const JEvent> &event)
         const DSCDigiHit *digihit = digihits[i];
 
         // Make sure sector is in valid range
-        if( (digihit->sector <= 0) && (digihit->sector > MAX_SECTORS))  {
+        if( (digihit->sector <= 0) || (digihit->sector > MAX_SECTORS))  {
             sprintf(str, "DSCDigiHit sector out of range! sector=%d (should be 1-%d)", 
                     digihit->sector, MAX_SECTORS);
             throw JException(str);
@@ -301,7 +301,7 @@ void DSCHit_factory::Process(const std::shared_ptr<const JEvent> &event)
       const DSCTDCDigiHit *digihit = tdcdigihits[i];
       
       // Make sure sector is in valid range
-      if((digihit->sector <= 0) && (digihit->sector > MAX_SECTORS)) {
+      if((digihit->sector <= 0) || (digihit->sector > MAX_SECTORS)) {
 	sprintf(str, "DSCDigiHit sector out of range! sector=%d (should be 1-%d)",
 		digihit->sector, MAX_SECTORS);
 	throw JException(str);
@@ -417,81 +417,3 @@ void DSCHit_factory::Finish()
 }
 
 
-//------------------------------------
-// GetConstant
-//   Allow a few different interfaces
-//------------------------------------
-const double DSCHit_factory::GetConstant(const vector<double> &the_table,
-        const int in_sector) const
-{
-    char str[256];
-
-    if ( (in_sector < 0) || (in_sector >= MAX_SECTORS)) 
-    {
-        sprintf(str, "Bad sector # requested in DSCHit_factory::GetConstant()!"
-                " requested=%d , should be %ud", in_sector, MAX_SECTORS);
-        cerr << str << endl;
-        throw JException(str);
-    }
-
-    return the_table[in_sector];
-}
-
-const double DSCHit_factory::GetConstant(const vector<double> &the_table,
-        const DSCDigiHit *in_digihit) const 
-{
-    char str[256];
-
-    if ( (in_digihit->sector < 0) || (in_digihit->sector >= MAX_SECTORS)) 
-    {
-        sprintf(str, "Bad sector # requested in DSCHit_factory::GetConstant()!"
-                " requested=%d , should be %ud", 
-                in_digihit->sector, MAX_SECTORS);
-        cerr << str << endl;
-        throw JException(str);
-    }
-
-    return the_table[in_digihit->sector];
-}
-
-const double DSCHit_factory::GetConstant(const vector<double> &the_table,
-        const DSCHit *in_hit) const 
-{
-
-    char str[256];
-
-    if ( (in_hit->sector < 0) || (in_hit->sector >= MAX_SECTORS)) 
-    {
-        sprintf(str, "Bad sector # requested in DSCHit_factory::GetConstant()!"
-                " requested=%d , should be %ud",
-                in_hit->sector, MAX_SECTORS);
-        cerr << str << endl;
-        throw JException(str);
-    }
-
-    return the_table[in_hit->sector];
-}
-/*
-   const double DSCHit_factory::GetConstant(const vector<double> &the_table,
-   const DTranslationTable *ttab,
-   const int in_rocid,
-   const int in_slot, 
-   const int in_channel) const
-   {
-   char str[256];
-
-   DTranslationTable::csc_t daq_index = { in_rocid, in_slot, in_channel };
-   DTranslationTable::DChannelInfo channel_info = ttab->GetDetectorIndex(daq_index);
-
-   if( (channel_info.sc.sector <= 0) 
-   || (channel_info.sc.sector > static_cast<unsigned int>(MAX_SECTORS))) {
-   sprintf(str, "Bad sector # requested in DSCHit_factory::GetConstant()!"
-   " requested=%d , should be %ud",
-   channel_info.sc.sector, MAX_SECTORS);
-   cerr << str << endl;
-   throw JException(str);
-   }
-
-   return the_table[channel_info.sc.sector];
-   }
-   */

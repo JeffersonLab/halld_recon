@@ -280,7 +280,8 @@ void DSourceComboTimeHandler::Get_CommandLineCuts(void)
 
 		//is cut parameters: extract and save
 		//CUT PARAMETERS SHOULD BE SEPARATED BY SPACES
-		dPIDTimingCuts_TF1Params[locPID][locSystem].clear(); //get rid of previous cut values
+		const string locFullKeyValue = locKeyValue;
+		vector<double> locParsedParams; //replaces the previous (default) cut values once every piece is read
 		while(true)
 		{
 			locUnderscoreIndex = locKeyValue.find('_');
@@ -290,16 +291,22 @@ void DSourceComboTimeHandler::Get_CommandLineCuts(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+			{
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_TIMECUT:") + locParamPair.first + " = \"" + locFullKeyValue + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
+			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
 			//save locParameter and truncate locKeyValue (or break if done)
-			dPIDTimingCuts_TF1Params[locPID][locSystem].push_back(locParameter);
+			locParsedParams.push_back(locParameter);
 			if(locUnderscoreIndex == string::npos)
 				break;
 			locKeyValue = locKeyValue.substr(locUnderscoreIndex + 1);
 		}
+		dPIDTimingCuts_TF1Params[locPID][locSystem] = locParsedParams;
 	}
 }
 
@@ -618,7 +625,7 @@ void DSourceComboTimeHandler::Setup(const vector<const DNeutralShower*>& locNeut
 		for(auto& locRFShowerPair : locZBinPair.second)
 		{
 			auto& locShowerVector = locRFShowerPair.second;
-			std::sort(locShowerVector.begin(), locShowerVector.end());
+			std::sort(locShowerVector.begin(), locShowerVector.end(), DCompare_SourceObjects()); //R7-16: by event order, not by address
 			if(locZBinPair.first == locUnknownZBin) //remove dupe entries
 				locShowerVector.erase(std::unique(locShowerVector.begin(), locShowerVector.end()), locShowerVector.end());
 		}

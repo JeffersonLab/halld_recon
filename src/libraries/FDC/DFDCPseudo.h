@@ -369,7 +369,7 @@ public :
 	J(i,QA)=-0.25*f(i);
 	J(i,K2)=-q_over_4*(argp/par(K2)*(1.-tanh2_p)
 			   -argm/par(K2)*(1.-tanh2_m));
-	J(i,X0)=-q_over_4*par(K2)*(tanh2_m-tanh2_p); 
+	J(i,X0)=-q_over_4*par(K2)*ONE_OVER_H*(tanh2_m-tanh2_p); // d(dx)/d(X0)=ONE_OVER_H
 	F(i)=N(i)-q_over_4*f(i);
 	double new_errf=fabs(F(i));
 	if (new_errf>errf) errf=new_errf;

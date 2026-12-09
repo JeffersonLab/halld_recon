@@ -210,7 +210,7 @@ bool DAnalysisUtilities::Check_IsBDTSignalEvent(const std::shared_ptr<const JEve
 		//don't try decaying thrown particles: compare as-is
 		DReaction* locThrownReaction = dThrownReactionFactory->Build_ThrownReaction(locEvent, locThrownSteps);
 		auto locThrownCombo = dParticleComboCreator->Build_ThrownCombo(locEvent, locThrownReaction, locThrownSteps);
-		bool locCheckResult = Check_ThrownsMatchReaction(locActualThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
+		bool locCheckResult = Check_ThrownsMatchReaction(locThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
 
 		dParticleComboCreator->Reset();
 		dThrownReactionFactory->Recycle_Reaction(locThrownReaction);
@@ -251,7 +251,7 @@ bool DAnalysisUtilities::Check_IsBDTSignalEvent(const std::shared_ptr<const JEve
 	{
 		DReaction* locThrownReaction = dThrownReactionFactory->Build_ThrownReaction(locEvent, locThrownSteps);
 		auto locThrownCombo = dParticleComboCreator->Build_ThrownCombo(locEvent, locThrownReaction, locThrownSteps);
-		bool locCheckResult = Check_ThrownsMatchReaction(locActualThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
+		bool locCheckResult = Check_ThrownsMatchReaction(locThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
 
 		dParticleComboCreator->Reset();
 		dThrownReactionFactory->Recycle_Reaction(locThrownReaction);
@@ -277,7 +277,7 @@ bool DAnalysisUtilities::Check_IsBDTSignalEvent(const std::shared_ptr<const JEve
 			//combo defined: try it
 			DReaction* locThrownReaction = dThrownReactionFactory->Build_ThrownReaction(locEvent, locCurrentThrownSteps);
 			auto locThrownCombo = dParticleComboCreator->Build_ThrownCombo(locEvent, locThrownReaction, locCurrentThrownSteps);
-			bool locCheckResult = Check_ThrownsMatchReaction(locActualThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
+			bool locCheckResult = Check_ThrownsMatchReaction(locThrownReaction, locThrownCombo, locCurrentReaction, locExclusiveMatchFlag);
 
 			dParticleComboCreator->Reset();
 			dThrownReactionFactory->Recycle_Reaction(locThrownReaction);
@@ -1685,8 +1685,8 @@ double DAnalysisUtilities::Propagate_Track(int locCharge, const DVector3& locPro
 		DVector3 locPOCA;
 		auto locP3 = locMeasuredP4.Vect();
 		Calc_DOCAToVertex(locP3.Unit(), locMeasuredX4.Vect(), locPropagateToPoint, locPOCA);
-		locMeasuredX4.SetVect(locPOCA);
 		auto locDistanceVector = locPOCA - locMeasuredX4.Vect();
+		locMeasuredX4.SetVect(locPOCA);
 		//negative: if you had to propagate the track forwards, that means the path length is LESS than what you thought it was
 		auto locDeltaPathLength = (locP3.Dot(locDistanceVector) > 0.0) ? -1.0*locDistanceVector.Mag() : locDistanceVector.Mag();
 		locMeasuredX4.SetT(locMeasuredX4.T() - locDeltaPathLength/(locMeasuredP4.Beta()*SPEED_OF_LIGHT)); //v = s/t, t = s/v = s/(beta*c) = s*E/(p*c) =

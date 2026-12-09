@@ -209,6 +209,13 @@ bool DEventSourceHDDM::GetObjects(const std::shared_ptr<const JEvent> &event, JF
    hddm_s::HDDM *record = const_cast<hddm_s::HDDM*>(event->GetSingleStrict<hddm_s::HDDM>());
 
    // Get pointer to the B-field object and Geometry object
+   // The first call fills members (uscale, vscale, dBCALGeom, psGeom, the tagger quality tables) that every later
+   // call reads: other threads wait until they are filled. The lock is taken only until that setup is done
+   // (dInitDone). The mutex is recursive because the event->Get calls of the block re-enter GetObjects on the same
+   // thread (they then find initialized set and skip the block).
+   std::unique_lock<std::recursive_mutex> locInitLock(dInitMutex, std::defer_lock);
+   if (!dInitDone.load(std::memory_order_acquire))
+      locInitLock.lock();
    if (initialized == false && event) {
       initialized = true;
       dRunNumber = event->GetRunNumber();
@@ -260,7 +267,10 @@ bool DEventSourceHDDM::GetObjects(const std::shared_ptr<const JEvent> &event, JF
 		if(!DTAGMHit_factory_Calib::load_ccdb_constants(jcalib, "fiber_quality", "code", tagm_fiber_quality)) {
 			jerr << "Error loading /PHOTON_BEAM/microscope/fiber_quality in DEventSourceHDDM::GetObjects() ... " << endl;
 		}
+      dInitDone.store(true, std::memory_order_release);
    }
+   if (locInitLock.owns_lock())
+      locInitLock.unlock();
 
    // Warning: This class is not completely thread-safe and can fail if running
    // running in multithreaded mode over files with events from multiple runs

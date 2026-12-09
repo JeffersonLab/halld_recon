@@ -76,6 +76,8 @@ bool DCutAction_AllTracksHaveDetectorMatch::Perform_Action(const std::shared_ptr
 			continue;
 		if(locChargedTrackHypothesis->Get_FCALShowerMatchParams() != NULL)
 			continue;
+		if(locChargedTrackHypothesis->Get_ECALShowerMatchParams() != NULL)
+			continue;
 		return false;
 	}
 	return true;
@@ -100,9 +102,9 @@ bool DCutAction_PIDFOM::Perform_Action(const std::shared_ptr<const JEvent>& locE
 		{
 			if((locParticles[loc_j]->PID() != dParticleID) && (dParticleID != UnknownParticle))
 				continue;
-			if(ParticleCharge(dParticleID) == 0)
+			if(ParticleCharge(locParticles[loc_j]->PID()) == 0)
 			{
-				const DNeutralParticleHypothesis* locNeutralParticleHypothesis = static_cast<const DNeutralParticleHypothesis*>(locParticles[loc_i]);
+				const DNeutralParticleHypothesis* locNeutralParticleHypothesis = static_cast<const DNeutralParticleHypothesis*>(locParticles[loc_j]);
 				if((locNeutralParticleHypothesis->Get_FOM() < dMinimumConfidenceLevel) && (locNeutralParticleHypothesis->Get_NDF() > 0))
 					return false;
 				if(dCutNDFZeroFlag && (locNeutralParticleHypothesis->Get_NDF() == 0))
@@ -110,7 +112,7 @@ bool DCutAction_PIDFOM::Perform_Action(const std::shared_ptr<const JEvent>& locE
 			}
 			else
 			{
-				const DChargedTrackHypothesis* locChargedTrackHypothesis = static_cast<const DChargedTrackHypothesis*>(locParticles[loc_i]);
+				const DChargedTrackHypothesis* locChargedTrackHypothesis = static_cast<const DChargedTrackHypothesis*>(locParticles[loc_j]);
 				if((locChargedTrackHypothesis->Get_FOM() < dMinimumConfidenceLevel) && (locChargedTrackHypothesis->Get_NDF() > 0))
 					return false;
 				if(dCutNDFZeroFlag && (locChargedTrackHypothesis->Get_NDF() == 0))
@@ -821,7 +823,8 @@ string DCutAction_GoodEventRFBunch::Get_ActionName(void) const
 bool DCutAction_GoodEventRFBunch::Perform_Action(const std::shared_ptr<const JEvent>& locEvent, const DParticleCombo* locParticleCombo)
 {
 	const DEventRFBunch* locEventRFBunch = locParticleCombo->Get_EventRFBunch();
-	return (locEventRFBunch->dTime == locEventRFBunch->dTime);
+	bool locIsGoodRFBunch = (locEventRFBunch->dTime == locEventRFBunch->dTime);
+	return (dCutIfBadRFBunchFlag ? locIsGoodRFBunch : !locIsGoodRFBunch); //false: cut if good rf bunch (DCutActions.h)
 }
 
 string DCutAction_TransverseMomentum::Get_ActionName(void) const
@@ -851,7 +854,7 @@ string DCutAction_TrackHitPattern::Get_ActionName(void) const
 
 bool DCutAction_TrackHitPattern::Perform_Action(const std::shared_ptr<const JEvent>& locEvent, const DParticleCombo* locParticleCombo)
 {
-	auto locParticles = locParticleCombo->Get_FinalParticles_Measured(Get_Reaction(), d_AllCharges);
+	auto locParticles = locParticleCombo->Get_FinalParticles_Measured(Get_Reaction(), d_Charged); //only charged particles have a track
 
 	const DParticleID* locParticleID = NULL;
 	locEvent->GetSingle(locParticleID);
@@ -1103,6 +1106,15 @@ bool DCutAction_TrackShowerEOverP::Perform_Action(const std::shared_ptr<const JE
 
 			const DBCALShower* locBCALShower = locBCALShowerMatchParams->dBCALShower;
 			locShowerEOverP = locBCALShower->E/locP;
+		}
+		else if(dDetector == SYS_ECAL)
+		{
+			auto locECALShowerMatchParams = locChargedTrackHypothesis->Get_ECALShowerMatchParams();
+			if(locECALShowerMatchParams == NULL)
+				continue;
+
+			const DECALShower* locECALShower = locECALShowerMatchParams->dECALShower;
+			locShowerEOverP = locECALShower->E/locP;
 		}
 		else
 			continue; //what??

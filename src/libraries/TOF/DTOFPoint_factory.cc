@@ -197,9 +197,13 @@ void DTOFPoint_factory::Process(const std::shared_ptr<const JEvent>& event)
     }
   
   // Loop over unused/unmatched TOF Spacetime hits, and create separate DTOFPoint's for them
-  set<tof_spacetimehit_t*>::iterator locSetIterator = locUnusedTOFSpacetimeHits.begin();
-  for(; locSetIterator != locUnusedTOFSpacetimeHits.end(); ++locSetIterator)
-    Create_UnMatchedTOFPoint(*locSetIterator);
+  // (in insertion order, so that the output does not depend on pointer values)
+  for(size_t loc_i = 0; loc_i < locTOFSpacetimeHits_Horizontal.size(); ++loc_i)
+    if(locUnusedTOFSpacetimeHits.find(locTOFSpacetimeHits_Horizontal[loc_i]) != locUnusedTOFSpacetimeHits.end())
+      Create_UnMatchedTOFPoint(locTOFSpacetimeHits_Horizontal[loc_i]);
+  for(size_t loc_i = 0; loc_i < locTOFSpacetimeHits_Vertical.size(); ++loc_i)
+    if(locUnusedTOFSpacetimeHits.find(locTOFSpacetimeHits_Vertical[loc_i]) != locUnusedTOFSpacetimeHits.end())
+      Create_UnMatchedTOFPoint(locTOFSpacetimeHits_Vertical[loc_i]);
   
   // make sure all the hits are sorted by time (why not?)
   // this helps with reproducibiliy problems...
