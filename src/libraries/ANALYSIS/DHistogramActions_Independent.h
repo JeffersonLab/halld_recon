@@ -692,6 +692,7 @@ class DHistogramAction_EventVertex : public DAnalysisAction
 
 		double dPullHistConfidenceLevelCut;
 		string dTrackSelectionTag; //In Initialize, will default to "PreSelect" unless otherwise specified
+		double dBeamBunchPeriod = 4.008; //set from CCDB in Initialize
 
 		deque<Particle_t> dFinalStatePIDs;
 

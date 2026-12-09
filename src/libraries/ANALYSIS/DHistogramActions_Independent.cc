@@ -2929,6 +2929,11 @@ void DHistogramAction_DetectorMatchParams::Fill_Hists(const std::shared_ptr<cons
 
 void DHistogramAction_EventVertex::Initialize(const std::shared_ptr<const JEvent>& locEvent)
 {
+	//beam bunch period from CCDB: DRFTime_factory::BeginRun() is never called when DRFTime comes from the event source (REST), so its dBeamBunchPeriod is unset there
+	vector<double> locBeamPeriodVector;
+	DEvent::GetCalib(locEvent, "PHOTON_BEAM/RF/beam_period", locBeamPeriodVector);
+	dBeamBunchPeriod = locBeamPeriodVector[0];
+
 	string locHistName, locHistTitle;
 
 	auto app = locEvent->GetJApplication();
@@ -3064,16 +3069,8 @@ bool DHistogramAction_EventVertex::Perform_Action(const std::shared_ptr<const JE
 	const DEventRFBunch* locEventRFBunch = NULL;
 	locEvent->GetSingle(locEventRFBunch);
 
-	//Make sure that brun() is called (to get rf period) before using.
-	//Cannot call JEvent->Get() because object may be in datastream (REST), bypassing factory brun() call.
-	//Must do here rather than in Initialize() function because this object is shared by all threads (which each have their own factory)
+	//the factory is used only for Step_TimeToNearInputTime; the beam bunch period is dBeamBunchPeriod, read from CCDB in Initialize
 	DRFTime_factory* locRFTimeFactory = dynamic_cast<DRFTime_factory*>(locEvent->GetFactory<DRFTime>());
-	// if(!locRFTimeFactory->brun_was_called())
-	// {
-	// 	locRFTimeFactory->brun(locEvent, locEvent->GetJEvent().GetRunNumber());
-	// 	locRFTimeFactory->Set_brun_called();
-	// }
-	// TODO: Come back to this!
 
 	//Get time-based tracks: use best PID FOM
 		//Note that these may not be the PIDs that were used in the fit!!!
@@ -3097,7 +3094,7 @@ bool DHistogramAction_EventVertex::Perform_Action(const std::shared_ptr<const JE
 		{
 			const DChargedTrackHypothesis* locChargedTrackHypothesis = locChargedTracks[loc_i]->Get_BestFOM();
 			double locPropagatedRFTime = locParticleID->Calc_PropagatedRFTime(locChargedTrackHypothesis, locEventRFBunch);
-			double locShiftedRFTime = locRFTimeFactory->Step_TimeToNearInputTime(locPropagatedRFTime, locChargedTrackHypothesis->time());
+			double locShiftedRFTime = locRFTimeFactory->Step_TimeToNearInputTime(locPropagatedRFTime, locChargedTrackHypothesis->time(), dBeamBunchPeriod);
 			double locDeltaT = locShiftedRFTime - locChargedTrackHypothesis->time();
 			dRFTrackDeltaT->Fill(locDeltaT);
 		}
