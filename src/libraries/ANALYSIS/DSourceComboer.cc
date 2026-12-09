@@ -303,7 +303,12 @@ void DSourceComboer::Get_CommandLineCuts_dEdx(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+			{
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_DEDXCUT:") + locParamPair.first + " = \"" + locParamPair.second + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
+			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
@@ -379,7 +384,12 @@ void DSourceComboer::Get_CommandLineCuts_EOverP(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+			{
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_EOVERP:") + locParamPair.first + " = \"" + locParamPair.second + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
+			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
@@ -452,7 +462,12 @@ void DSourceComboer::Get_CommandLineCuts_Beta(void)
 			double locParameter;
 			locValuetream >> locParameter;
 			if(locValuetream.fail())
-				continue; //must be for a different use
+			{
+				//not a number, or an empty piece: stop the program (a continue would parse the same piece forever)
+				string locMessage = string("COMBO_BETA:") + locParamPair.first + " = \"" + locParamPair.second + "\": \"" + locValueString + "\" is not a number. Cut parameters are numbers separated by underscores.";
+				jerr << "ERROR: " << locMessage << endl;
+				throw JException(locMessage);
+			}
 			if(dDebugLevel)
 				cout << "param: " << locParameter << endl;
 
@@ -1316,6 +1331,24 @@ void DSourceComboer::Reset_NewEvent(const std::shared_ptr<const JEvent>& locEven
 	vector<const DBeamPhoton*> locBeamPhotons;
 	locEvent->Get(locBeamPhotons);
 
+	//R7-16: order of the source objects by their place in the factory outputs (not by address); combo creation counter from 0
+	{
+		vector<const DNeutralShower*> locHadronShowersForOrder;
+		locEvent->Get(locHadronShowersForOrder, dHadronShowerSelectionTag.c_str());
+		auto& locOrder = Get_SourceObjectOrder();
+		locOrder.clear();
+		size_t locOrderIndex = 0;
+		for(auto& locObject : locNeutralShowers)
+			locOrder.emplace(static_cast<const JObject*>(locObject), locOrderIndex++);
+		for(auto& locObject : locHadronShowersForOrder)
+			locOrder.emplace(static_cast<const JObject*>(locObject), locOrderIndex++); //no change for a shower already listed
+		for(auto& locObject : locChargedTracks)
+			locOrder.emplace(static_cast<const JObject*>(locObject), locOrderIndex++);
+		for(auto& locObject : locBeamPhotons)
+			locOrder.emplace(static_cast<const JObject*>(locObject), locOrderIndex++);
+		Get_SourceComboCreationCounter() = 0;
+	}
+
 	const DEventRFBunch* locInitialRFBunch = nullptr;
 	locEvent->GetSingle(locInitialRFBunch);
 
@@ -1375,14 +1408,14 @@ void DSourceComboer::Reset_NewEvent(const std::shared_ptr<const JEvent>& locEven
 	//sort by pid & create indices
 	for(auto& locPIDPair : dTracksByPID)
 	{
-		std::sort(locPIDPair.second.begin(), locPIDPair.second.end());
+		std::sort(locPIDPair.second.begin(), locPIDPair.second.end(), DCompare_SourceObjects());
 		Build_ParticleIndices(locPIDPair.first, {}, locPIDPair.second, DSourceComboInfo::Get_VertexZIndex_ZIndependent());
 	}
 	//sort & remove duplicates in tracks-by-charge
 	for(auto& locChargePair : dTracksByCharge)
 	{
 		auto& locVector = locChargePair.second;
-		std::sort(locVector.begin(), locVector.end());
+		std::sort(locVector.begin(), locVector.end(), DCompare_SourceObjects());
 		locVector.erase(std::unique(locVector.begin(), locVector.end()), locVector.end()); //remove duplicates
 	}
 
@@ -3275,6 +3308,8 @@ void DSourceComboer::Create_Combo_OneParticle(const DSourceComboUse& locComboUse
 			{
 				auto locCombo = locIterator->second;
 				locSourceCombosByUseSoFar[locComboUseToCreate]->push_back(locCombo);
+				//register the valid RF bunches for this zbin too: else the combo has none here, and the combos built from it are lost
+				Register_ValidRFBunches(locComboUseToCreate, locCombo, dSourceComboTimeHandler->Get_ValidRFBunches(locParticle, locVertexZBin), locComboingStage, nullptr);
 				if(dDebugLevel >= 15)
 				{
 					for(decltype(locNumTabs) locTabNum = 0; locTabNum < locNumTabs; ++locTabNum) cout << "\t";
@@ -3828,7 +3863,7 @@ const vector<const JObject*>& DSourceComboer::Get_ShowersByBeamBunch(const vecto
 		//merge and move-emplace
 		vector<const JObject*> locMergeResult;
 		locMergeResult.reserve(locComboShowers.size() + locBunchShowers.size());
-		std::set_union(locComboShowers.begin(), locComboShowers.end(), locBunchShowers.begin(), locBunchShowers.end(), std::back_inserter(locMergeResult));
+		std::set_union(locComboShowers.begin(), locComboShowers.end(), locBunchShowers.begin(), locBunchShowers.end(), std::back_inserter(locMergeResult), DCompare_SourceObjects());
 		locShowersByBunch.emplace(locBunchesSoFar, std::move(locMergeResult));
 		Build_ParticleIndices(Gamma, locBunchesSoFar, locShowersByBunch[locBunchesSoFar], locVertexZBin);
 	}
@@ -3858,7 +3893,7 @@ void DSourceComboer::Build_ComboResumeIndices(const DSourceComboUse& locSourceCo
 	auto locComboInfo = std::get<2>(locSourceComboUse);
 
 	auto& locComboVector = *(Get_CombosSoFar(locComboingStage, dComboInfoChargeContent[locComboInfo], locChargedCombo_Presiding)[locSourceComboUse]);
-	std::sort(locComboVector.begin(), locComboVector.end());
+	std::sort(locComboVector.begin(), locComboVector.end(), DCompare_SourceCombos());
 	Build_ComboIndices(locSourceComboUse, {}, locComboVector, locComboingStage);
 
 	//register for each individual bunch: so that we can get valid combos for some input rf bunches later
@@ -3868,7 +3903,7 @@ void DSourceComboer::Build_ComboResumeIndices(const DSourceComboUse& locSourceCo
 		auto& locCombosByBeamBunch = locSourceCombosByBeamBunchByUse[locSourceComboUse];
 		for(auto& locRFPair : locCombosByBeamBunch)
 		{
-			std::sort(locRFPair.second.begin(), locRFPair.second.end());
+			std::sort(locRFPair.second.begin(), locRFPair.second.end(), DCompare_SourceCombos());
 			Build_ComboIndices(locSourceComboUse, locRFPair.first, locRFPair.second, locComboingStage);
 		}
 	}
@@ -3939,7 +3974,7 @@ const vector<const DSourceCombo*>& DSourceComboer::Get_CombosByBeamBunch(const D
 		//merge and move-emplace
 		vector<const DSourceCombo*> locMergeResult;
 		locMergeResult.reserve(locCombosSoFar.size() + locBunchCombos.size());
-		std::set_union(locCombosSoFar.begin(), locCombosSoFar.end(), locBunchCombos.begin(), locBunchCombos.end(), std::back_inserter(locMergeResult));
+		std::set_union(locCombosSoFar.begin(), locCombosSoFar.end(), locBunchCombos.begin(), locBunchCombos.end(), std::back_inserter(locMergeResult), DCompare_SourceCombos());
 		locCombosByBunch.emplace(locBunchesSoFar, std::move(locMergeResult)); //when building for 0, 1, 2 this replaces 0,1
 		Build_ComboIndices(locComboUse, locBunchesSoFar, locCombosByBunch[locBunchesSoFar], locComboingStage);
 	}

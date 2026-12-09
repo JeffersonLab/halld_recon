@@ -9,6 +9,7 @@
 #include "DTOFGeometry.h"
 #include <map>
 #include <vector>
+#include <JANA/JException.h>
 
 // Constructor
 DTOFGeometry::DTOFGeometry(const DGeometry* locGeometry) {
@@ -22,8 +23,11 @@ DTOFGeometry::DTOFGeometry(const DGeometry* locGeometry) {
   	locGeometry->Get("//composition[@name='ForwardTOF']/posXYZ[@volume='forwardTOF']/@X_Y_Z/plane[@value='0']", tof_plane0);
   	vector<double>tof_plane1;
   	locGeometry->Get("//composition[@name='ForwardTOF']/posXYZ[@volume='forwardTOF']/@X_Y_Z/plane[@value='1']", tof_plane1);
-  	CenterVPlane=tof_face[2]+tof_plane0[2]; // plane 0 (rotated, vertical bars) is the downstream plane in HDDS
+  	if(tof_face.size()<3 || tof_plane0.size()<3 || tof_plane1.size()<3)
+  		throw JException("DTOFGeometry: ForwardTOF position not found in the geometry of this run");
+  	CenterVPlane=tof_face[2]+tof_plane0[2];
   	CenterHPlane=tof_face[2]+tof_plane1[2];
+	
   	// also save position midway between the two planes
   	CenterMPlane=0.5*(CenterHPlane+CenterVPlane);
 	

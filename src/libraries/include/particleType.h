@@ -2257,7 +2257,7 @@ inline static int PDGtype(Particle_t p)
   case omega:		return  223;
   case EtaPrime:	return  331;
   case phiMeson:	return  333;
-  case a0_980:		return  9000110;
+  case a0_980:		return  9000111;
   case f0_980:		return  9010221;
   case KStar_892_0: return  313;
   case AntiKStar_892_0: return  -313;
@@ -2388,7 +2388,7 @@ inline static Particle_t PDGtoPType(int locPDG_PID)
   case 223:			return omega;
   case 331:			return EtaPrime;
   case 333:			return phiMeson;
-  case 9000110:		return a0_980;
+  case 9000111:		return a0_980;
   case 9010221:		return f0_980;
   case 313: 			return KStar_892_0;
   case -313:			return AntiKStar_892_0;

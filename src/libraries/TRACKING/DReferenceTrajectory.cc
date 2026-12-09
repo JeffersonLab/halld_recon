@@ -1104,12 +1104,13 @@ jerror_t DReferenceTrajectory::GetIntersectionWithPlane(const DVector3 &origin, 
 	}
 	
 	// If we got here then we need to try a straight line calculation
+	// (along the momentum to the plane given by origin and norm, of any orientation)
 	double p_sq=step->mom.Mag2();
-	double dz_over_pz=(origin.z()-step->origin.z())/step->mom.z();
-	double ds=sqrt(p_sq)*dz_over_pz;
-	pos.SetXYZ(step->origin.x()+dz_over_pz*step->mom.x(),
-		   step->origin.y()+dz_over_pz*step->mom.y(),
-		   origin.z());
+	double n_dot_p=norm.Dot(step->mom);
+	if(n_dot_p==0.0) return VALUE_OUT_OF_RANGE; // parallel to the plane
+	double dl_over_p=norm.Dot(origin-step->origin)/n_dot_p;
+	double ds=sqrt(p_sq)*dl_over_p;
+	pos=step->origin+dl_over_p*step->mom;
 	p_at_intersection = step->mom;
 
 	if(s){
@@ -1473,7 +1474,7 @@ double DReferenceTrajectory::DistToRT(DVector3 hit, double *s,
 	    phi=phi2;
 	    dist2=d2_2;
 	  }
-	  if (fabs(phi)<0.2){ // Check small angle approximation
+	  if (fabs(phi)>=0.2){ // Check small angle approximation
 	    return numeric_limits<double>::quiet_NaN();
 	  }
 

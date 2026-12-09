@@ -94,13 +94,12 @@ void DFDCPseudo_factory::Init()
   CHARGE_THRESHOLD=0.3;
   DELTA_X_CUT=0.5;
 
-  r2_out=ROUT_FIDUCIAL*ROUT_FIDUCIAL;
-  r2_in=RIN_FIDUCIAL*RIN_FIDUCIAL;
-
   auto app = GetApplication();
   
   app->SetDefaultParameter("FDC:ROUT_FIDUCIAL",ROUT_FIDUCIAL, "Outer fiducial radius of FDC in cm"); 
   app->SetDefaultParameter("FDC:RIN_FIDUCIAL",RIN_FIDUCIAL, "Inner fiducial radius of FDC in cm");
+  r2_out=ROUT_FIDUCIAL*ROUT_FIDUCIAL;
+  r2_in=RIN_FIDUCIAL*RIN_FIDUCIAL;
   app->SetDefaultParameter("FDC:MAX_ALLOWED_FDC_HITS",MAX_ALLOWED_FDC_HITS, "Max. number of FDC hits (includes both cathode strips and wires hits) to allow before considering event too busy to attempt FDC tracking");
   app->SetDefaultParameter("FDC:STRIP_ANODE_TIME_CUT",STRIP_ANODE_TIME_CUT, "maximum time difference between strips and wires (in ns)"); 
   app->SetDefaultParameter("FDC:CHARGE_THRESHOLD",CHARGE_THRESHOLD,"Minimum average charge on both cathode planes (in pC)");

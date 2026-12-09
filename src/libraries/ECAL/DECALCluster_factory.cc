@@ -179,6 +179,10 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
     for (unsigned int j=0;j<num_hits;j++){
       int ic=clusterHits[j].column-min_col+1;
       int ir=clusterHits[j].row-min_row+1;
+      // Two hits of one block can both join the candidate (two pulses within
+      // TIME_CUT); keep the higher-energy hit of the block in the maps used for
+      // the peaks and the time (merged candidates are not ordered by energy).
+      if (imap[ic][ir]>0 && clusterHits[imap[ic][ir]-1].E>=clusterHits[j].E) continue;
       Emap[ic][ir]=clusterHits[j].E;
       imap[ic][ir]=j+1;
       if (clusterHits[j].E>Emax){
@@ -494,7 +498,14 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
 	  if (index>0){
 	    const HitInfo &myHitInfo=clusterHits[index-1];
 	    // This peak's fitted contribution to this hit's energy
-	    double hitE_thisPeak=peaks[k].E*CalcClusterEDeriv(b,myHitInfo,peaks[k]);
+	    // Share the MEASURED hit energy among the peaks by their fitted
+	    // fractions (for a single peak this is the measured energy, as in 5.9.0)
+	    double fk=peaks[k].E*CalcClusterEDeriv(b,myHitInfo,peaks[k]);
+	    double fsum=0.;
+	    for (unsigned int m=0;m<npeaks;m++){
+	      fsum+=peaks[m].E*CalcClusterEDeriv(b,myHitInfo,peaks[m]);
+	    }
+	    double hitE_thisPeak=(fsum>0.) ? myHitInfo.E*fk/fsum : 0.;
 
 	    E5x5+=hitE_thisPeak;
 	    if (abs(my_ic-ic_peak_max)<=1 && abs(my_ir-ir_peak_max)<=1){
@@ -504,6 +515,13 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
 	      }
 	    }
 	    myCluster->AddAssociatedObject(ecal_hits[myHitInfo.id]);
+	    // a block can hold two hits of the candidate (two pulses); imap keeps one of them, associate the other too
+	    for (unsigned int jh=0;jh<clusterHits.size();jh++){
+	      if ((int)jh!=index-1 && clusterHits[jh].column-min_col+1==my_ic
+		  && clusterHits[jh].row-min_row+1==my_ir){
+		myCluster->AddAssociatedObject(ecal_hits[clusterHits[jh].id]);
+	      }
+	    }
 	  }
 	}
       }
@@ -568,7 +586,8 @@ void DECALCluster_factory::FindClusterCandidates(vector<HitInfo>&hits,
 	hits_left--;
       }
     }
-    if (clusterCandidate.size()>1){
+    // keep single-hit candidates until after the merge pass below
+    if (clusterCandidate.size()>0){
       clusterCandidates.push_back(clusterCandidate);
     }
     clusterCandidate.clear();
@@ -584,7 +603,7 @@ void DECALCluster_factory::FindClusterCandidates(vector<HitInfo>&hits,
       }
     }
   }
-  if (clusterCandidate.size()>1){
+  if (clusterCandidate.size()>0){
     clusterCandidates.push_back(clusterCandidate);
   }
 
@@ -628,6 +647,11 @@ void DECALCluster_factory::FindClusterCandidates(vector<HitInfo>&hits,
     }
     if (matched==false) iter++;
   }
+  // Drop isolated single hits that did not merge into any candidate
+  clusterCandidates.erase(remove_if(clusterCandidates.begin(),
+				    clusterCandidates.end(),
+				    [](const vector<HitInfo>&c){return c.size()<2;}),
+			  clusterCandidates.end());
 }
 
 // Fit peaks within a cluster containing a list of hits contained in hitList

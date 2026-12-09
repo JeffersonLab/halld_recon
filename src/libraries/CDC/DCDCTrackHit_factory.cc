@@ -72,6 +72,7 @@ void DCDCTrackHit_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
 
 	typedef map<string,double>::iterator iter_double;
   	vector< map<string, double> > tvals;
+	cdc_drift_table.clear();
 	if (jcalib->Get("CDC/cdc_drift_table", tvals)==false){    
 		for(unsigned int i=0; i<tvals.size(); i++){
 			map<string, double> &row = tvals[i];

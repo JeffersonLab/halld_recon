@@ -70,8 +70,10 @@ DECALGeometry::DECALGeometry(const DGeometry *geom, JCalibration *calib){
       my_row=i-21;
     }
     for (int col=col0;col<col0+ncopy;col++){
-      double offset_x=x_offsets[m_channelNumber[my_row][col]];
-      double offset_y=y_offsets[m_channelNumber[my_row][col]];
+      // /ECAL/alignment may be missing or short: no offset for a channel outside the table
+      unsigned int channel=m_channelNumber[my_row][col];
+      double offset_x=(channel<x_offsets.size())?x_offsets[channel]:0.;
+      double offset_y=(channel<y_offsets.size())?y_offsets[channel]:0.;
       double x=m_FCALx+x0+double(col-col0)*dx-offset_x;
       double y=m_FCALy+pos[1]+phi*x-offset_y; //use small angle approximation
 

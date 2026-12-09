@@ -54,6 +54,7 @@ void DChargedTrack_factory_PreSelect::Process(const std::shared_ptr<const JEvent
 	    DChargedTrack *locChargedTrack_PreSelected=new DChargedTrack();
 	    locChargedTrack_PreSelected->candidateid=locChargedTracks[loc_i]->candidateid;
 	    locChargedTrack_PreSelected->dChargedTrackHypotheses=locHypotheses;
+	    locChargedTrack_PreSelected->AddAssociatedObject(locChargedTracks[loc_i]); //source track: DMCThrownMatching is keyed by default-tag DChargedTrack
 	    Insert(locChargedTrack_PreSelected);
 	  }
 	}

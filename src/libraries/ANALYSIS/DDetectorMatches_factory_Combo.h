@@ -20,6 +20,7 @@
 #include <TOF/DTOFPoint.h>
 #include <BCAL/DBCALShower.h>
 #include <FCAL/DFCALShower.h>
+#include <ECAL/DECALShower.h>
 
 using namespace std;
 
