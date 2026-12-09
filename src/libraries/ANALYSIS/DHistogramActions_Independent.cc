@@ -3069,16 +3069,8 @@ bool DHistogramAction_EventVertex::Perform_Action(const std::shared_ptr<const JE
 	const DEventRFBunch* locEventRFBunch = NULL;
 	locEvent->GetSingle(locEventRFBunch);
 
-	//Make sure that brun() is called (to get rf period) before using.
-	//Cannot call JEvent->Get() because object may be in datastream (REST), bypassing factory brun() call.
-	//Must do here rather than in Initialize() function because this object is shared by all threads (which each have their own factory)
+	//the factory is used only for Step_TimeToNearInputTime; the beam bunch period is dBeamBunchPeriod, read from CCDB in Initialize
 	DRFTime_factory* locRFTimeFactory = dynamic_cast<DRFTime_factory*>(locEvent->GetFactory<DRFTime>());
-	// if(!locRFTimeFactory->brun_was_called())
-	// {
-	// 	locRFTimeFactory->brun(locEvent, locEvent->GetJEvent().GetRunNumber());
-	// 	locRFTimeFactory->Set_brun_called();
-	// }
-	// TODO: Come back to this!
 
 	//Get time-based tracks: use best PID FOM
 		//Note that these may not be the PIDs that were used in the fit!!!
