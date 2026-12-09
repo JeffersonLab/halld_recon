@@ -751,14 +751,17 @@ bool DCutAction_TruePID::Perform_Action(const std::shared_ptr<const JEvent>& loc
 			if((locParticles[loc_j]->PID() != dTruePID) && (dTruePID != UnknownParticle))
 				continue;
 
-			if(ParticleCharge(dTruePID) == 0)
+			// The particle's own PID: dTruePID for a typed request; for dTruePID = UnknownParticle (any type) the
+			// particle must be matched to a thrown particle of its own hypothesis
+			Particle_t locPID = locParticles[loc_j]->PID();
+			if(ParticleCharge(locPID) == 0)
 			{
 				double locMatchFOM = 0.0;
 				const DNeutralParticleHypothesis* locNeutralParticleHypothesis = static_cast<const DNeutralParticleHypothesis*>(locParticles[loc_j]);
 				auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locNeutralParticleHypothesis, locMatchFOM);
 				if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
 					return false;
-				if(((Particle_t)locMCThrown->type) != dTruePID)
+				if(((Particle_t)locMCThrown->type) != locPID)
 					return false;
 			}
 			else
@@ -768,7 +771,7 @@ bool DCutAction_TruePID::Perform_Action(const std::shared_ptr<const JEvent>& loc
 				auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locChargedTrackHypothesis, locMatchFOM);
 				if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
 					return false;
-				if(((Particle_t)locMCThrown->type) != dTruePID)
+				if(((Particle_t)locMCThrown->type) != locPID)
 					return false;
 			}
 		}
