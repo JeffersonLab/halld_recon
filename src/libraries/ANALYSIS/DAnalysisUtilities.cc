@@ -71,7 +71,7 @@ bool DAnalysisUtilities::Check_IsBDTSignalEvent(const std::shared_ptr<const JEve
 
 	//Replace omega & phi in DReaction with their decay products
 	size_t locStepIndex = 0;
-	vector<DReactionStep> locNewReactionSteps;
+	deque<DReactionStep> locNewReactionSteps; //push_back keeps the addresses of earlier elements
 	const DReaction* locCurrentReaction = locReaction;
 	DReaction locNewReaction("Interim"); //if needed
 
@@ -220,7 +220,7 @@ bool DAnalysisUtilities::Check_IsBDTSignalEvent(const std::shared_ptr<const JEve
 	//at this point, #-steps are final. If exclusive, bail if they don't match
 	if(locExclusiveMatchFlag)
 	{
-		if(locReaction->Get_NumReactionSteps() != locThrownSteps.size())
+		if(locCurrentReaction->Get_NumReactionSteps() != locThrownSteps.size())
 			return false;
 	}
 

@@ -1542,7 +1542,7 @@ void DEventWriterROOT::Fill_DataTree(const std::shared_ptr<const JEvent>& locEve
 		if(locMCReaction != NULL)
 		{
 			locTreeFillData->Fill_Array<Bool_t>("IsTrueCombo", locIsTrueComboFlags[loc_i], loc_i);
-			locTreeFillData->Fill_Array<Bool_t>("IsBDTSignalCombo", locIsTrueComboFlags[loc_i], loc_i);
+			locTreeFillData->Fill_Array<Bool_t>("IsBDTSignalCombo", locIsBDTSignalComboFlags[loc_i], loc_i);
 		}
 	}
 
