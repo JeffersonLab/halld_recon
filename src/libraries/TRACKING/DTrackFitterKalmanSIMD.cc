@@ -2818,7 +2818,7 @@ void DTrackFitterKalmanSIMD::FastStep(DVector2 &xy,double ds, double dEdx,
   if (fabs(dEdx)>EPS){
     double one_over_p_sq=one_over_p*one_over_p;
     double E=sqrt(1./one_over_p_sq+mass2); 
-    S(state_q_over_p)-=S(state_q_over_pt)*one_over_p_sq*E*dEdx*ds;    
+    S(state_q_over_pt)-=S(state_q_over_pt)*one_over_p_sq*E*dEdx*ds;    
   }
 }
 
@@ -7927,9 +7927,10 @@ jerror_t DTrackFitterKalmanSIMD::SmoothCentral(vector<pull_t>&cdc_pulls){
 	    H(state_z)=H_T(state_z);	    
 
             double Vhit=cdc_updates[id].variance;
-	    Cs=Jc*Cs*Jc.Transpose();
+	    // propagate a copy: Cs is the smoother state carried to the next step
+	    DMatrix5x5 myCs=Jc*Cs*Jc.Transpose();
             //double Vtrack = Cs.SandwichMultiply(Jc*H_T);
-	    double Vtrack=H*Cs*H_T;
+	    double Vtrack=H*myCs*H_T;
             double VRes;
 
             bool skip_ring=(my_cdchits[id]->hit->wire->ring==RING_TO_SKIP);

@@ -150,7 +150,7 @@ DReferenceTrajectory& DReferenceTrajectory::operator=(const DReferenceTrajectory
 	if(&rt == this)return *this; // protect against self copies
 
 	// Free memory if block is too small
-	if(own_swim_steps==true && max_swim_steps<rt.Nswim_steps){
+	if(own_swim_steps==true && max_swim_steps<rt.max_swim_steps){
 		delete[] swim_steps;
 		swim_steps=NULL;
 	}
@@ -294,7 +294,7 @@ void DReferenceTrajectory::FastSwim(const DVector3 &pos, const DVector3 &mom,
     double ptot=mymom.Mag();
     //    if (ploss_direction==kForward) ptot+=dP_dx*ds;
     //else ptot-=dP_dx*ds; 
-    ptot+=dP_dx*ds;
+    ptot-=dP_dx*fabs(ds);
 
     mymom.SetMag(ptot);
     stepper.SetStartingParams(q, &mypos, &mymom);
@@ -348,6 +348,11 @@ void DReferenceTrajectory::FastSwimForHitSelection(const DVector3 &pos, const DV
     double Rsq=swim_step->origin.Perp2();
     double z=swim_step->origin.Z();
     if (z>345. || z<0. || Rsq>60.*60.){
+      // fill the multiple-scattering sums of this last step too
+      swim_step->itheta02 = itheta02;
+      swim_step->itheta02s = itheta02s;
+      swim_step->itheta02s2 = itheta02s2;
+      swim_step->invX0=Nswim_steps/X0sum;
       Nswim_steps++; break;
     }
 
@@ -772,7 +777,7 @@ void DReferenceTrajectory::Swim(const DVector3 &pos, const DVector3 &mom, double
 		// Swim to next
 		double ds=stepper.Step(NULL,&swim_step->B);
 		if (cov){
-		  PropagateCovariance(ds,q,mass_sq,mom,pos,swim_step->B,mycov);
+		  PropagateCovariance(ds,q,mass_sq,swim_step->mom,swim_step->origin,swim_step->B,mycov);
 		  swim_step->cov_t_t=mycov(6,6);
 		  swim_step->cov_px_t=mycov(6,0);
 		  swim_step->cov_py_t=mycov(6,1);
@@ -868,6 +873,7 @@ jerror_t DReferenceTrajectory::GetIntersectionWithRadius(double R,
 
   if(Nswim_steps<1){
     _DBG_<<"No swim steps! You must \"Swim\" the track before calling GetIntersectionWithRadius(...)"<<endl;
+    return VALUE_OUT_OF_RANGE;
   }
   // Return early if the radius at the end of the reference trajectory is still less than R
   double outer_radius=swim_steps[Nswim_steps-1].origin.Perp();
@@ -975,7 +981,7 @@ jerror_t DReferenceTrajectory::GetIntersectionWithPlane(const DVector3 &origin, 
 	
 	// Return early if the z-position of the plane with which we are 
 	// intersecting is beyong the reference trajectory.
-	if (origin.z()>swim_steps[Nswim_steps-1].origin.z()){
+	if (Nswim_steps<1 || origin.z()>swim_steps[Nswim_steps-1].origin.z()){
 	  return VALUE_OUT_OF_RANGE;
 	}
 	// Find the closest swim step to the position where the track crosses
@@ -2208,9 +2214,9 @@ double DReferenceTrajectory::Straw_dx(const DCoordinateSystem *wire, double radi
 	// not work. Return NaN.
 	if(B.Mag()<1.0E-10)return std::numeric_limits<double>::quiet_NaN();
 	
-	double a = B.Mag();
-	double b = A.Dot(B);
-	double c = A.Mag() - radius;
+	double a = B.Mag2();
+	double b = 2.0*A.Dot(B);
+	double c = A.Mag2() - radius*radius;
 	double d = sqrt(b*b - 4.0*a*c);
 	
 	// The 2 roots should correspond to the 2 intersection points.
