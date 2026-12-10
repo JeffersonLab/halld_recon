@@ -326,6 +326,7 @@ DBCALShower_factory_IU::LoadCovarianceLookupTables(const std::shared_ptr<const J
 				ifs.open(filename);
 				if (! ifs.is_open()) {
 					jerr << " Error: Cannot open file! " << filename << endl;
+					root_lock->RootUnLock();
 					return ERROR_OPENING_EVENT_SOURCE;
 				}
 				getline(ifs, line, '\n');

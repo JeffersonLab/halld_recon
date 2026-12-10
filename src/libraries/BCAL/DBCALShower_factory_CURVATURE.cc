@@ -154,8 +154,8 @@ void DBCALShower_factory_CURVATURE::Process(const std::shared_ptr<const JEvent>&
       recon_x *= recon_E;
       recon_y *= recon_E;
       recon_theta *= recon_E;
-      recon_E *= recon_E;
       recon_t *= recon_E;
+      recon_E *= recon_E;
     }
     while (overlap.size() != 0){ // If we had an overlap, average the overlapping showers together.
       recon_x += bcal_showers[overlap.back()]->x*bcal_showers[overlap.back()]->E;
@@ -179,7 +179,7 @@ void DBCALShower_factory_CURVATURE::Process(const std::shared_ptr<const JEvent>&
     // Output new shower parameters for use in creating new showers.
     recon_showers_phi.push_back(recon_phi);
     recon_showers_theta.push_back(recon_theta*180.0/TMath::Pi());
-    recon_showers_E.push_back(recon_E);
+    recon_showers_E.push_back(recon_E/k_MeV); // the curvature tables bin the energy in MeV
     recon_showers_t.push_back(recon_t);
     bcal_showers.erase(bcal_showers.begin());
   }
@@ -356,6 +356,10 @@ void DBCALShower_factory_CURVATURE::Process(const std::shared_ptr<const JEvent>&
       overlap.pop_back();
     }
     CurvaturePoints.clear();
+    if (N_cell == 0 || total_E2 <= 0.){ // no point in the window: no shower (the averages below would be 0/0)
+      delete shower;
+      continue;
+    }
 
     // the variance of the mean of a weighted distribution is s^2/n_eff, where s^2 is the variance of the sample and n_eff is as calculated below.
     double n_eff = total_E2*total_E2/total_E2_squared;

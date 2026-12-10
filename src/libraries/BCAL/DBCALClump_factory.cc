@@ -126,7 +126,7 @@ void DBCALClump_factory::Process(const std::shared_ptr<const JEvent>& event) {
 	    (!BcalMatrixU[aft][0]) &&
 	    (!BcalMatrixU[i][1]) &&
 	    (!BcalMatrixU[aft][1]) &&
-	    (!BcalMatrixU[aft][1])){
+	    (!BcalMatrixU[bef][1])){
 	  BcalMatrixU[i][0] = NULL;
 	}
       }
@@ -135,7 +135,7 @@ void DBCALClump_factory::Process(const std::shared_ptr<const JEvent>& event) {
 	    (!BcalMatrixD[aft][0]) &&
 	    (!BcalMatrixD[i][1]) &&
 	    (!BcalMatrixD[aft][1]) &&
-	    (!BcalMatrixD[aft][1])){
+	    (!BcalMatrixD[bef][1])){
 	  BcalMatrixD[i][0] = NULL;
 	}		
       }
@@ -147,7 +147,7 @@ void DBCALClump_factory::Process(const std::shared_ptr<const JEvent>& event) {
 	    (!BcalMatrixU[aft][1]) &&
 	    (!BcalMatrixU[i][2]) &&
 	    (!BcalMatrixU[aft][2]) &&
-	    (!BcalMatrixU[aft][2])){
+	    (!BcalMatrixU[bef][2])){
 	  BcalMatrixU[i][1] = NULL;
 	}
       }
@@ -156,7 +156,7 @@ void DBCALClump_factory::Process(const std::shared_ptr<const JEvent>& event) {
 	    (!BcalMatrixD[aft][1]) &&
 	    (!BcalMatrixD[i][2]) &&
 	    (!BcalMatrixD[aft][2]) &&
-	    (!BcalMatrixD[aft][2])){
+	    (!BcalMatrixD[bef][2])){
 	  BcalMatrixD[i][1] = NULL;
 	}		
       }
@@ -168,7 +168,7 @@ void DBCALClump_factory::Process(const std::shared_ptr<const JEvent>& event) {
 	    (!BcalMatrixU[aft][2]) &&
 	    (!BcalMatrixU[i][3]) &&
 	    (!BcalMatrixU[aft][3]) &&
-	    (!BcalMatrixU[aft][3])){
+	    (!BcalMatrixU[bef][3])){
 	  BcalMatrixU[i][2] = NULL;
 	}
       }
@@ -177,7 +177,7 @@ void DBCALClump_factory::Process(const std::shared_ptr<const JEvent>& event) {
 	    (!BcalMatrixD[aft][2]) &&
 	    (!BcalMatrixD[i][3]) &&
 	    (!BcalMatrixD[aft][3]) &&
-	    (!BcalMatrixD[aft][3])){
+	    (!BcalMatrixD[bef][3])){
 	  BcalMatrixD[i][2] = NULL;
 	}		
       }
@@ -189,7 +189,7 @@ void DBCALClump_factory::Process(const std::shared_ptr<const JEvent>& event) {
 	    (!BcalMatrixU[aft][3]) &&
 	    (!BcalMatrixU[i][2]) &&
 	    (!BcalMatrixU[aft][2]) &&
-	    (!BcalMatrixU[aft][2])){
+	    (!BcalMatrixU[bef][2])){
 	  BcalMatrixU[i][3] = NULL;
 	}
       }
@@ -198,7 +198,7 @@ void DBCALClump_factory::Process(const std::shared_ptr<const JEvent>& event) {
 	    (!BcalMatrixD[aft][3]) &&
 	    (!BcalMatrixD[i][2]) &&
 	    (!BcalMatrixD[aft][2]) &&
-	    (!BcalMatrixD[aft][2])){
+	    (!BcalMatrixD[bef][2])){
 	  BcalMatrixD[i][3] = NULL;
 	}		
       }
