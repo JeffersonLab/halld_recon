@@ -846,6 +846,8 @@ void DEventWriterROOT::Create_Branches_PIMU(DTreeBranchRegister& locBranchRegist
 
 	string locParticleBranchName = "PIMUFeatures";
 
+	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName,"Chamber6_FID"),locArraySizeString,dInitNumTrackArraySize);
+
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName,"FCAL_E1E9"),locArraySizeString,dInitNumTrackArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName,"FCAL_DOCA"),locArraySizeString,dInitNumTrackArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName,"FCAL_NumBlocks"),locArraySizeString,dInitNumTrackArraySize);
@@ -1551,17 +1553,18 @@ void DEventWriterROOT::Fill_DataTree(const std::shared_ptr<const JEvent>& locEve
 	std::vector<const DChargedTrackHypothesis*> locChargedHyposMatched;
 	FCALSingleHitVals fcal_single_hit_vals_plus,fcal_single_hit_vals_minus;
 	vector<const DFCALHit*> fcal_matched_hits_plus, fcal_matched_hits_minus;
+	bool c6fid;
 
 	locTreeFillData->Fill_Single<UInt_t>("NumChargedHypos", UInt_t(locChargedTrackHypotheses.size()));
 	for(size_t loc_i = 0; loc_i < locChargedTrackHypotheses.size(); ++loc_i){
 		Fill_ChargedHypo(locTreeFillData, loc_i, locChargedTrackHypotheses[loc_i], locMCThrownMatching, locThrownIndexMap, locDetectorMatches, locKinFitType);
 		//CPP PIMU Features for Neural Net
 		const DChargedTrackHypothesis* matchedTrack;
-		Calculate_PIMUFeatures(locTreeFillData,loc_i, locEvent, locChargedTrackHypotheses[loc_i],locChargedTrackHypotheses.size(), chamberWireDiffs,matchedTrack,fcal_matched_hits_plus,fcal_matched_hits_minus,fcal_single_hit_vals_plus,fcal_single_hit_vals_minus);
+		Calculate_PIMUFeatures(locTreeFillData,loc_i, locEvent, locChargedTrackHypotheses[loc_i],locChargedTrackHypotheses.size(), chamberWireDiffs,matchedTrack,fcal_matched_hits_plus,fcal_matched_hits_minus,fcal_single_hit_vals_plus,fcal_single_hit_vals_minus,c6fid);
 		locChargedHyposMatched.push_back(matchedTrack);
 	}
 	if(locChargedHyposMatched.size() == 2 && chamberWireDiffs.size() != 0){
-		Fill_PIMUFeatures(locTreeFillData,locChargedTrackHypotheses.size(),locChargedHyposMatched,chamberWireDiffs,fcal_matched_hits_plus,fcal_matched_hits_minus,fcal_single_hit_vals_plus,fcal_single_hit_vals_minus);
+		Fill_PIMUFeatures(locTreeFillData,locChargedTrackHypotheses.size(),locChargedHyposMatched,chamberWireDiffs,fcal_matched_hits_plus,fcal_matched_hits_minus,fcal_single_hit_vals_plus,fcal_single_hit_vals_minus,c6fid);
 	}
 
 	//INDEPENDENT NEUTRAL PARTICLES
@@ -2255,7 +2258,7 @@ void DEventWriterROOT::Fill_ChargedHypo(DTreeFillData* locTreeFillData, unsigned
 		fillTreeParticleErrMBranches(locTreeFillData, locParticleBranchName, locChargedTrackHypothesis, locArrayIndex);
 }
 
-void DEventWriterROOT::Calculate_PIMUFeatures(DTreeFillData* locTreeFillData, unsigned int locArrayIndex, const std::shared_ptr<const JEvent>& event, const DChargedTrackHypothesis* locChargedTrackHypothesis,int numTracks,std::map<MWPCKey,std::map<int,double>>& cWireDiff,const DChargedTrackHypothesis*& locCT, vector<const DFCALHit*>& locFCALMatchedHitsPlus,vector<const DFCALHit*>& locFCALMatchedHitsMinus, FCALSingleHitVals& fcal_single_hit_vals_plus,FCALSingleHitVals& fcal_single_hit_vals_minus) const {
+void DEventWriterROOT::Calculate_PIMUFeatures(DTreeFillData* locTreeFillData, unsigned int locArrayIndex, const std::shared_ptr<const JEvent>& event, const DChargedTrackHypothesis* locChargedTrackHypothesis,int numTracks,std::map<MWPCKey,std::map<int,double>>& cWireDiff,const DChargedTrackHypothesis*& locCT, vector<const DFCALHit*>& locFCALMatchedHitsPlus,vector<const DFCALHit*>& locFCALMatchedHitsMinus, FCALSingleHitVals& fcal_single_hit_vals_plus,FCALSingleHitVals& fcal_single_hit_vals_minus, bool& c6fid) const {
 	
 	bool trackCount = false;
 	if(numTracks == 2) trackCount = true;
@@ -2335,6 +2338,13 @@ void DEventWriterROOT::Calculate_PIMUFeatures(DTreeFillData* locTreeFillData, un
 	std::map<int,double> chamber1Diff,chamber2Diff,chamber3Diff,chamber4Diff,chamber5Diff,chamber6Diff;
 	if(DCPPSelect::ComputeSingleTrackMWPCWireResiduals(locFMWPCHits,mwpcProjections,recP4.E(),trackInChamber6,trackq,chamber1Diff,chamber2Diff,chamber3Diff,chamber4Diff,chamber5Diff,chamber6Diff)) projMWPCFlag = true;
 
+	c6fid = false;
+	if(trackq < 0.0){
+		if(DCPPSelect::CheckTrackinMWPCFiducial_CPP(mwpcProjections.at(MWPCKey::fmwpc6_proj_minus))) c6fid = true;
+	}else{
+		if(DCPPSelect::CheckTrackinMWPCFiducial_CPP(mwpcProjections.at(MWPCKey::fmwpc6_proj_plus))) c6fid = true;
+	}
+
 	if(trackq > 0.0){
 		cWireDiff[MWPCKey::fmwpc1_proj_plus] = chamber1Diff;
 		cWireDiff[MWPCKey::fmwpc2_proj_plus] = chamber2Diff;
@@ -2354,7 +2364,7 @@ void DEventWriterROOT::Calculate_PIMUFeatures(DTreeFillData* locTreeFillData, un
 	locCT = locChargedTrackHypothesis;
 }
 
-void DEventWriterROOT::Fill_PIMUFeatures(DTreeFillData* locTreeFillData, int numTracks,std::vector<const DChargedTrackHypothesis*> locCT,std::map<MWPCKey,std::map<int,double>>& cWireDiff,vector<const DFCALHit*>& locFCALMatchedHitsPlus,vector<const DFCALHit*>& locFCALMatchedHitsMinus, FCALSingleHitVals& fcal_single_hit_vals_plus,FCALSingleHitVals& fcal_single_hit_vals_minus) const 
+void DEventWriterROOT::Fill_PIMUFeatures(DTreeFillData* locTreeFillData, int numTracks,std::vector<const DChargedTrackHypothesis*> locCT,std::map<MWPCKey,std::map<int,double>>& cWireDiff,vector<const DFCALHit*>& locFCALMatchedHitsPlus,vector<const DFCALHit*>& locFCALMatchedHitsMinus, FCALSingleHitVals& fcal_single_hit_vals_plus,FCALSingleHitVals& fcal_single_hit_vals_minus,bool& c6fid) const 
 {
 	string locParticleBranchName = "PIMUFeatures";
 
@@ -2416,6 +2426,10 @@ void DEventWriterROOT::Fill_PIMUFeatures(DTreeFillData* locTreeFillData, int num
 		single_numblocks_minus = locFCALMatchedHitsMinus.size();
 		single_energy_minus = locFCALMatchedHitsMinus[0]->E;
 	}
+
+	
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName,"Chamber6_FID"),static_cast<Float_t>(c6fid),0);
+	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName,"Chamber6_FID"),static_cast<Float_t>(c6fid),1);
 	
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName,"FCAL_E1E9"),single_e1e9_plus,0);
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName,"FCAL_DOCA"),single_doca_plus,0);
