@@ -188,7 +188,7 @@ void DTrackTimeBased_factory_StraightLine::Process(const std::shared_ptr<const J
 		 t0_detector);
 
     // Fit the track using the list of hits we gathered above
-    if (fitter->FitTrack(pos,dir,1.,0.,t0,t0_detector)==DTrackFitter::kFitSuccess){
+    if (fitter->FitTrack(pos,dir,1.,0.,t0,Quiet_NaN,t0_detector)==DTrackFitter::kFitSuccess){
       DTrackTimeBased *timebased_track = new DTrackTimeBased();
       timebased_track->candidateid=track->candidateid;
       *static_cast<DTrackingData*>(timebased_track) = fitter->GetFitParameters();
