@@ -10,6 +10,7 @@
 #endif
 
 #include "DMCThrownMatching_factory.h"
+#include <unordered_map>
 #include "TMath.h"
 #include <DANA/DEvent.h>
 
@@ -342,7 +343,7 @@ void DMCThrownMatching_factory::Find_GenReconMatches_BCALShowers(const std::shar
 	{
 		for(size_t loc_j = 0; loc_j < locMCThrowns.size(); ++loc_j)
 		{
-			if(locBCALTruthShowers[loc_i]->track != locMCThrowns[loc_j]->myid)
+			if(locBCALTruthShowers[loc_i]->itrack != locMCThrowns[loc_j]->myid) //itrack is the thrown id (DBCALTruthShower.h:11); track is the Geant4 track number
 				continue;
 			locBCALTruthToMCThrownMap[locBCALTruthShowers[loc_i]] = locMCThrowns[loc_j];
 			break;
@@ -532,7 +533,23 @@ void DMCThrownMatching_factory::Find_GenReconMatches_ChargedHypo(const vector<co
 		cout << "START IT!" << endl;
 
 	//calculate weighted num-matched hits
-	set<pair<double, pair<const DMCThrown*, const DChargedTrackHypothesis*> > > locParticleMatches;
+	//order of equal FOMs: by the position in the input vectors (earlier first), not by the object addresses, which change from run to run
+	unordered_map<const DMCThrown*, size_t> locThrownIndexMap;
+	for(size_t loc_k = 0; loc_k < locMCThrownVector.size(); ++loc_k)
+		locThrownIndexMap.emplace(locMCThrownVector[loc_k], loc_k);
+	unordered_map<const DChargedTrackHypothesis*, size_t> locHypoIndexMap;
+	for(size_t loc_k = 0; loc_k < locChargedTrackHypothesisVector.size(); ++loc_k)
+		locHypoIndexMap.emplace(locChargedTrackHypothesisVector[loc_k], loc_k);
+	auto locMatchLess = [&](const pair<double, pair<const DMCThrown*, const DChargedTrackHypothesis*> >& lhs, const pair<double, pair<const DMCThrown*, const DChargedTrackHypothesis*> >& rhs) -> bool
+	{
+		if(lhs.first != rhs.first)
+			return lhs.first < rhs.first;
+		auto locLHSThrown = locThrownIndexMap.at(lhs.second.first), locRHSThrown = locThrownIndexMap.at(rhs.second.first);
+		if(locLHSThrown != locRHSThrown)
+			return locLHSThrown > locRHSThrown; //the loop below runs from the greatest: earlier objects win ties
+		return locHypoIndexMap.at(lhs.second.second) > locHypoIndexMap.at(rhs.second.second);
+	};
+	set<pair<double, pair<const DMCThrown*, const DChargedTrackHypothesis*> >, decltype(locMatchLess)> locParticleMatches(locMatchLess);
 	for(size_t loc_j = 0; loc_j < locChargedTrackHypothesisVector.size(); ++loc_j)
 	{
 		const DChargedTrackHypothesis* locChargedTrackHypothesis = locChargedTrackHypothesisVector[loc_j];
@@ -567,10 +584,9 @@ void DMCThrownMatching_factory::Find_GenReconMatches_ChargedHypo(const vector<co
 		return; //nothing to set
 
 	//loop over sets, save the best matches //sorted from least to greatest
-	set<pair<double, pair<const DMCThrown*, const DChargedTrackHypothesis*> > >::iterator locIterator = locParticleMatches.end();
 	set<const DMCThrown*> locMatchedThrowns;
 	set<const DChargedTrackHypothesis*> locMatchedHypotheses;
-	for(--locIterator; locIterator != locParticleMatches.begin(); --locIterator)
+	for(auto locIterator = locParticleMatches.rbegin(); locIterator != locParticleMatches.rend(); ++locIterator) //includes the lowest-FOM entry
 	{
 		double locMatchFOM = locIterator->first;
 		const DMCThrown* locMCThrown = locIterator->second.first;
@@ -656,7 +672,23 @@ void DMCThrownMatching_factory::Find_GenReconMatches_NeutralHypo(const vector<co
 	}
 
 	//calculate match FOMs
-	set<pair<double, pair<const DMCThrown*, const DNeutralParticleHypothesis*> > > locParticleMatches;
+	//order of equal FOMs: by the position in the input vectors (earlier first), not by the object addresses, which change from run to run
+	unordered_map<const DMCThrown*, size_t> locThrownIndexMap;
+	for(size_t loc_k = 0; loc_k < locMCThrownVector.size(); ++loc_k)
+		locThrownIndexMap.emplace(locMCThrownVector[loc_k], loc_k);
+	unordered_map<const DNeutralParticleHypothesis*, size_t> locHypoIndexMap;
+	for(size_t loc_k = 0; loc_k < locNeutralParticleHypothesisVector.size(); ++loc_k)
+		locHypoIndexMap.emplace(locNeutralParticleHypothesisVector[loc_k], loc_k);
+	auto locMatchLess = [&](const pair<double, pair<const DMCThrown*, const DNeutralParticleHypothesis*> >& lhs, const pair<double, pair<const DMCThrown*, const DNeutralParticleHypothesis*> >& rhs) -> bool
+	{
+		if(lhs.first != rhs.first)
+			return lhs.first < rhs.first;
+		auto locLHSThrown = locThrownIndexMap.at(lhs.second.first), locRHSThrown = locThrownIndexMap.at(rhs.second.first);
+		if(locLHSThrown != locRHSThrown)
+			return locLHSThrown > locRHSThrown; //the loop below runs from the greatest: earlier objects win ties
+		return locHypoIndexMap.at(lhs.second.second) > locHypoIndexMap.at(rhs.second.second);
+	};
+	set<pair<double, pair<const DMCThrown*, const DNeutralParticleHypothesis*> >, decltype(locMatchLess)> locParticleMatches(locMatchLess);
 	for(size_t loc_i = 0; loc_i < locMCThrownVector.size(); ++loc_i)
 	{
 		const DMCThrown* locMCThrown = locMCThrownVector[loc_i];
@@ -688,10 +720,9 @@ void DMCThrownMatching_factory::Find_GenReconMatches_NeutralHypo(const vector<co
 		return; //nothing to set
 
 	//loop over sets, save the best matches //sorted from least to greatest
-	set<pair<double, pair<const DMCThrown*, const DNeutralParticleHypothesis*> > >::iterator locIterator = locParticleMatches.end();
 	set<const DMCThrown*> locMatchedThrowns;
 	set<const DNeutralParticleHypothesis*> locMatchedHypotheses;
-	for(--locIterator; locIterator != locParticleMatches.begin(); --locIterator)
+	for(auto locIterator = locParticleMatches.rbegin(); locIterator != locParticleMatches.rend(); ++locIterator) //includes the lowest-FOM entry
 	{
 		double locMatchFOM = locIterator->first;
 		const DMCThrown* locMCThrown = locIterator->second.first;
