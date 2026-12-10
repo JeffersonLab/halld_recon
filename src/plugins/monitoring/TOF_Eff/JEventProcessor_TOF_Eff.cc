@@ -314,15 +314,21 @@ void JEventProcessor_TOF_Eff::Process(const std::shared_ptr<const JEvent> &locEv
 			//TOFPaddle: Horizontal
 			if(locBestPaddleDeltaY <= dMinTOFPaddleMatchDistance) //horizontal match
 			{
-				dHist_TOFPaddleHorizontalPaddleVsTrackX_HasHit_North->Fill(locProjectedTOFIntersection.X(), locProjectedHorizontalBar);
-				dHist_TOFPaddleHorizontalPaddleVsTrackX_HasHit_South->Fill(locProjectedTOFIntersection.X(), locProjectedHorizontalBar);
+				//Calc_NearestHit: 1-44 both ends, 101-144 North only, 201-244 South only
+				if(locNearestTOFHitHorizontal < 200)
+					dHist_TOFPaddleHorizontalPaddleVsTrackX_HasHit_North->Fill(locProjectedTOFIntersection.X(), locProjectedHorizontalBar);
+				if((locNearestTOFHitHorizontal < 100) || (locNearestTOFHitHorizontal > 200))
+					dHist_TOFPaddleHorizontalPaddleVsTrackX_HasHit_South->Fill(locProjectedTOFIntersection.X(), locProjectedHorizontalBar);
 			}
 
 			//TOFPaddle: Vertical
 			if(locBestPaddleDeltaX <= dMinTOFPaddleMatchDistance) //vertical match
 			{
-				dHist_TOFPaddleTrackYVsVerticalPaddle_HasHit_Top->Fill(locProjectedVerticalBar, locProjectedTOFIntersection.Y());
-				dHist_TOFPaddleTrackYVsVerticalPaddle_HasHit_Bottom->Fill(locProjectedVerticalBar, locProjectedTOFIntersection.Y());
+				//Calc_NearestHit: 1-44 both ends, 101-144 Top only, 201-244 Bottom only
+				if(locNearestTOFHitVertical < 200)
+					dHist_TOFPaddleTrackYVsVerticalPaddle_HasHit_Top->Fill(locProjectedVerticalBar, locProjectedTOFIntersection.Y());
+				if((locNearestTOFHitVertical < 100) || (locNearestTOFHitVertical > 200))
+					dHist_TOFPaddleTrackYVsVerticalPaddle_HasHit_Bottom->Fill(locProjectedVerticalBar, locProjectedTOFIntersection.Y());
 			}
 
 			//TOFPoint

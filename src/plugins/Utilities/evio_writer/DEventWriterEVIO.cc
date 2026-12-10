@@ -338,14 +338,16 @@ bool DEventWriterEVIO::Open_OutputFile(const std::shared_ptr<const JEvent>& locE
         if(currentEventSource != locEventSource) {
             currentEventSource = locEventSource;
 
-            // first clear all of the objects being referenced
+            // first stop each output thread: it flushes the events still queued and exits
+            for( auto entry : Get_EVIOOutputters() ) {
+                entry.second->Quit();
+                pthread_join(Get_EVIOOutputThreads()[entry.first], NULL);
+            }
+            // then free the objects the threads were using
             for( auto entry : Get_EVIOOutputters() )
                 delete entry.second;
             for( auto entry : Get_EVIOBufferWriters() )
                 delete entry.second;
-            // and close the threads so that they don't use extra CPU with their idle spin-locks
-            for( auto entry : Get_EVIOOutputThreads() )
-                pthread_cancel(entry.second);
 
             // now clear all of the entries in these maps
             Get_EVIOOutputters().clear();

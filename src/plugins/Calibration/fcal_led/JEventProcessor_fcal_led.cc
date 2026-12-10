@@ -229,7 +229,7 @@ void JEventProcessor_fcal_led::Process(const std::shared_ptr<const JEvent>& even
     }
     if (m_do_tree) {
       dTreeFill.Fill_Single<Int_t>("nHits", m_nHits);
-      dTreeFill.Fill_Single<Int_t>("eTot", m_integTot);
+      dTreeFill.Fill_Single<Float_t>("eTot", m_integTot);
     }
     lockService->RootFillLock(this);
     h_integTot->Fill(m_integTot);

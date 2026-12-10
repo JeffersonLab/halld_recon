@@ -1192,6 +1192,7 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 			const DLorentzVector &Kmmom = hypoth2->lorentzMomentum();
 			DLorentzVector phimom(Kpmom + Kmmom);
 
+			bool locFilled = false;
 			for(auto locBeamPhoton : locBeamPhotons_InTime)
 			  {
 			    //for exclusive phi: require at least one beam photon in time with missing mass squared near 0
@@ -1217,6 +1218,7 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 				if(fabs(locMissingP4.M2()) > 0.01)
 				  continue;
 				dKp_Km->Fill(phimom.M());
+				locFilled = true;
 				break;
 			      }
 			    }
@@ -1228,6 +1230,7 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 			      dKp_Km->Fill(phimom.M());
 			      break;
 			    }
+			    if(locFilled) break; // one fill per candidate, whatever the number of matching in-time beam photons
 			  }
 		}
 	}
@@ -1262,6 +1265,7 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 			const DLorentzVector &PiMinusmom = hypoth2->lorentzMomentum();
 			DLorentzVector LambdaP4(Protonmom + PiMinusmom);
 
+			bool locFilled = false;
 			for(auto locBeamPhoton : locBeamPhotons_InTime)
 			  {
 			    //for exclusive phi: require at least one beam photon in time with missing mass squared near 0
@@ -1287,9 +1291,11 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 				if(fabs(locMissingP4.M2()) > 0.01)
 				  continue;
 				dpim_proton->Fill(LambdaP4.M());
+				locFilled = true;
 				break;
 			      }
 			    }
+			    if(locFilled) break; // one fill per candidate, whatever the number of matching in-time beam photons
 			  }
 		}
 	}
@@ -1324,6 +1330,7 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 			const DLorentzVector &PiMinusmom = hypoth2->lorentzMomentum();
 			DLorentzVector LambdaP4(Protonmom + PiMinusmom);
 
+			bool locFilled = false;
 			for(auto locBeamPhoton : locBeamPhotons_InTime)
 			  {
 			    //for exclusive phi: require at least one beam photon in time with missing mass squared near 0
@@ -1373,10 +1380,12 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 				    if(locKShortP4.M()<0.4 || locKShortP4.M()>0.6)
 				      continue;
 				    dpim_proton_Kshort->Fill(LambdaP4.M());
+				    locFilled = true;
 				    break;
 				}
 			      }
 			    }
+			    if(locFilled) break; // one fill per candidate, whatever the number of matching in-time beam photons
 			  }
 		}
 	}

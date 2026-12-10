@@ -192,10 +192,12 @@ void JEventProcessor_TS_scaler::Process(const std::shared_ptr<const JEvent>& loc
 		return;
 	
 	// check if event has L1 trigger information
-	const DL1Trigger *locL1Trigger = NULL;
-	locEvent->GetSingle(locL1Trigger);
-	if(!locL1Trigger)
+	// JANA2 GetSingle throws when the factory is empty (simulation has no DL1Trigger): test the list instead
+	vector<const DL1Trigger*> locL1Triggers;
+	locEvent->Get(locL1Triggers);
+	if(locL1Triggers.empty())
 		return;
+	const DL1Trigger *locL1Trigger = locL1Triggers[0];
 
 	// get trigger masks and count triggers
 	uint32_t trig_mask = locL1Trigger->trig_mask;

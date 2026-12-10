@@ -434,6 +434,7 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 	  		uint32_t crate = firstCrate + i;
 	  		
 	  		auto ref_hist = (TH1I*)ref_file->Get(Form("FCAL_LED_shifts/crate_times_%i",crate));
+			if(ref_hist == NULL) continue;
 			// reference time
 			double reference_time = ref_hist->GetMean();
 	  		double time =  m_crateTimes[crate]->GetMean();
@@ -452,6 +453,7 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 	  		uint32_t slot = slotTimeEntry.first.second;
 	  		
 	  		auto ref_hist = (TH1I*)ref_file->Get(Form("FCAL_LED_shifts/slot_times_c%i_s%i",crate,slot));
+			if(ref_hist == NULL) continue;
 			// reference time
 			double reference_time = ref_hist->GetMean();
 	  		double time =  slotTimeEntry.second->GetMean();
@@ -492,9 +494,11 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 			} else {
 				auto ref_hist = (TH1I*)ref_file->Get(Form("FCAL_LED_shifts/channel_times_%i",i));
 				// reference time
+				if(ref_hist != NULL) {
 				double reference_time = ref_hist->GetMean();
 	  			double time = m_channelTimes[i]->GetMean();
 	  			adc_shift = CalcADCShift(reference_time, time);
+				}
 			}
 			
 			// histogram the results for monitoring purposes
