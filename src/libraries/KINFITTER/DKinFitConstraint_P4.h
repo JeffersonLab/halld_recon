@@ -25,7 +25,7 @@ class DKinFitConstraint_P4 : public DKinFitConstraint
 		TVector3 Get_InitP3Guess(void) const{return dInitP3Guess;};
 		void Set_InitP3Guess(const TVector3& locInitP3Guess){dInitP3Guess = locInitP3Guess;};
 
-		int Get_FIndex(void) const{return dFIndex;}
+		char Get_FIndex(void) const{return dFIndex;}
 		set<shared_ptr<DKinFitParticle>> Get_InitialParticles(void) const{return dInitialParticles;};
 		set<shared_ptr<DKinFitParticle>> Get_FinalParticles(void) const{return dFinalParticles;};
 
@@ -42,12 +42,12 @@ class DKinFitConstraint_P4 : public DKinFitConstraint
 
 	private:
 
-		void Set_FIndex(int locFIndex){dFIndex = locFIndex;}
+		void Set_FIndex(char locFIndex){dFIndex = locFIndex;}
 
 		void Set_InitialParticles(const set<shared_ptr<DKinFitParticle>>& locInitialParticles){dInitialParticles = locInitialParticles;}
 		void Set_FinalParticles(const set<shared_ptr<DKinFitParticle>>& locFinalParticles){dFinalParticles = locFinalParticles;}
 
-		int dFIndex; //starting row index of the equation(s) corresponding to these constraints in the dF matrix term
+		char dFIndex; //starting row index of the equation(s) corresponding to these constraints in the dF matrix term
 		set<shared_ptr<DKinFitParticle>> dInitialParticles;
 		set<shared_ptr<DKinFitParticle>> dFinalParticles;
 
