@@ -29,7 +29,7 @@ class DKinFitConstraint_Vertex : public DKinFitConstraint
 
 		TVector3 Get_CommonVertex(void) const;
 		int Get_CommonVxParamIndex(void) const;
-		int Get_FIndex(const shared_ptr<DKinFitParticle>& locKinFitParticle) const;
+		char Get_FIndex(const shared_ptr<DKinFitParticle>& locKinFitParticle) const;
 
 		virtual set<shared_ptr<DKinFitParticle>> Get_AllConstrainingParticles(void) const{return dFullConstrainParticles;}
 		set<shared_ptr<DKinFitParticle>> Get_FullConstrainParticles(void) const{return dFullConstrainParticles;}
@@ -43,7 +43,7 @@ class DKinFitConstraint_Vertex : public DKinFitConstraint
 
 	protected:
 
-		void Set_FIndex(const shared_ptr<DKinFitParticle>& locKinFitParticle, int locFIndex){dConstraintEquationParticleMap[locKinFitParticle] = locFIndex;}
+		void Set_FIndex(const shared_ptr<DKinFitParticle>& locKinFitParticle, char locFIndex){dConstraintEquationParticleMap[locKinFitParticle] = locFIndex;}
 		void Set_CommonVxParamIndex(int locCommonVxParamIndex);
 		virtual void Set_CommonVertex(const TVector3& locVertex);
 
@@ -54,7 +54,7 @@ class DKinFitConstraint_Vertex : public DKinFitConstraint
 		set<shared_ptr<DKinFitParticle>> dNoConstrainParticles; //missing particles, decaying particles, & neutral showers //fit vertex is set for these
 
 		//key is particle, value is the constraint equation index
-		map<shared_ptr<DKinFitParticle>, int> dConstraintEquationParticleMap;
+		map<shared_ptr<DKinFitParticle>, char> dConstraintEquationParticleMap;
 
 		TVector3 dInitVertexGuess;
 };
@@ -84,7 +84,7 @@ inline void DKinFitConstraint_Vertex::Release(void)
 	dConstraintEquationParticleMap.clear();
 }
 
-inline int DKinFitConstraint_Vertex::Get_FIndex(const shared_ptr<DKinFitParticle>& locKinFitParticle) const
+inline char DKinFitConstraint_Vertex::Get_FIndex(const shared_ptr<DKinFitParticle>& locKinFitParticle) const
 {
 	auto locIterator = dConstraintEquationParticleMap.find(locKinFitParticle);
 	if(locIterator == dConstraintEquationParticleMap.end())
