@@ -41,6 +41,18 @@ class DKinFitConstraint_P4;
 class DKinFitConstraint_Mass;
 class DKinFitUtils_GlueX;
 
+//R7-27: sets and maps of particles follow the creation order (DKinFitUtils), not the heap address (which changes from run to run);
+//declared before the class because the class itself holds sets of particles
+class DKinFitParticle;
+inline bool DKinFit_CreationLess(const DKinFitParticle* lhs, const DKinFitParticle* rhs);
+namespace std
+{
+	template<> struct less<shared_ptr<DKinFitParticle>> {bool operator()(const shared_ptr<DKinFitParticle>& lhs, const shared_ptr<DKinFitParticle>& rhs) const{return DKinFit_CreationLess(lhs.get(), rhs.get());}};
+	template<> struct less<shared_ptr<const DKinFitParticle>> {bool operator()(const shared_ptr<const DKinFitParticle>& lhs, const shared_ptr<const DKinFitParticle>& rhs) const{return DKinFit_CreationLess(lhs.get(), rhs.get());}};
+	template<> struct less<const DKinFitParticle*> {bool operator()(const DKinFitParticle* lhs, const DKinFitParticle* rhs) const{return DKinFit_CreationLess(lhs, rhs);}};
+	template<> struct less<DKinFitParticle*> {bool operator()(const DKinFitParticle* lhs, const DKinFitParticle* rhs) const{return DKinFit_CreationLess(lhs, rhs);}};
+}
+
 class DKinFitParticle : public DResettable
 {
 	friend class DKinFitter;
@@ -51,6 +63,12 @@ class DKinFitParticle : public DResettable
 	friend class DKinFitConstraint_Mass;
 	friend class DKinFitUtils_GlueX;
 
+	public:
+		//R7-27: order of creation (DKinFitUtils), used to order sets and maps of particles instead of their address
+		size_t Get_CreationIndex(void) const{return dCreationIndex;}
+		void Set_CreationIndex(size_t locCreationIndex){dCreationIndex = locCreationIndex;}
+	private:
+		size_t dCreationIndex = 0;
 	public:
 
 		//STRUCTORS
@@ -85,12 +103,12 @@ class DKinFitParticle : public DResettable
 		void Set_CommonTime(double locCommonTime){dCommonSpacetimeVertex.SetT(locCommonTime);}
 		void Set_CommonSpacetimeVertex(TLorentzVector locCommonSpacetimeVertex){dCommonSpacetimeVertex = locCommonSpacetimeVertex;}
 
-		void Set_PxParamIndex(char locPxParamIndex){dPxParamIndex = locPxParamIndex;}
-		void Set_VxParamIndex(char locVxParamIndex){dVxParamIndex = locVxParamIndex;}
-		void Set_TParamIndex(char locTParamIndex){dTParamIndex = locTParamIndex;}
-		void Set_CommonVxParamIndex(char locCommonVxParamIndex){dCommonVxParamIndex = locCommonVxParamIndex;}
-		void Set_CommonTParamIndex(char locCommonTParamIndex){dCommonTParamIndex = locCommonTParamIndex;}
-		void Set_EParamIndex(char locEParamIndex){dEParamIndex = locEParamIndex;}
+		void Set_PxParamIndex(int locPxParamIndex){dPxParamIndex = locPxParamIndex;}
+		void Set_VxParamIndex(int locVxParamIndex){dVxParamIndex = locVxParamIndex;}
+		void Set_TParamIndex(int locTParamIndex){dTParamIndex = locTParamIndex;}
+		void Set_CommonVxParamIndex(int locCommonVxParamIndex){dCommonVxParamIndex = locCommonVxParamIndex;}
+		void Set_CommonTParamIndex(int locCommonTParamIndex){dCommonTParamIndex = locCommonTParamIndex;}
+		void Set_EParamIndex(int locEParamIndex){dEParamIndex = locEParamIndex;}
 
 		void Set_IsNeutralShowerFlag(bool locIsNeutralShowerFlag){dIsNeutralShowerFlag = locIsNeutralShowerFlag;}
 		void Set_VertexConstraintFlag(unsigned char locVertexConstraintFlag){dVertexConstraintFlag = locVertexConstraintFlag;}
@@ -131,12 +149,12 @@ class DKinFitParticle : public DResettable
 
 		bool Get_VertexP4AtProductionVertex(void) const{return dVertexP4AtProductionVertex;}
 
-		char Get_PxParamIndex(void) const{return dPxParamIndex;}
-		char Get_VxParamIndex(void) const{return dVxParamIndex;}
-		char Get_TParamIndex(void) const{return dTParamIndex;}
-		char Get_CommonVxParamIndex(void) const{return dCommonVxParamIndex;}
-		char Get_CommonTParamIndex(void) const{return dCommonTParamIndex;}
-		char Get_EParamIndex(void) const{return dEParamIndex;}
+		int Get_PxParamIndex(void) const{return dPxParamIndex;}
+		int Get_VxParamIndex(void) const{return dVxParamIndex;}
+		int Get_TParamIndex(void) const{return dTParamIndex;}
+		int Get_CommonVxParamIndex(void) const{return dCommonVxParamIndex;}
+		int Get_CommonTParamIndex(void) const{return dCommonTParamIndex;}
+		int Get_EParamIndex(void) const{return dEParamIndex;}
 
 		int Get_CovMatrixEParamIndex(void) const{return ((dCovarianceMatrix == NULL) ? -1 : ((dCovarianceMatrix->GetNcols() >= 7) ? -1 : 0));}
 		int Get_CovMatrixPxParamIndex(void) const{return ((dCovarianceMatrix == NULL) ? -1 : ((dCovarianceMatrix->GetNcols() >= 7) ? 0 : -1));}
@@ -179,12 +197,12 @@ class DKinFitParticle : public DResettable
 
 		unsigned char dVertexConstraintFlag; //unused unless in vertex fit //can choose between equations //only for non-accelerating particles not constrained in time
 
-		char dEParamIndex;
-		char dPxParamIndex;
-		char dVxParamIndex;
-		char dTParamIndex;
-		char dCommonVxParamIndex;
-		char dCommonTParamIndex;
+		int dEParamIndex;
+		int dPxParamIndex;
+		int dVxParamIndex;
+		int dTParamIndex;
+		int dCommonVxParamIndex;
+		int dCommonTParamIndex;
 
 		//Decaying particles are reconstructed from these particles //ignored if not decaying
 		set<shared_ptr<DKinFitParticle>> dFromInitialState;
@@ -313,6 +331,15 @@ inline void DKinFitParticle::Print_ParticleParams(void) const
 	for(auto& locKinFitParticle : locFromAllParticles)
 		Get_DebugStream() << ", " << locKinFitParticle->Get_PID();
 	Get_DebugStream() << endl;
+}
+
+//R7-27: creation counter and the comparator used by the std::less specialisations above
+inline size_t& Get_KinFitCreationCounter(void){static thread_local size_t sCounter = 0; return sCounter;}
+inline bool DKinFit_CreationLess(const DKinFitParticle* lhs, const DKinFitParticle* rhs)
+{
+	if((lhs == nullptr) || (rhs == nullptr) || (lhs->Get_CreationIndex() == rhs->Get_CreationIndex()))
+		return lhs < rhs;
+	return lhs->Get_CreationIndex() < rhs->Get_CreationIndex();
 }
 
 #endif // _DKinFitParticle_

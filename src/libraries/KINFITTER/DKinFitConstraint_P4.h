@@ -54,6 +54,11 @@ class DKinFitConstraint_P4 : public DKinFitConstraint
 		TVector3 dInitP3Guess; //initial guess for missing or open-ended-decaying particle. ignored if not present
 };
 
+namespace std //R7-27: by creation order, not by address
+{
+	template<> struct less<shared_ptr<DKinFitConstraint_P4>> {bool operator()(const shared_ptr<DKinFitConstraint_P4>& lhs, const shared_ptr<DKinFitConstraint_P4>& rhs) const{return DKinFit_CreationLess(lhs.get(), rhs.get());}};
+}
+
 inline DKinFitConstraint_P4::DKinFitConstraint_P4(void)
 {
 	Reset();
