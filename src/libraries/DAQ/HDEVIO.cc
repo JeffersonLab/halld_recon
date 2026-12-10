@@ -520,6 +520,15 @@ bool HDEVIO::readNoFileBuff(uint32_t *user_buff, uint32_t user_buff_len, bool al
 	EVIOBlockRecord &br = NB_block_record;
 	if(br.evio_events.empty()){
 
+		// The previous block was cut off by the end of the file and its complete events are read:
+		// report the file as truncated (see the block-header check below)
+		if( (uint64_t)NB_next_pos > total_size_bytes ){
+			ClearErrorMessage();
+			err_mess << "EVIO block extends past end of file!";
+			err_code = HDEVIO_FILE_TRUNCATED;
+			return false;
+		}
+
 		// Check if we are at end of file
 		uint64_t words_left_in_file = (total_size_bytes-NB_next_pos)/4;
 		if( words_left_in_file == 8 ){ // (if <8 then let read below fail and return HDEVIO_FILE_TRUNCATED)
@@ -565,11 +574,9 @@ bool HDEVIO::readNoFileBuff(uint32_t *user_buff, uint32_t user_buff_len, bool al
 		Nblocks++;
 		streampos pos = ifs.tellg() - (streampos)sizeof(bh);
 
-		if( (uint64_t)(pos+(streampos)bh.length) >  total_size_bytes ){
-			err_mess << "EVIO block extends past end of file!";
-			err_code = HDEVIO_FILE_TRUNCATED;
-			return false;
-		}
+		// bh.length is in 32-bit words. A block cut off by the end of the file keeps only
+		// the events that end inside the file; after them the file is reported as truncated.
+		bool block_cut = (uint64_t)(pos+(streampos)(bh.length<<2)) >  total_size_bytes;
 		
 		br.pos = pos;
 		br.block_len = bh.length;
@@ -580,6 +587,18 @@ bool HDEVIO::readNoFileBuff(uint32_t *user_buff, uint32_t user_buff_len, bool al
 		MapEvents(bh, br);
 
 		NB_next_pos = pos + (streampos)(bh.length<<2);
+
+		if(block_cut){
+			while( !br.evio_events.empty() ){
+				EVIOEventRecord &last = br.evio_events.back();
+				if( (uint64_t)last.pos + ((uint64_t)last.event_len<<2) <= total_size_bytes ) break;
+				br.evio_events.pop_back();
+			}
+
+			err_mess << "EVIO block extends past end of file!";
+			err_code = HDEVIO_FILE_TRUNCATED;
+			return false;
+		}
 	}
 
 	// Check if we did not find an event of interest above. 

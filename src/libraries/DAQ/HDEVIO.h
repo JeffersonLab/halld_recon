@@ -306,8 +306,12 @@ class HDEVIO{
 		//---------------------------------
 		inline void swap_block(uint64_t *inbuff, uint64_t len, uint64_t *outbuff)
 		{
+			// EVIO buffers are 4-byte aligned: copy each 64-bit word instead of dereferencing a uint64_t*
 			for(uint64_t i=0; i<len; i++, inbuff++, outbuff++){
-				*outbuff = swap64(*inbuff);
+				uint64_t v;
+				__builtin_memcpy(&v, inbuff, sizeof(v));
+				v = swap64(v);
+				__builtin_memcpy(outbuff, &v, sizeof(v));
 			}
 		}
 
