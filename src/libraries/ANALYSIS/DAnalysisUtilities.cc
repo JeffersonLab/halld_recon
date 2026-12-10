@@ -1685,8 +1685,8 @@ double DAnalysisUtilities::Propagate_Track(int locCharge, const DVector3& locPro
 		DVector3 locPOCA;
 		auto locP3 = locMeasuredP4.Vect();
 		Calc_DOCAToVertex(locP3.Unit(), locMeasuredX4.Vect(), locPropagateToPoint, locPOCA);
-		locMeasuredX4.SetVect(locPOCA);
 		auto locDistanceVector = locPOCA - locMeasuredX4.Vect();
+		locMeasuredX4.SetVect(locPOCA);
 		//negative: if you had to propagate the track forwards, that means the path length is LESS than what you thought it was
 		auto locDeltaPathLength = (locP3.Dot(locDistanceVector) > 0.0) ? -1.0*locDistanceVector.Mag() : locDistanceVector.Mag();
 		locMeasuredX4.SetT(locMeasuredX4.T() - locDeltaPathLength/(locMeasuredP4.Beta()*SPEED_OF_LIGHT)); //v = s/t, t = s/v = s/(beta*c) = s*E/(p*c) =

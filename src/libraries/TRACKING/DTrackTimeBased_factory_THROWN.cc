@@ -70,7 +70,7 @@ void DTrackTimeBased_factory_THROWN::BeginRun(const std::shared_ptr<const JEvent
 	geom = geo_manager->GetDGeometry(runnumber);
 
 	// Set magnetic field pointer
-	bfield = geo_manager->GetBfield();
+	bfield = geo_manager->GetBfield(runnumber);   // the field of the event's run (the default argument is run 1)
 
 	// Get the particle ID algorithms
 	event->GetSingle(dParticleID);

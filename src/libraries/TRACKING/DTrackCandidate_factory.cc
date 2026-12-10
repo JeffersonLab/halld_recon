@@ -341,6 +341,7 @@ void DTrackCandidate_factory::Process(const std::shared_ptr<const JEvent>& event
 	
 	  fdc_matches[i]=1;
 	  cdc_matches[j]=1;
+	  break; // this FDC candidate is used up
 	}
       } // loop over cdc candidates
     } // loop over fdc candidates
@@ -430,10 +431,16 @@ void DTrackCandidate_factory::Process(const std::shared_ptr<const JEvent>& event
 	}
 	can->dMinimumDriftTime=minDriftTime;
 	
-	can->chisq=fdccan->chisq;
-	can->Ndof=fdccan->Ndof;
-    
-	can->dCharge=fdccan->dCharge;
+	if (num_axial>2){ // take the refit's results
+	  can->chisq=fit.chisq;
+	  can->Ndof=fit.ndof;
+	  can->dCharge=FactorForSenseOfRotation*fit.h;
+	}
+	else{
+	  can->chisq=fdccan->chisq;
+	  can->Ndof=fdccan->Ndof;
+	  can->dCharge=fdccan->dCharge;
+	}
 	can->dMomentum=mom;
 	can->dPosition=pos;
 	
@@ -528,7 +535,7 @@ void DTrackCandidate_factory::Process(const std::shared_ptr<const JEvent>& event
 				   fdccan->fdchits.begin(),
 				   fdccan->fdchits.end());
 	  mData[i]->LastPackage=fdccan->LastPackage;
-	  mData[i]->cdchits=std::move(cdchits);
+	  mData[i]->cdchits=cdchits;  // copy: cdchits is used again if another FDC candidate matches
 	  
 	  mData[i]->chisq=fit.chisq;
 	  mData[i]->Ndof=fit.ndof;
@@ -822,7 +829,7 @@ void DTrackCandidate_factory::DoRefit(DHelicalFit &fit,
       }
     }
     // Initialize fit.tanl in case new line fit does not work
-    fit.tanl=M_PI_2-atan(fdccan->dMomentum.Theta());
+    fit.tanl=tan(M_PI_2-fdccan->dMomentum.Theta());
     fit.FitLineRiemann();
     
     // Estimate Bz

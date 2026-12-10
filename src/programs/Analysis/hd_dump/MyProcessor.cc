@@ -10,7 +10,11 @@ using namespace std;
 #include <stdio.h>
 #include <unistd.h>
 
+#include <map>
+#include <mutex>
+
 #include <JANA/JApplication.h>
+#include <JANA/JException.h>
 #include <DANA/DStatusBits.h>
 
 #include "MyProcessor.h"
@@ -31,6 +35,30 @@ extern bool SPARSIFY_SUMMARY;
 int N_TO_FIND=0; // default to processing all events
 
 int n_found=0;
+
+// An exception thrown while a factory makes or prints its objects used to be dropped here (catch(...)), so a
+// factory that failed (for example in BeginRun) looked like an empty one and the job ended with exit code 0.
+// Print each distinct exception once on stderr, count it, and end the job with a nonzero exit code.
+static std::map<string,int> exception_counts;
+static std::mutex exception_mutex;
+static void ReportException(JApplication *app, const string &requested, std::exception_ptr eptr)
+{
+	string where, what;
+	try{
+		std::rethrow_exception(eptr);
+	}catch(JException &ex){
+		where = ex.type_name + (ex.function_name.empty() ? "" : " in " + ex.function_name);
+		what = ex.message;
+	}catch(std::exception &ex){
+		what = ex.what();
+	}catch(...){
+		what = "unknown exception";
+	}
+	string key = requested + ": " + (where.empty() ? "" : where + ": ") + what;
+	std::lock_guard<std::mutex> lock(exception_mutex);
+	if(exception_counts[key]++ == 0) cerr << "hd_dump: exception while making " << key << endl;
+	app->SetExitCode((int) JApplication::ExitCode::UnhandledException);
+}
 
 set<string> toprint;
 set<string> tosummarize;
@@ -167,7 +195,7 @@ void MyProcessor::Process(const std::shared_ptr<const JEvent>& event)
 					if(PRINT_SUMMARY_HEADER)break;
 				}
 			}catch(...){
-				// someone threw an exception
+				ReportException(GetApplication(), name + (tag.empty() ? "" : ":" + tag), std::current_exception());
 			}
 		}
 	}
@@ -203,7 +231,7 @@ void MyProcessor::Process(const std::shared_ptr<const JEvent>& event)
 			PrintFactoryData(event, name, tag);
 			if(LIST_ASSOCIATED_OBJECTS)PrintAssociatedObjects(event, &fac_info[i]);
 		}catch(...){
-			// exception thrown
+			ReportException(GetApplication(), fac_info[i].dataClassName + (fac_info[i].tag.empty() ? "" : ":" + fac_info[i].tag), std::current_exception());
 		}
 	}
 	

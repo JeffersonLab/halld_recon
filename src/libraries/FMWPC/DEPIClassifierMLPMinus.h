@@ -455,8 +455,9 @@ inline void ReadMLPMinus::Transform_1( std::vector<double>& iv, int cls) const
   // get indices of used variables
 
   // define the indices of the variables which are transformed by this transformation
-  static std::vector<int> indicesGet;
-  static std::vector<int> indicesPut;
+  // local, not static: the factory of every thread calls this (a static shared the buffers between threads)
+  std::vector<int> indicesGet;
+  std::vector<int> indicesPut;
 
   if ( indicesGet.empty() ) {
     indicesGet.reserve(fNvars);
@@ -471,7 +472,7 @@ inline void ReadMLPMinus::Transform_1( std::vector<double>& iv, int cls) const
     indicesPut.push_back( 2);
   }
 
-  static std::vector<double> dv;
+  std::vector<double> dv;
   dv.resize(nVar);
   for (int ivar=0; ivar<nVar; ivar++) dv[ivar] = iv[indicesGet.at(ivar)];
   for (int ivar=0;ivar<3;ivar++) {

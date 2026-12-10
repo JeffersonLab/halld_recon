@@ -284,12 +284,12 @@ void DMagneticFieldMapFineMesh::GetFieldBicubic(double x,double y,double z,
   // on the coarse grid
   //if (true){
   if (z<zminFine || z>=zmaxFine || r>=rmaxFine){
-  // Get closest indices for this point
-    int index_x = (int)floor((r-xmin)*one_over_dx + 0.5);
+  // Get the indices of the lower corner of the cell holding this point
+    int index_x = (int)floor((r-xmin)*one_over_dx);
     //if(index_x<0 || index_x>=Nx)return;
     if (index_x>=Nx) return;
     else if (index_x<0) index_x=0;
-    int index_z = (int)floor((z-zmin)*one_over_dz + 0.5);	
+    int index_z = (int)floor((z-zmin)*one_over_dz);	
     if(index_z<0 || index_z>=Nz)return;
     
     int index_y = 0;
@@ -423,11 +423,11 @@ void DMagneticFieldMapFineMesh::InterpolateField(double r,double z,double &Br,
   double temp[16];
   double cl[16],coeff[4][4];
 
-    // Get closest indices for the point (r,z)
-  int index_x = (int)floor((r-xmin)*one_over_dx + 0.5);
+    // Get the indices of the lower corner of the cell holding the point (r,z)
+  int index_x = (int)floor((r-xmin)*one_over_dx);
   if (index_x>=Nx) return;
   else if (index_x<0) index_x=0;
-  int index_z = (int)floor((z-zmin)*one_over_dz + 0.5);	
+  int index_z = (int)floor((z-zmin)*one_over_dz);	
   if(index_z<0 || index_z>=Nz)return; 
   int index_y = 0;
     
@@ -539,11 +539,13 @@ void DMagneticFieldMapFineMesh::GetFieldAndGradient(double x,double y,double z,
 
   // radial component of B and gradient
   double Br_=0.,dBrdr_=0.,dBrdz_=0.,dBzdr_=0.;
+  double r_Br=0.; // radius at which Br_ holds (set below)
 
   // If the point (x,y,z) is outside the fine-mesh grid, interpolate
   // on the coarse grid
   //if (true){
   double r=sqrt(rsq);
+  r_Br=r;
   if (z<zminFine || z>=zmaxFine || r>=rmaxFine){
     // Get closest indices for this point
     int index_x = static_cast<int>(r*one_over_dx);
@@ -562,16 +564,18 @@ void DMagneticFieldMapFineMesh::GetFieldAndGradient(double x,double y,double z,
       Bdata.Bz = B->Bz+B->dBzdx*ur+B->dBzdz*uz;
       Bdata.Bmag=B->Bmag; // approximation, at grid point edge
 
-      dBrdr_=B->dBxdx;
-      dBrdz_=B->dBxdz;
-      dBzdr_=B->dBzdx;
-      Bdata.dBzdz=B->dBzdz;
+      // the table holds differences per grid index (ReadMap): per cm needs 1/dx, 1/dz
+      dBrdr_=B->dBxdx*one_over_dx;
+      dBrdz_=B->dBxdz*one_over_dz;
+      dBzdr_=B->dBzdx*one_over_dx;
+      Bdata.dBzdz=B->dBzdz*one_over_dz;
     }
   }
   else{ // otherwise do a simple lookup in the fine-mesh table
     unsigned int indr=static_cast<unsigned int>(r*rscale);
     unsigned int indz=static_cast<unsigned int>((z-zminFine)*zscale);
     const DBfieldCylindrical_t *field=&mBfine[indr][indz];
+    r_Br=double(indr)/rscale; // Br_ below is the node value at this radius
 
     Bdata.Bmag=field->Bmag;
     Bdata.Bz=field->Bz;
@@ -596,11 +600,14 @@ void DMagneticFieldMapFineMesh::GetFieldAndGradient(double x,double y,double z,
   Bdata.Bx=Br_*cos_theta;
   Bdata.By=Br_*sin_theta;
 
-  Bdata.dBxdx =dBrdr_*cos_theta*cos_theta;
-  Bdata.dBxdy =dBrdr_*cos_theta*sin_theta;
+  // Bx=Br(r,z)x/r, By=Br(r,z)y/r: the derivatives in x and y carry Br/r terms (limit dBr/dr on the axis);
+  // Br/r is taken where Br_ holds (the fine-mesh node below r), so it does not vanish between the axis and the first node
+  double Br_over_r=(r_Br>0.) ? Br_/r_Br : dBrdr_;
+  Bdata.dBxdx =dBrdr_*cos_theta*cos_theta+Br_over_r*sin_theta*sin_theta;
+  Bdata.dBxdy =(dBrdr_-Br_over_r)*cos_theta*sin_theta;
   Bdata.dBxdz =dBrdz_*cos_theta;
   Bdata.dBydx =Bdata.dBxdy;
-  Bdata.dBydy = dBrdr_*sin_theta*sin_theta;
+  Bdata.dBydy = dBrdr_*sin_theta*sin_theta+Br_over_r*cos_theta*cos_theta;
   Bdata.dBydz = dBrdz_*sin_theta;
   Bdata.dBzdx = dBzdr_*cos_theta;
   Bdata.dBzdy = dBzdr_*sin_theta;
@@ -632,6 +639,7 @@ void DMagneticFieldMapFineMesh::GetFieldAndGradient(double x,double y,double z,
 
   // radial component of B and gradient
   double Br_=0.,dBrdx_=0.,dBrdz_=0.;
+  double r_Br=r; // radius at which Br_ holds (the fine-mesh node below r, set below)
   // Initialize z-component
   Bz_=0.;
   
@@ -655,16 +663,18 @@ void DMagneticFieldMapFineMesh::GetFieldAndGradient(double x,double y,double z,
     // Use gradient to project grid point to requested position
     Br_ = B->Bx+B->dBxdx*ur+B->dBxdz*uz;
     Bz_ = B->Bz+B->dBzdx*ur+B->dBzdz*uz;
-    dBrdx_=B->dBxdx;
-    dBrdz_=B->dBxdz;
-    dBzdx_=B->dBzdx;
-    dBzdz_=B->dBzdz;
+    // the table holds differences per grid index (ReadMap): per cm needs 1/dx, 1/dz
+    dBrdx_=B->dBxdx*one_over_dx;
+    dBrdz_=B->dBxdz*one_over_dz;
+    dBzdx_=B->dBzdx*one_over_dx;
+    dBzdz_=B->dBzdz*one_over_dz;
   }
   }
   else{ // otherwise do a simple lookup in the fine-mesh table
     unsigned int indr=static_cast<unsigned int>(r*rscale);
     unsigned int indz=static_cast<unsigned int>((z-zminFine)*zscale);
     const DBfieldCylindrical_t *field=&mBfine[indr][indz];
+    r_Br=double(indr)/rscale; // Br_ below is the node value at this radius
 
     Bz_=field->Bz;
     Br_=field->Br;
@@ -688,14 +698,17 @@ void DMagneticFieldMapFineMesh::GetFieldAndGradient(double x,double y,double z,
   Bx_=Br_*cos_theta;
   By_=Br_*sin_theta;
 
-  dBxdx_ =dBrdx_*cos_theta*cos_theta;
-  dBxdy_ =dBrdx_*cos_theta*sin_theta;
+  // Bx=Br(r,z)x/r, By=Br(r,z)y/r: the derivatives in x and y carry Br/r terms (limit dBr/dr on the axis);
+  // Br/r is taken where Br_ holds (the fine-mesh node below r), so it does not vanish between the axis and the first node
+  double Br_over_r=(r_Br>0.) ? Br_/r_Br : dBrdx_;
+  dBxdx_ =dBrdx_*cos_theta*cos_theta+Br_over_r*sin_theta*sin_theta;
+  dBxdy_ =(dBrdx_-Br_over_r)*cos_theta*sin_theta;
   dBxdz_ =dBrdz_*cos_theta;
   dBydx_=dBxdy_;
-  dBydy_ = dBrdx_*sin_theta*sin_theta;
+  dBydy_ = dBrdx_*sin_theta*sin_theta+Br_over_r*cos_theta*cos_theta;
   dBydz_ = dBrdz_*sin_theta;
+  dBzdy_ = dBzdx_*sin_theta; // dBzdx_ still holds dBz/dr here
   dBzdx_ = dBzdx_*cos_theta;
-  dBzdy_ = dBzdx_*sin_theta;
 
   /*
   printf("Grad %f %f %f %f %f %f %f %f %f\n",dBxdx_,dBxdy_,dBxdz_,
