@@ -38,7 +38,7 @@ public:
 				[=](pthread_rwlock_t& mutex) -> int {return pthread_rwlock_unlock(&mutex);};
 
 		MutexLockBase::writeLockLock =
-				[=](pthread_rwlock_t& mutex) -> int {return pthread_rwlock_rdlock(&mutex);};
+				[=](pthread_rwlock_t& mutex) -> int {return pthread_rwlock_wrlock(&mutex);};
 		MutexLockBase::writeLockUnlock =
 				[=](pthread_rwlock_t& mutex) -> int {return pthread_rwlock_unlock(&mutex);};
 		MutexLockBase::functionsAreInitialized = true;

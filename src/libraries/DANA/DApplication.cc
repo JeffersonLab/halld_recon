@@ -46,7 +46,7 @@ DApplication::DApplication(int argc, char* argv[]) {
 }
 
 DApplication::DApplication(JApplication *app) {
-	m_japp = new JApplication();
+	m_japp = app;
 	InitHallDLibraries(m_japp);
 }
 
@@ -105,10 +105,10 @@ void DApplication::InitHallDLibraries(JApplication* app) {
 	// therefore too small. Change it to 30 here, unless the user has set it explicitly on the command line.
 
 	// TODO: NWB: Verify this does the same thing as the old version
-	string thread_timeout; // = "30 seconds";
-	auto thread_timeout_param = app->GetParameter("THREAD_TIMEOUT", thread_timeout);
-	if (thread_timeout_param && thread_timeout_param->IsDefault()) {
-		app->SetParameterValue("THREAD_TIMEOUT", "30 seconds");
+	// JANA2 names this parameter jana:timeout (integer seconds, default 8); THREAD_TIMEOUT is the JANA1 name.
+	auto thread_timeout_param = app->GetJParameterManager()->FindParameter("jana:timeout");
+	if (thread_timeout_param == nullptr || thread_timeout_param->IsDefault()) {
+		app->SetParameterValue("jana:timeout", 30);
 	}
 
 	CheckCpuSimdSupport();
