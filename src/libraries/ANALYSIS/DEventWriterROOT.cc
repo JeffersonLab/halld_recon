@@ -948,8 +948,8 @@ void DEventWriterROOT::Create_Branches_Combo(DTreeBranchRegister& locBranchRegis
 		//initial particle
 		Particle_t locInitialPID = locReactionStep->Get_InitialPID();
 		//should check to make sure the beam particle isn't missing...
-		//a beam only as in the particle names (Create_UserInfoMaps): an open-ended step 0 (e.g. Lambda -> p pi-) is a decaying particle
-		if((loc_i == 0) && ((locInitialPID == Gamma) || (locInitialPID == Electron) || (locInitialPID == Positron)))
+		//a beam only if the reaction has one, as for the beam array above: an open-ended step 0 (e.g. Lambda -> p pi-) is a decaying particle
+		if((loc_i == 0) && DAnalysis::Get_IsFirstStepBeam(locReaction))
 			Create_Branches_BeamComboParticle(locBranchRegister, locInitialPID, locKinFitType);
 		else //decaying
 		{
