@@ -1710,6 +1710,10 @@ void DHistogramAction_MissingMass::Run_Update(const std::shared_ptr<const JEvent
 
 bool DHistogramAction_MissingMass::Perform_Action(const std::shared_ptr<const JEvent>& locEvent, const DParticleCombo* locParticleCombo)
 {
+	//open-ended reaction (no beam, step 0 starts with a decaying particle): the missing mass is computed from step 0, whose initial particle is not measured
+	if(!DAnalysis::Get_IsFirstStepBeam(Get_Reaction()))
+		return true;
+
 	double locBeamEnergy = locParticleCombo->Get_ParticleComboStep(0)->Get_InitialParticle()->energy();
 
 	//build all possible combinations of the included pids
@@ -1825,6 +1829,10 @@ void DHistogramAction_MissingMassSquared::Run_Update(const std::shared_ptr<const
 
 bool DHistogramAction_MissingMassSquared::Perform_Action(const std::shared_ptr<const JEvent>& locEvent, const DParticleCombo* locParticleCombo)
 {
+	//open-ended reaction (no beam, step 0 starts with a decaying particle): the missing mass is computed from step 0, whose initial particle is not measured
+	if(!DAnalysis::Get_IsFirstStepBeam(Get_Reaction()))
+		return true;
+
 	double locBeamEnergy = locParticleCombo->Get_ParticleComboStep(0)->Get_InitialParticle()->energy();
 
 	//build all possible combinations of the included pids
