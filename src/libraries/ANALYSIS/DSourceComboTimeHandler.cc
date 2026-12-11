@@ -175,6 +175,7 @@ void DSourceComboTimeHandler::Define_DefaultCuts(void)
 	dPIDTimingCuts_TF1Params[Gamma][SYS_FCAL] = {2.5};
 	dPIDTimingCuts_TF1Params[Gamma][SYS_ECAL] = {2.5};
 	dPIDTimingCuts_TF1Params[Gamma][SYS_CCAL] = {10.0};
+	dPIDTimingCuts_TF1Params[Gamma][SYS_ECAL_FCAL] = {2.5}; //merged ECAL+FCAL shower (DNeutralShower_factory): as FCAL and ECAL
 
 	//UnknownParticle: initial RF selection for photons (at beginning of event, prior to vertex) //can be separate cut function
 	dPIDTimingCuts_TF1Params.emplace(UnknownParticle, dPIDTimingCuts_TF1Params[Gamma]);
@@ -573,6 +574,7 @@ void DSourceComboTimeHandler::Setup(const vector<const DNeutralShower*>& locNeut
 	{
 	  if (locShower->dDetectorSystem == SYS_BCAL) locBCALShowers.push_back(locShower);
 	  else if (locShower->dDetectorSystem == SYS_FCAL) locFCALShowers.push_back(locShower);
+	  else if (locShower->dDetectorSystem == SYS_ECAL_FCAL) locFCALShowers.push_back(locShower); //merged ECAL+FCAL: forward, at target center as FCAL
 	  else if (locShower->dDetectorSystem == SYS_ECAL) locECALShowers.push_back(locShower);
 	  else if (locShower->dDetectorSystem == SYS_CCAL) locCCALShowers.push_back(locShower);
 	}
@@ -675,9 +677,9 @@ void DSourceComboTimeHandler::Calc_PhotonBeamBunchShifts(const DNeutralShower* l
 	auto locRFShifts = Calc_BeamBunchShifts(locVertexTime, locRFTime, locDeltaTCut, true, UnknownParticle, locSystem, locNeutralShower->dEnergy);
 
 	auto locJObject = static_cast<const JObject*>(locNeutralShower);
-	if(locSystem == SYS_FCAL)
+	if((locSystem == SYS_FCAL) || (locSystem == SYS_ECAL_FCAL))
 	{
-		//FCAL is valid for every z-bin
+		//FCAL (and merged ECAL+FCAL) is valid for every z-bin
 		for(auto& locZBinPair : dShowerRFBunches) //loop over z-bins
 		{
 			locZBinPair.second.emplace(locJObject, locRFShifts); //save bunches for each shower
