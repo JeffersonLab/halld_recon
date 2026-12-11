@@ -281,6 +281,32 @@
           <trackOrigin maxOccurs="unbounded" minOccurs="0" ptype="int" x="float" y="float" z="float" t="float" itrack="int"/>
         </ctofTruthPoint>
       </cppTOF>
+      <klongFluxMonitor minOccurs="0">
+        <kfmStraw maxOccurs="unbounded" minOccurs="0" module="int" layer="int" straw="int" piece="int">
+          <kfmStrawHit maxOccurs="unbounded" minOccurs="0" q="float" t="float"/>
+          <kfmStrawTruthHit maxOccurs="unbounded" minOccurs="0" q="float" t="float" d="float" itrack="int" ptype="int"/>
+        </kfmStraw>
+        <kfmStrawTruthPoint maxOccurs="unbounded" minOccurs="0" module="int" layer="int" dEdx="float" dradius="float" primary="boolean" ptype="int" px="float" py="float" pz="float" t="float" track="int" x="float" y="float" z="float">
+          <trackID minOccurs="0" itrack="int"/>
+          <trackOrigin maxOccurs="unbounded" minOccurs="0" ptype="int" x="float" y="float" z="float" t="float" itrack="int"/>
+        </kfmStrawTruthPoint>
+        <kfmFwcCounter maxOccurs="unbounded" minOccurs="0" layer="int" wedge="int">
+          <kfmFwcHit maxOccurs="unbounded" minOccurs="0" dE="float" t="float"/>
+          <kfmFwcTruthHit maxOccurs="unbounded" minOccurs="0" dE="float" t="float" itrack="int" ptype="int"/>
+        </kfmFwcCounter>
+        <kfmFriCounter maxOccurs="unbounded" minOccurs="0" layer="int" strip="int">
+          <kfmFriHit maxOccurs="unbounded" minOccurs="0" end="int" dE="float" t="float"/>
+          <kfmFriTruthHit maxOccurs="unbounded" minOccurs="0" end="int" dE="float" t="float" itrack="int" ptype="int"/>
+        </kfmFriCounter>
+        <kfmTofCounter maxOccurs="unbounded" minOccurs="0" bar="int">
+          <kfmTofHit maxOccurs="unbounded" minOccurs="0" end="int" dE="float" t="float"/>
+          <kfmTofTruthHit maxOccurs="unbounded" minOccurs="0" end="int" dE="float" t="float" itrack="int" ptype="int"/>
+        </kfmTofCounter>
+        <kfmScintTruthPoint maxOccurs="unbounded" minOccurs="0" system="int" layer="int" E="float" primary="boolean" ptype="int" px="float" py="float" pz="float" t="float" track="int" x="float" y="float" z="float">
+          <trackID minOccurs="0" itrack="int"/>
+          <trackOrigin maxOccurs="unbounded" minOccurs="0" ptype="int" x="float" y="float" z="float" t="float" itrack="int"/>
+        </kfmScintTruthPoint>
+      </klongFluxMonitor>
 
     </hitView>
     <reconView minOccurs="0" version="1.0">
