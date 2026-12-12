@@ -18,6 +18,10 @@
 //               < DT_CUT, nphot <= L4_NPHOT_MAX, trk cut, both isolations > L4_ISO; E4 = energy of that
 //               photon (the softer if both); accept if u4 < L4_KEEP * (E4 < L4_EREF ? p_4(E4) : 1)
 //   event kept if any pair is accepted.
+//   trigger     with REJECT_FP=1 (default) events with any L1 front-panel trigger bit are skipped before
+//               the selection. These are the BCAL/FCAL LED pulser and random triggers; a BCAL LED event
+//               (bits 0x100 upstream, 0x200 downstream) reconstructs as ~20 "showers" of up to ~100 GeV at
+//               the ends of the BCAL. Events without a DTrigger (simulation) are kept.
 //   u, u4: uniform numbers from a splitmix64 hash of (run, event, stream 1 or 2, SEED), so the selection
 //   is reproducible whatever thread or job processes the event.
 //
@@ -50,6 +54,7 @@
 #include "PID/DDetectorMatches.h"
 #include "evio_writer/DEventWriterEVIO.h"
 #include "HDGEOMETRY/DGeometry.h"
+#include "TRIGGER/DTrigger.h"
 #include <TVector3.h>
 
 static const double C_CM_NS = 29.9792458;
@@ -107,6 +112,9 @@ void JEventProcessor_pi0bcalskim_new::Init() {
   app->SetDefaultParameter("PI0BCALSKIM_NEW:L4_EREF", L4_EREF, "L4 prescale applies below this energy (GeV)");
   app->SetDefaultParameter("PI0BCALSKIM_NEW:L4_KEEP", L4_KEEP, "multiplier of the L4 keep probability");
   app->SetDefaultParameter("PI0BCALSKIM_NEW:SEED", seed, "mixed into the per-event hash");
+  REJECT_FP = 1;
+  app->SetDefaultParameter("PI0BCALSKIM_NEW:REJECT_FP", REJECT_FP,
+                           "1: skip events with any L1 front-panel trigger bit (BCAL/FCAL LED, random)");
   app->SetDefaultParameter("PI0BCALSKIM_NEW:WRITE_EVIO", WRITE_EVIO, "write kept events to EVIO (hits of the selected showers, RF bunch, vertex)");
   app->SetDefaultParameter("PI0BCALSKIM_NEW:DECISION_FILE", DECISION_FILE,
                            "if set, write 'run event keep keep_main keep_l4' for every physics event");
@@ -200,6 +208,14 @@ void JEventProcessor_pi0bcalskim_new::Process(const std::shared_ptr<const JEvent
   if (DEvent::GetStatusBit(event, kSTATUS_EPICS_EVENT)) {
     if (locEventWriterEVIO && num_epics_events++ < 5) locEventWriterEVIO->Write_EVIOEvent(event, "pi0bcalskim_new");
     return;
+  }
+  if (REJECT_FP) {
+    const DTrigger* locTrigger = nullptr;
+    try { event->GetSingle(locTrigger); } catch (...) { locTrigger = nullptr; }
+    if (locTrigger && locTrigger->Get_L1FrontPanelTriggerBits() != 0) {
+      num_fp_rejected++;
+      return;
+    }
   }
   num_processed++;
 
@@ -362,6 +378,7 @@ void JEventProcessor_pi0bcalskim_new::Process(const std::shared_ptr<const JEvent
 
 void JEventProcessor_pi0bcalskim_new::Finish() {
   if (m_decisions.is_open()) m_decisions.close();
+  jout << "pi0bcalskim_new: skipped " << num_fp_rejected << " front-panel trigger events" << jendl;
   jout << "pi0bcalskim_new: kept " << num_kept << " of " << num_processed << " physics events (main rule "
        << num_main << ", of which a pair above EFULL " << num_high << "; added by the L4 rule " << num_l4only
        << ")" << jendl;

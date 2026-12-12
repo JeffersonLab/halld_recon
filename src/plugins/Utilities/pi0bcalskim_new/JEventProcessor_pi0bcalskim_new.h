@@ -60,6 +60,7 @@ class JEventProcessor_pi0bcalskim_new : public JEventProcessor {
   double L4_EREF;        // L4 prescale applies below this L4-photon energy
   double L4_KEEP;        // overall multiplier of the L4 keep probability
   uint64_t SEED;         // mixed into the event hash; change to get an independent selection
+  int REJECT_FP;          // 1: skip events with L1 front-panel trigger bits (LED pulsers, random)
   int WRITE_EVIO;         // 1: write kept events to EVIO (selected showers' hits only)
   string DECISION_FILE;  // if set, one line per physics event: run event keep keep_main keep_l4 (for tests)
 
@@ -73,6 +74,7 @@ class JEventProcessor_pi0bcalskim_new : public JEventProcessor {
 
   std::atomic<int> num_epics_events{0};
   std::atomic<long> num_processed{0};
+  std::atomic<long> num_fp_rejected{0};
   std::atomic<long> num_kept{0};
   std::atomic<long> num_main{0};
   std::atomic<long> num_l4only{0};

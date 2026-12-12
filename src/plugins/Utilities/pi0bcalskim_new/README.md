@@ -21,6 +21,10 @@ hd_root -Pplugins=evio_writer,pi0bcalskim_new -PPI0BCALSKIM_NEW:PARAM_SET=nomina
   showers, the RF bunch and the vertex, as `pi0bcalskim` does. It also holds the BOR event and the first
   5 EPICS events.
 - At the end the plugin prints how many events it kept.
+- Events with any L1 front-panel trigger bit are skipped (`PI0BCALSKIM_NEW:REJECT_FP=1`, the default),
+  as `BCAL_gainmatrix` does. These are LED pulser and random triggers. A BCAL LED event (bits 0x100
+  upstream, 0x200 downstream) reconstructs as about 20 showers of up to ~100 GeV at the ends of the BCAL,
+  and is useless for the calibration. Set `REJECT_FP=0` to keep them.
 
 ## Parameter sets
 
