@@ -11,6 +11,10 @@ class DTrigger : public JObject
 		//GETTERS
 		uint32_t Get_L1TriggerBits(void) const{return dL1TriggerBits;}
 		uint32_t Get_L1FrontPanelTriggerBits(void) const{return dL1FrontPanelTriggerBits;}
+		// front-panel bits that were not in the data stream but set by the reconstruction
+		// (e.g. a BCAL LED pulse that leaked into a physics trigger, see DBCALLEDTag.h);
+		// already included in Get_L1FrontPanelTriggerBits(). Not stored in REST.
+		uint32_t Get_EmulatedFrontPanelTriggerBits(void) const{return dEmulatedFrontPanelTriggerBits;}
 		bool Get_IsPhysicsEvent(void) const;
 
 		float Get_GTP_BCALEnergy(void) const {return dGTP_BCALEnergy;};
@@ -21,6 +25,7 @@ class DTrigger : public JObject
 		//SETTERS
 		void Set_L1TriggerBits(uint32_t locL1TriggerBits){dL1TriggerBits = locL1TriggerBits;}
 		void Set_L1FrontPanelTriggerBits(uint32_t locL1FrontPanelTriggerBits){dL1FrontPanelTriggerBits = locL1FrontPanelTriggerBits;}
+		void Set_EmulatedFrontPanelTriggerBits(uint32_t locBits){dEmulatedFrontPanelTriggerBits = locBits;}
 
 		void Set_GTP_BCALEnergy(float locGTP_BCALEnergy) { dGTP_BCALEnergy = locGTP_BCALEnergy; }
 		void Set_GTP_FCALEnergy(float locGTP_FCALEnergy) { dGTP_FCALEnergy = locGTP_FCALEnergy; }
@@ -31,12 +36,14 @@ class DTrigger : public JObject
 		void Summarize(JObjectSummary& summary) const override {
 			summary.add(dL1TriggerBits, "dL1TriggerBits", "%ld");
 			summary.add(dL1FrontPanelTriggerBits, "dL1FrontPanelTriggerBits", "%ld");
+			summary.add(dEmulatedFrontPanelTriggerBits, "dEmulatedFrontPanelTriggerBits", "%ld");
 		}
 
 	private:
 		//NOTE: If is EPICS/SYNC/etc. event, both L1 values will be 0
 		uint32_t dL1TriggerBits = 0;
 		uint32_t dL1FrontPanelTriggerBits = 0;
+		uint32_t dEmulatedFrontPanelTriggerBits = 0;
 		
 		// Inputs to trigger logic
 		float dGTP_BCALEnergy = 0.;

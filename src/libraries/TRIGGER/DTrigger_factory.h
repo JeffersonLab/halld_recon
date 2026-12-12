@@ -8,6 +8,7 @@
 #include "DMCTrigger.h"
 #include "DL1MCTrigger.h"
 #include "DANA/DStatusBits.h"
+#include "DBCALLEDTag.h"
 
 using namespace std;
 
@@ -28,7 +29,7 @@ class DTrigger_factory : public JFactoryT<DTrigger>
 
         bool EMULATE_CAL_ENERGY_SUMS;
 		
-		unsigned int BCAL_LED_NHITS_THRESHOLD;
+		DBCALLEDTag::HitParameters dBCALLEDParameters;
 		unsigned int FCAL_LED_NHITS_THRESHOLD;
 		
 		string MC_TRIGGER_TAG = "";
