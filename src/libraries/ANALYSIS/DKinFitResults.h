@@ -31,7 +31,7 @@ class DKinFitResults : public DResettable
 		void Set_ChiSq(double locChiSq){dChiSq = locChiSq;}
 		void Set_ConfidenceLevel(double locConfidenceLevel){dConfidenceLevel = locConfidenceLevel;}
 
-		void Set_VXi(const TMatrixDSym& locVXi){dVXi = locVXi;}
+		void Set_VXi(const TMatrixDSym& locVXi){dVXi.ResizeTo(locVXi); dVXi = locVXi;}
 		//void Set_VEta(const TMatrixDSym* locVEta){dVEta = locVEta;}
 		//void Set_VXi(const TMatrixDSym* locVXi){dVXi = locVXi;}
 		//void Set_V(const TMatrixDSym* locV){dV = locV;}
