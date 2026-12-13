@@ -50,11 +50,13 @@ class DEventProcessor_BCAL_Pi0Gain : public JEventProcessor
 		// Event selection (JANA parameters BCAL_PI0GAIN:*)
 		double MAX_BCAL_E;      ///< skip events with total BCAL shower energy above this (GeV)
 		int    MAX_SHOWERS;     ///< skip events with more BCAL showers than this
-		double MIN_POINT_FRAC[5]; ///< [layer 1-4] min fraction of the shower energy in one point to assign the shower to that point's channel
+		double MIN_POINT_FRAC[5]; ///< [layer 1-4] min fraction of the summed point energy of a shower in one point to assign the shower to that point's channel
 
-		bool PassesFrac(const DBCALPoint *point, double showerE) const {
-			int layer = point->layer();
-			return layer >= 1 && layer <= 4 && point->E() > MIN_POINT_FRAC[layer]*showerE;
+		bool PassesFrac(int layer, double frac) const {
+			return layer >= 1 && layer <= 4 && frac > MIN_POINT_FRAC[layer];
+		}
+		static int Channel(const DBCALPoint *point) {  ///< 0-767
+			return 16*(point->module()-1) + 4*(point->layer()-1) + (point->sector()-1);
 		}
 
 		TH2F* mass_v_chan;
