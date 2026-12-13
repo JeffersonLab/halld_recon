@@ -14,12 +14,12 @@ void DTrigger_factory::Init()
 {
 	auto app = GetApplication();
 
-	EMULATE_FCAL_LED_TRIGGER = false;
+	EMULATE_FCAL_LED_TRIGGER = true;
 	EMULATE_BCAL_LED_TRIGGER = true;
 
     EMULATE_CAL_ENERGY_SUMS = true;
 	
-	FCAL_LED_NHITS_THRESHOLD = 200;
+	FCAL_LED_NHITS_THRESHOLD = 250;  // same as FCAL:MAX_HITS_FOR_CLUSTERING: above it no FCAL clusters are made
 
 	string locUsageString = "Set the BCAL LED front panel trigger bit (0x100 upstream, 0x200 downstream) for LED pulses that leak into other triggers (1/0, on by default; see DBCALLEDTag.h)";
 	app->SetDefaultParameter("TRIGGER:EMULATE_BCAL_LED_TRIGGER", EMULATE_BCAL_LED_TRIGGER, locUsageString);
@@ -32,8 +32,8 @@ void DTrigger_factory::Init()
 	app->SetDefaultParameter("TRIGGER:BCAL_LED_END_RATIO", dBCALLEDParameters.END_RATIO,
 		"BCAL LED tag: cells lit from the pulsed end must outnumber the other end by this factor");
 	app->SetDefaultParameter("TRIGGER:FCAL_LED_NHITS_THRESHOLD", FCAL_LED_NHITS_THRESHOLD,
-		"FCAL LED emulation: minimum number of DFCALHits");
-	locUsageString = "Set FCAL LED front panel trigger bits if such events leak into other triggers (1/0, off by default)";
+		"FCAL LED emulation: set 0x004 if there are more than this many DFCALHits");
+	locUsageString = "Set the FCAL LED front panel trigger bit (0x004) for FCAL LED pulses read out again by a physics trigger (1/0, on by default)";
 	app->SetDefaultParameter("TRIGGER:EMULATE_FCAL_LED_TRIGGER", EMULATE_FCAL_LED_TRIGGER, locUsageString);
 	locUsageString = "Calculate calorimter energy sums using emulated triggers (1/0, off by default)";
 	app->SetDefaultParameter("TRIGGER:EMULATE_CAL_ENERGY_SUMS", EMULATE_CAL_ENERGY_SUMS, locUsageString);
