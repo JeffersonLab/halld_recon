@@ -39,6 +39,7 @@ class DEventProcessor_BCAL_Pi0Gain : public JEventProcessor
 		// Event selection (JANA parameters BCAL_PI0GAIN:*)
 		int    MAX_SHOWERS;     ///< skip events with more BCAL showers than this
 		double MIN_SHOWER_E;    ///< min corrected energy of both showers of a pair (GeV)
+		double MIN_Z, MAX_Z;    ///< fiducial range of the z of both showers of a pair (cm)
 		double DT_CUT;          ///< max |shower time - flight time - RF time| (ns), both showers of a pair
 		double m_targetZ;       ///< target center (cm), for the RF time at the vertex
 		double MIN_POINT_FRAC[5]; ///< [layer 1-4] min fraction of the summed point energy of a shower in one point to assign the shower to that point's channel

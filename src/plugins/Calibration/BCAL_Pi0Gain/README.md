@@ -22,6 +22,12 @@ build the gain matrix itself; it only fills histograms.
   veto, and keeps pairs with both photons above `EFULL` whatever the count.)
 - Both showers of a pair must have a corrected energy of at least `MIN_SHOWER_E`
   (the softer-photon floor `FLOOR` of `pi0bcalskim_new`).
+- Both showers of a pair must have `MIN_Z` ≤ z ≤ `MAX_Z`. On the `pi0bcalskim_new`
+  skims of runs 132404 and 140529, the π⁰ peak is 11–24% low for showers above
+  395 cm (energy leaking out of the downstream end) and about 6% high below 40 cm.
+  The cut removes 7% (nominal) and 9% (LE) of the channel-histogram entries,
+  and 3% and 9% of the fitted π⁰ signal. (The peak is also 2–3% high between
+  40 and 90 cm, but that region holds up to 20% of the LE signal and is left in.)
 - Events without an RF bunch (`DEventRFBunch`) are skipped. Both showers of a pair
   must be in time: |Δt| < `DT_CUT`, Δt = t_shower − |shower − vertex|/c − t_RF,
   with t_RF taken at the vertex z.
@@ -40,6 +46,8 @@ build the gain matrix itself; it only fills histograms.
 |---|---|---|
 | `BCAL_PI0GAIN:MAX_SHOWERS` | 4 | Maximum number of BCAL showers (6 for LE) |
 | `BCAL_PI0GAIN:MIN_SHOWER_E` | 0.05 | Min corrected energy of both showers of a pair (GeV) |
+| `BCAL_PI0GAIN:MIN_Z` | 40 | Min shower z, both showers of a pair (cm) |
+| `BCAL_PI0GAIN:MAX_Z` | 395 | Max shower z, both showers of a pair (cm) |
 | `BCAL_PI0GAIN:DT_CUT` | 2.0 | Max \|Δt\| of both showers of a pair (ns) |
 | `BCAL_PI0GAIN:MIN_POINT_FRAC_L1` | 0.5 | Min fraction of the shower energy in a layer-1 point |
 | `BCAL_PI0GAIN:MIN_POINT_FRAC_L2` | 0.5 | Same, layer 2 |

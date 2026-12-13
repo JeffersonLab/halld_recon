@@ -65,6 +65,12 @@ void DEventProcessor_BCAL_Pi0Gain::Init()
 	MIN_SHOWER_E = 0.05; // pi0bcalskim_new FLOOR
 	app->SetDefaultParameter("BCAL_PI0GAIN:MIN_SHOWER_E", MIN_SHOWER_E,
 		"Min (corrected) energy of both showers of a pair (GeV)");
+	MIN_Z = 40.0;
+	MAX_Z = 395.0;
+	app->SetDefaultParameter("BCAL_PI0GAIN:MIN_Z", MIN_Z,
+		"Min z of both showers of a pair (cm); the pi0 peak is ~6% high below 40 cm");
+	app->SetDefaultParameter("BCAL_PI0GAIN:MAX_Z", MAX_Z,
+		"Max z of both showers of a pair (cm); the pi0 peak is 11-24% low above 395 cm");
 	DT_CUT = 2.0;
 	app->SetDefaultParameter("BCAL_PI0GAIN:DT_CUT", DT_CUT,
 		"Max |t_shower - flight time from vertex - t_RF| of both showers of a pair (ns)");
@@ -182,13 +188,20 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 		}
 	}
 
-	// Pairs with both showers in time and above MIN_SHOWER_E
+	// Showers usable in a pair: in time, above MIN_SHOWER_E, inside MIN_Z-MAX_Z
+	vector<bool> usable(nShowers);
+	for(size_t i=0; i<nShowers; i++){
+		const DBCALShower *s = locBCALShowers[i];
+		usable[i] = fabs(dt[i]) <= DT_CUT && s->E >= MIN_SHOWER_E && s->z >= MIN_Z && s->z <= MAX_Z;
+	}
+
+	// Pairs of usable showers
 	struct Pair { size_t i, j; double mass, mass_raw; };
 	vector<Pair> pairs;
 	for(size_t i=0; i<nShowers; i++){
-		if(fabs(dt[i]) > DT_CUT || locBCALShowers[i]->E < MIN_SHOWER_E) continue;
+		if(!usable[i]) continue;
 		for(size_t j=i+1; j<nShowers; j++){
-			if(fabs(dt[j]) > DT_CUT || locBCALShowers[j]->E < MIN_SHOWER_E) continue;
+			if(!usable[j]) continue;
 			pairs.push_back({i, j, (p4[i] + p4[j]).M(), (p4_raw[i] + p4_raw[j]).M()});
 		}
 	}
