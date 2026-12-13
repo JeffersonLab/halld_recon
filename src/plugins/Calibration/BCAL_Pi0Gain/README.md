@@ -17,6 +17,9 @@ build the gain matrix itself; it only fills histograms.
 - Events with any front-panel trigger bit set (BCAL/FCAL LED pulser) are skipped.
 - Events with total BCAL shower energy above `MAX_BCAL_E`, or with more than
   `MAX_SHOWERS` showers, are skipped.
+- Events without an RF bunch (`DEventRFBunch`) are skipped. Both showers of a pair
+  must be in time: |Δt| < `DT_CUT`, Δt = t_shower − |shower − vertex|/c − t_RF,
+  with t_RF taken at the vertex z.
 - Every pair of BCAL showers is combined, with directions taken from the
   `DVertex` position. The mass is computed from both the raw (`E_raw`) and the
   corrected (`E`) shower energies.
@@ -33,6 +36,7 @@ build the gain matrix itself; it only fills histograms.
 |---|---|---|
 | `BCAL_PI0GAIN:MAX_BCAL_E` | 12.0 | Maximum total BCAL shower energy (GeV) |
 | `BCAL_PI0GAIN:MAX_SHOWERS` | 20 | Maximum number of BCAL showers |
+| `BCAL_PI0GAIN:DT_CUT` | 2.0 | Max \|Δt\| of both showers of a pair (ns) |
 | `BCAL_PI0GAIN:MIN_POINT_FRAC_L1` | 0.5 | Min fraction of the shower energy in a layer-1 point |
 | `BCAL_PI0GAIN:MIN_POINT_FRAC_L2` | 0.5 | Same, layer 2 |
 | `BCAL_PI0GAIN:MIN_POINT_FRAC_L3` | 0.3 | Same, layer 3 |
@@ -56,4 +60,5 @@ counted more than once.
 | `shE1_shE2_mass`, `shE1_shE2_mass_corr` | E1 vs E2 vs mass (raw, corrected) |
 | `Energy_v_chan` | point energy vs channel |
 | `LayerN_Energy`, `LayerN_EnergyFraction`, `Layer_Probability`, `PassedCorrelations` | layer diagnostics |
+| `Shower_dt` | Δt of every shower, before the timing cut |
 | `VertexX`, `VertexY`, `VertexZ`, `TotalEvents` | vertex and event count |

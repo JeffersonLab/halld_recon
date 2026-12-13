@@ -18,6 +18,8 @@
 #include "BCAL/DBCALCluster.h"
 #include "BCAL/DBCALPoint.h"
 #include "PID/DVertex.h"
+#include "PID/DEventRFBunch.h"
+#include "HDGEOMETRY/DGeometry.h"
 #include "TRIGGER/DTrigger.h"
 
 #include <vector>
@@ -27,6 +29,8 @@
 #include <stdlib.h>
 
 #include <JANA/JApplication.h>
+
+static const double C_CM_NS = 29.9792458; // speed of light, cm/ns
 
 // Routine used to create our DEventProcessor
 extern "C"
@@ -60,6 +64,9 @@ void DEventProcessor_BCAL_Pi0Gain::Init()
 		"Skip events with total BCAL shower energy above this (GeV)");
 	app->SetDefaultParameter("BCAL_PI0GAIN:MAX_SHOWERS", MAX_SHOWERS,
 		"Skip events with more BCAL showers than this");
+	DT_CUT = 2.0;
+	app->SetDefaultParameter("BCAL_PI0GAIN:DT_CUT", DT_CUT,
+		"Max |t_shower - flight time from vertex - t_RF| of both showers of a pair (ns)");
 
 	// A shower is assigned to the channel of a point holding more than this
 	// fraction of the shower energy, by the layer of that point
@@ -96,6 +103,7 @@ void DEventProcessor_BCAL_Pi0Gain::Init()
 	VertexX_hist = new TH1D("VertexX","VertexX",100,-4,4);
 	VertexY_hist = new TH1D("VertexY","VertexY",100,-4,4);
 	VertexZ_hist = new TH1D("VertexZ","VertexZ",250,-50,200);
+	Shower_dt = new TH1F("Shower_dt","Shower time - flight time - RF time;#Deltat (ns)",400,-20,20);
 }
 
 //------------------
@@ -104,6 +112,9 @@ void DEventProcessor_BCAL_Pi0Gain::Init()
 void DEventProcessor_BCAL_Pi0Gain::BeginRun(const std::shared_ptr<const JEvent> &event)
 {
 	Run_Number = event->GetRunNumber();
+	m_targetZ = 65.0;
+	DGeometry* dgeom = DEvent::GetDGeometry(event);
+	if (dgeom) dgeom->GetTargetZ(m_targetZ);
 }
 
 //------------------
@@ -137,6 +148,11 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 		vertexZ = locVertex[i]->dSpacetimeVertex.Z();
 	}
 
+	// RF time of the event's bunch, at the vertex
+	vector<const DEventRFBunch*> locRFBunches = event->Get<DEventRFBunch>();
+	if (locRFBunches.empty()) return;
+	double tRF = locRFBunches[0]->dTime + (vertexZ - m_targetZ)/C_CM_NS;
+
 	TotalEvents->Fill(1);
 
 	// Per shower: its points, the sum of their energies, and the one channel it
@@ -146,8 +162,12 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 	vector<vector<const DBCALPoint*>> points(nShowers);
 	vector<double> Epts(nShowers, 0.);
 	vector<int> chan(nShowers, -1), chanLayer(nShowers, 0);
+	vector<double> dt(nShowers, 0.);  // shower time - flight time - RF time (ns)
 	for(size_t i=0; i<nShowers; i++){
-		locBCALShowers[i]->Get(points[i]);
+		const DBCALShower *s = locBCALShowers[i];
+		double R = sqrt(pow(s->x - vertexX, 2) + pow(s->y - vertexY, 2) + pow(s->z - vertexZ, 2));
+		dt[i] = s->t - R/C_CM_NS - tRF;
+		s->Get(points[i]);
 		for(auto pt : points[i]) Epts[i] += pt->E();
 		if(Epts[i] <= 0.) continue;
 		double bestFrac = 0.;
@@ -168,6 +188,7 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 	DEvent::GetLockService(event)->RootWriteLock();
 	for(size_t i=0; i<nShowers; i++){
 		for(auto pt : points[i]) Energy_v_chan->Fill(Channel(pt), pt->E());
+		Shower_dt->Fill(dt[i]);
 	}
 
 	for(size_t i=0; i<nShowers; i++){
@@ -181,8 +202,10 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 		TLorentzVector sh1_p(E1*dx1/R1, E1*dy1/R1, E1*dz1/R1, E1);
 		TLorentzVector sh1_p_raw(E1_raw*dx1/R1, E1_raw*dy1/R1, E1_raw*dz1/R1, E1_raw);
 		chan1 = chan[i];
+		if (fabs(dt[i]) > DT_CUT) continue;
 
 		for(size_t j=i+1; j<nShowers; j++){
+			if (fabs(dt[j]) > DT_CUT) continue;
 			const DBCALShower *s2 = locBCALShowers[j];
 			double dx2 = s2->x - vertexX;
 			double dy2 = s2->y - vertexY;

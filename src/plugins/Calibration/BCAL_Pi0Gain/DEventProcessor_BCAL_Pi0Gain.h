@@ -50,6 +50,8 @@ class DEventProcessor_BCAL_Pi0Gain : public JEventProcessor
 		// Event selection (JANA parameters BCAL_PI0GAIN:*)
 		double MAX_BCAL_E;      ///< skip events with total BCAL shower energy above this (GeV)
 		int    MAX_SHOWERS;     ///< skip events with more BCAL showers than this
+		double DT_CUT;          ///< max |shower time - flight time - RF time| (ns), both showers of a pair
+		double m_targetZ;       ///< target center (cm), for the RF time at the vertex
 		double MIN_POINT_FRAC[5]; ///< [layer 1-4] min fraction of the summed point energy of a shower in one point to assign the shower to that point's channel
 
 		bool PassesFrac(int layer, double frac) const {
@@ -72,6 +74,7 @@ class DEventProcessor_BCAL_Pi0Gain : public JEventProcessor
 		TH1D* VertexY_hist;
 		TH1D* VertexX_hist;
 		TH1D* VertexZ_hist;
+		TH1F* Shower_dt;
 		TH1F* TotalEvents, *Layer4_Energy, *Layer3_Energy, *Layer2_Energy, *Layer1_Energy, *Layer_Probability, *Layer4_EnergyFraction, *Layer3_EnergyFraction, *Layer2_EnergyFraction, *Layer1_EnergyFraction;
 };
 
