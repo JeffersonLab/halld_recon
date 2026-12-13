@@ -21,7 +21,7 @@ build the gain matrix itself; it only fills histograms.
   `DVertex` position. The mass is computed from both the raw (`E_raw`) and the
   corrected (`E`) shower energies.
 - A shower is assigned to the channel (0–767, `16*(module-1)+4*(layer-1)+(sector-1)`)
-  of a point that carries more than a set fraction of the shower energy.
+  of a point that carries more than a set fraction (by layer) of the shower energy.
 - Most histograms are filled only for events with exactly two showers.
 
 ## Parameters
@@ -30,6 +30,15 @@ build the gain matrix itself; it only fills histograms.
 |---|---|---|
 | `BCAL_PI0GAIN:MAX_BCAL_E` | 12.0 | Maximum total BCAL shower energy (GeV) |
 | `BCAL_PI0GAIN:MAX_SHOWERS` | 20 | Maximum number of BCAL showers |
+| `BCAL_PI0GAIN:MIN_POINT_FRAC_L1` | 0.5 | Min fraction of the shower energy in a layer-1 point |
+| `BCAL_PI0GAIN:MIN_POINT_FRAC_L2` | 0.5 | Same, layer 2 |
+| `BCAL_PI0GAIN:MIN_POINT_FRAC_L3` | 0.3 | Same, layer 3 |
+| `BCAL_PI0GAIN:MIN_POINT_FRAC_L4` | 0.1 | Same, layer 4 |
+
+The same per-layer fraction is used to assign the shower to a channel, to fill
+`mass_v_chan`/`mass_corr_v_chan` and the layer histograms, and for
+`PassedCorrelations`. (`gainmatrixGluex` used 0.5 for layers 1, 2 and 4 and 0.3
+for layer 3 to assign the channel, but 0.3 for layers 3 and 4 to fill.)
 
 ## Histograms
 

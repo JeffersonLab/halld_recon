@@ -61,6 +61,18 @@ void DEventProcessor_BCAL_Pi0Gain::Init()
 	app->SetDefaultParameter("BCAL_PI0GAIN:MAX_SHOWERS", MAX_SHOWERS,
 		"Skip events with more BCAL showers than this");
 
+	// A shower is assigned to the channel of a point holding more than this
+	// fraction of the shower energy, by the layer of that point
+	MIN_POINT_FRAC[0] = 1.0; // unused
+	MIN_POINT_FRAC[1] = 0.5;
+	MIN_POINT_FRAC[2] = 0.5;
+	MIN_POINT_FRAC[3] = 0.3;
+	MIN_POINT_FRAC[4] = 0.1;
+	for(int layer = 1; layer <= 4; layer++){
+		app->SetDefaultParameter("BCAL_PI0GAIN:MIN_POINT_FRAC_L" + to_string(layer), MIN_POINT_FRAC[layer],
+			"Min fraction of the shower energy in one layer-" + to_string(layer) + " point to assign the shower to its channel");
+	}
+
 	mass_v_chan = new TH2F("mass_v_chan","mass_v_chan",1536,0.,768.,300,.05,.25);
 	mass_v_shE2 = new TH2F("mass_v_shE2","mass_v_shE2",5000,0,10,200,.05,.2);
 	mass_v_shE1 = new TH2F("mass_v_shE1","mass_v_shE1",5000,0,10,200,.05,.2);
@@ -178,8 +190,8 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 				int layer1 = associated_points1[loc_k]->layer();
 				int sector1 = associated_points1[loc_k]->sector();
 				int channel1 = 16*(module1-1)+4*(layer1-1)+(sector1-1);
-				if((associated_points1[loc_k]->E() > 0.5*E1_raw) || (associated_points1[loc_k]->E() > 0.3*E1_raw && layer1 ==3) ) chan1 = channel1;
-				if((associated_points1[loc_k]->E() > 0.5*E1_raw && locBCALShowers.size()==2) || (associated_points1[loc_k]->E() > 0.3*E1_raw && (layer1 ==3 || layer1 ==4) && locBCALShowers.size()==2)) {
+				if(PassesFrac(associated_points1[loc_k], E1_raw)) chan1 = channel1;
+				if(PassesFrac(associated_points1[loc_k], E1_raw) && locBCALShowers.size()==2) {
 					mass_v_chan->Fill(chan1,inv_mass_raw);
 					Layer_Probability->Fill(layer1);
 					if(layer1 == 4) Layer4_Energy->Fill(E1_raw);
@@ -189,21 +201,21 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 				}
 				if(layer1 == 4 && locBCALShowers.size()==2) {
 					Layer4_EnergyFraction->Fill(associated_points1[loc_k]->E()/E1_raw);
-					if (associated_points1[loc_k]->E() > 0.3*E1_raw) Passed4 = true;
+					if (PassesFrac(associated_points1[loc_k], E1_raw)) Passed4 = true;
 				}
 				if(layer1 == 3 && locBCALShowers.size()==2) {
 					Layer3_EnergyFraction->Fill(associated_points1[loc_k]->E()/E1_raw);
-					if (associated_points1[loc_k]->E() > 0.3*E1_raw) Passed3 = true;
+					if (PassesFrac(associated_points1[loc_k], E1_raw)) Passed3 = true;
 				}
 				if(layer1 == 2 && locBCALShowers.size()==2) {
 					Layer2_EnergyFraction->Fill(associated_points1[loc_k]->E()/E1_raw);
-					if (associated_points1[loc_k]->E() > 0.5*E1_raw) Passed2 = true;
+					if (PassesFrac(associated_points1[loc_k], E1_raw)) Passed2 = true;
 				}
 				if(layer1 == 1 && locBCALShowers.size()==2) {
 					Layer1_EnergyFraction->Fill(associated_points1[loc_k]->E()/E1_raw);
-					if (associated_points1[loc_k]->E() > 0.5*E1_raw) Passed1 = true;
+					if (PassesFrac(associated_points1[loc_k], E1_raw)) Passed1 = true;
 				}
-				if((associated_points1[loc_k]->E() > 0.5*E1 && locBCALShowers.size()==2) || (associated_points1[loc_k]->E() > 0.3*E1 && (layer1 ==3 || layer1 ==4) && locBCALShowers.size()==2)) mass_corr_v_chan->Fill(chan1,inv_mass);
+				if(PassesFrac(associated_points1[loc_k], E1) && locBCALShowers.size()==2) mass_corr_v_chan->Fill(chan1,inv_mass);
 			}
 
 			for(unsigned int loc_p = 0 ; loc_p < associated_points2.size(); loc_p++){
@@ -211,8 +223,8 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 				int layer2 = associated_points2[loc_p]->layer();
 				int sector2 = associated_points2[loc_p]->sector();
 				int channel2 = 16*(module2-1)+4*(layer2-1)+(sector2-1);
-				if((associated_points2[loc_p]->E() > 0.5*E2_raw) || (associated_points2[loc_p]->E() > 0.3*E2_raw && layer2 ==3) ) chan2 = channel2;
-				if((associated_points2[loc_p]->E() > 0.5*E2_raw && locBCALShowers.size()==2) || (associated_points2[loc_p]->E() > 0.3*E2_raw && (layer2 ==3 || layer2 ==4) && locBCALShowers.size()==2)) {
+				if(PassesFrac(associated_points2[loc_p], E2_raw)) chan2 = channel2;
+				if(PassesFrac(associated_points2[loc_p], E2_raw) && locBCALShowers.size()==2) {
 					mass_v_chan->Fill(chan2,inv_mass_raw);
 					Layer_Probability->Fill(layer2);
 					if(layer2 == 4) Layer4_Energy->Fill(E2_raw);
@@ -222,21 +234,21 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 				}
 				if(layer2 == 4 && locBCALShowers.size()==2) {
 					Layer4_EnergyFraction->Fill(associated_points2[loc_p]->E()/E2_raw);
-					if (associated_points2[loc_p]->E() > 0.3*E2_raw) Passed4 = true;
+					if (PassesFrac(associated_points2[loc_p], E2_raw)) Passed4 = true;
 				}
 				if(layer2 == 3 && locBCALShowers.size()==2) {
 					Layer3_EnergyFraction->Fill(associated_points2[loc_p]->E()/E2_raw);
-					if (associated_points2[loc_p]->E() > 0.3*E2_raw) Passed3 = true;
+					if (PassesFrac(associated_points2[loc_p], E2_raw)) Passed3 = true;
 				}
 				if(layer2 == 2 && locBCALShowers.size()==2) {
 					Layer2_EnergyFraction->Fill(associated_points2[loc_p]->E()/E2_raw);
-					if (associated_points2[loc_p]->E() > 0.5*E2_raw) Passed2 = true;
+					if (PassesFrac(associated_points2[loc_p], E2_raw)) Passed2 = true;
 				}
 				if(layer2 == 1 && locBCALShowers.size()==2) {
 					Layer1_EnergyFraction->Fill(associated_points2[loc_p]->E()/E2_raw);
-					if (associated_points2[loc_p]->E() > 0.5*E2_raw) Passed1 = true;
+					if (PassesFrac(associated_points2[loc_p], E2_raw)) Passed1 = true;
 				}
-				if((associated_points2[loc_p]->E() > 0.5*E2 && locBCALShowers.size()==2) || (associated_points2[loc_p]->E() > 0.3*E2 && (layer2 ==3 || layer2 ==4) && locBCALShowers.size()==2)) mass_corr_v_chan->Fill(chan2,inv_mass);
+				if(PassesFrac(associated_points2[loc_p], E2) && locBCALShowers.size()==2) mass_corr_v_chan->Fill(chan2,inv_mass);
 			}
 
 			if (locBCALShowers.size()==2) { // test cut for reducing background in LE bins

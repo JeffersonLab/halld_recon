@@ -14,6 +14,7 @@
 #include <inttypes.h>
 
 #include <JANA/JEventProcessor.h>
+#include <BCAL/DBCALPoint.h>
 
 #include <TH1.h>
 #include <TH2.h>
@@ -49,6 +50,12 @@ class DEventProcessor_BCAL_Pi0Gain : public JEventProcessor
 		// Event selection (JANA parameters BCAL_PI0GAIN:*)
 		double MAX_BCAL_E;      ///< skip events with total BCAL shower energy above this (GeV)
 		int    MAX_SHOWERS;     ///< skip events with more BCAL showers than this
+		double MIN_POINT_FRAC[5]; ///< [layer 1-4] min fraction of the shower energy in one point to assign the shower to that point's channel
+
+		bool PassesFrac(const DBCALPoint *point, double showerE) const {
+			int layer = point->layer();
+			return layer >= 1 && layer <= 4 && point->E() > MIN_POINT_FRAC[layer]*showerE;
+		}
 
 		TH2F* mass_v_chan;
 		TH2F* mass_v_shE2;
