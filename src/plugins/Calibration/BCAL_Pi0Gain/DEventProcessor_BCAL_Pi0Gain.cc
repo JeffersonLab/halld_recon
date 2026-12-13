@@ -59,11 +59,11 @@ void DEventProcessor_BCAL_Pi0Gain::Init()
 	auto app = GetApplication();
 
 	MAX_BCAL_E = 12.0;
-	MAX_SHOWERS = 20;
+	MAX_SHOWERS = 4;   // pi0bcalskim_new NPHOT_MAX (nominal; 6 for PARAM_SET=LE)
 	app->SetDefaultParameter("BCAL_PI0GAIN:MAX_BCAL_E", MAX_BCAL_E,
 		"Skip events with total BCAL shower energy above this (GeV)");
 	app->SetDefaultParameter("BCAL_PI0GAIN:MAX_SHOWERS", MAX_SHOWERS,
-		"Skip events with more BCAL showers than this");
+		"Skip events with more BCAL showers than this (pi0bcalskim_new NPHOT_MAX: 4, or 6 for LE)");
 	DT_CUT = 2.0;
 	app->SetDefaultParameter("BCAL_PI0GAIN:DT_CUT", DT_CUT,
 		"Max |t_shower - flight time from vertex - t_RF| of both showers of a pair (ns)");
@@ -219,32 +219,30 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 			inv_mass_raw = (sh1_p_raw + sh2_p_raw).M();
 			chan2 = chan[j];
 
-			if (nShowers==2) {
-				const size_t pair[2] = {i, j};
-				for(size_t k : pair){
-					if(chan[k] >= 0){
-						mass_v_chan->Fill(chan[k], inv_mass_raw);
-						mass_corr_v_chan->Fill(chan[k], inv_mass);
-						Layer_Probability->Fill(chanLayer[k]);
-						hLayerE[chanLayer[k]]->Fill(locBCALShowers[k]->E_raw);
-					}
-					if(Epts[k] <= 0.) continue;
-					for(auto pt : points[k]){
-						int layer = pt->layer();
-						if(layer < 1 || layer > 4) continue;
-						double frac = pt->E()/Epts[k];
-						hLayerFrac[layer]->Fill(frac);
-						if(PassesFrac(layer, frac)) Passed[layer] = true;
-					}
+			const size_t pair[2] = {i, j};
+			for(size_t k : pair){
+				if(chan[k] >= 0){
+					mass_v_chan->Fill(chan[k], inv_mass_raw);
+					mass_corr_v_chan->Fill(chan[k], inv_mass);
+					Layer_Probability->Fill(chanLayer[k]);
+					hLayerE[chanLayer[k]]->Fill(locBCALShowers[k]->E_raw);
 				}
-
-				mass_v_shE2->Fill(E2_raw,inv_mass_raw);
-				mass_v_shE1->Fill(E1_raw,inv_mass_raw);
-				mass_corr_v_shE2->Fill(E2,inv_mass);
-				mass_corr_v_shE1->Fill(E1,inv_mass);
-				shE1_shE2_mass->Fill(E1_raw,E2_raw,inv_mass_raw);
-				shE1_shE2_mass_corr->Fill(E1,E2,inv_mass);
+				if(Epts[k] <= 0.) continue;
+				for(auto pt : points[k]){
+					int layer = pt->layer();
+					if(layer < 1 || layer > 4) continue;
+					double frac = pt->E()/Epts[k];
+					hLayerFrac[layer]->Fill(frac);
+					if(PassesFrac(layer, frac)) Passed[layer] = true;
+				}
 			}
+
+			mass_v_shE2->Fill(E2_raw,inv_mass_raw);
+			mass_v_shE1->Fill(E1_raw,inv_mass_raw);
+			mass_corr_v_shE2->Fill(E2,inv_mass);
+			mass_corr_v_shE1->Fill(E1,inv_mass);
+			shE1_shE2_mass->Fill(E1_raw,E2_raw,inv_mass_raw);
+			shE1_shE2_mass_corr->Fill(E1,E2,inv_mass);
 			VertexX_hist->Fill(vertexX);
 			VertexY_hist->Fill(vertexY);
 			VertexZ_hist->Fill(vertexZ);

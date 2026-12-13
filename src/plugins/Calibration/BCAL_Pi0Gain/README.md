@@ -16,7 +16,11 @@ build the gain matrix itself; it only fills histograms.
 
 - Events with any front-panel trigger bit set (BCAL/FCAL LED pulser) are skipped.
 - Events with total BCAL shower energy above `MAX_BCAL_E`, or with more than
-  `MAX_SHOWERS` showers, are skipped.
+  `MAX_SHOWERS` BCAL showers, are skipped. Every pair of showers of the remaining
+  events fills the histograms. The default, 4, is the photon limit `NPHOT_MAX` of
+  `pi0bcalskim_new` with its nominal parameters; use 6 for data skimmed with
+  `PARAM_SET=LE`. (The skim counts BCAL `DNeutralShower`s, i.e. after the track
+  veto, and keeps pairs with both photons above `EFULL` whatever the count.)
 - Events without an RF bunch (`DEventRFBunch`) are skipped. Both showers of a pair
   must be in time: |Δt| < `DT_CUT`, Δt = t_shower − |shower − vertex|/c − t_RF,
   with t_RF taken at the vertex z.
@@ -28,14 +32,13 @@ build the gain matrix itself; it only fills histograms.
   `MIN_POINT_FRAC_L<layer>`, the one with the largest fraction. Showers with no
   such point fill no channel histogram. The same channel is used for the raw and
   the corrected mass.
-- Most histograms are filled only for events with exactly two showers.
 
 ## Parameters
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `BCAL_PI0GAIN:MAX_BCAL_E` | 12.0 | Maximum total BCAL shower energy (GeV) |
-| `BCAL_PI0GAIN:MAX_SHOWERS` | 20 | Maximum number of BCAL showers |
+| `BCAL_PI0GAIN:MAX_SHOWERS` | 4 | Maximum number of BCAL showers (6 for LE) |
 | `BCAL_PI0GAIN:DT_CUT` | 2.0 | Max \|Δt\| of both showers of a pair (ns) |
 | `BCAL_PI0GAIN:MIN_POINT_FRAC_L1` | 0.5 | Min fraction of the shower energy in a layer-1 point |
 | `BCAL_PI0GAIN:MIN_POINT_FRAC_L2` | 0.5 | Same, layer 2 |
