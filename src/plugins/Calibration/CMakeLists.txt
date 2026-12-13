@@ -4,6 +4,7 @@ set (calibrations_projects
         FCAL_Pi0HFA
         BCAL_attenlength_gainratio
         BCAL_gainmatrix
+        BCAL_Pi0Gain
         BCAL_point_time
         BCAL_point_calib
         BCAL_saturation
