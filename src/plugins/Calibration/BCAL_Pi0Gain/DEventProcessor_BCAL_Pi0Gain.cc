@@ -59,12 +59,12 @@ void DEventProcessor_BCAL_Pi0Gain::Init()
 {
 	auto app = GetApplication();
 
-	MAX_BCAL_E = 12.0;
 	MAX_SHOWERS = 4;   // pi0bcalskim_new NPHOT_MAX (nominal; 6 for PARAM_SET=LE)
-	app->SetDefaultParameter("BCAL_PI0GAIN:MAX_BCAL_E", MAX_BCAL_E,
-		"Skip events with total BCAL shower energy above this (GeV)");
 	app->SetDefaultParameter("BCAL_PI0GAIN:MAX_SHOWERS", MAX_SHOWERS,
 		"Skip events with more BCAL showers than this (pi0bcalskim_new NPHOT_MAX: 4, or 6 for LE)");
+	MIN_SHOWER_E = 0.05; // pi0bcalskim_new FLOOR
+	app->SetDefaultParameter("BCAL_PI0GAIN:MIN_SHOWER_E", MIN_SHOWER_E,
+		"Min (corrected) energy of both showers of a pair (GeV)");
 	DT_CUT = 2.0;
 	app->SetDefaultParameter("BCAL_PI0GAIN:DT_CUT", DT_CUT,
 		"Max |t_shower - flight time from vertex - t_RF| of both showers of a pair (ns)");
@@ -130,11 +130,7 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 	vector<const DBCALShower*> locBCALShowers = event->Get<DBCALShower>();
 	vector<const DVertex*> locVertex = event->Get<DVertex>();
 
-	double BCAL_E = 0.;
-	for(unsigned int i = 0 ; i < locBCALShowers.size() ; i++){
-		BCAL_E += locBCALShowers[i]->E;
-	}
-	if (BCAL_E > MAX_BCAL_E || (int)locBCALShowers.size() > MAX_SHOWERS) return;
+	if ((int)locBCALShowers.size() > MAX_SHOWERS) return;
 
 	double vertexX = 0.0;
 	double vertexY = 0.0;
@@ -186,13 +182,13 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 		}
 	}
 
-	// Pairs with both showers in time
+	// Pairs with both showers in time and above MIN_SHOWER_E
 	struct Pair { size_t i, j; double mass, mass_raw; };
 	vector<Pair> pairs;
 	for(size_t i=0; i<nShowers; i++){
-		if(fabs(dt[i]) > DT_CUT) continue;
+		if(fabs(dt[i]) > DT_CUT || locBCALShowers[i]->E < MIN_SHOWER_E) continue;
 		for(size_t j=i+1; j<nShowers; j++){
-			if(fabs(dt[j]) > DT_CUT) continue;
+			if(fabs(dt[j]) > DT_CUT || locBCALShowers[j]->E < MIN_SHOWER_E) continue;
 			pairs.push_back({i, j, (p4[i] + p4[j]).M(), (p4_raw[i] + p4_raw[j]).M()});
 		}
 	}
