@@ -3,20 +3,24 @@
 // Identify BCAL LED pulses in events whose L1 front-panel bits do not say so, e.g. LED pulses that
 // coincide with a physics trigger ("leaked" LED events), and tell which end was pulsed.
 //
-// An LED pulse injects light at one end of every module. Its signature, measured in 2025 and 2026
-// data (BCAL/bcal_high_energy_showers_plan.md and the bcal_led_study plugin), is:
+// LED pulses reach physics triggers in two ways: the LED light fires the calorimeter trigger and the
+// same pulse is read out a second time in the next event, or the LED front-panel bit is not recorded
+// for the LED event. Either way the event has no front-panel bit and passes
+// DTrigger::Get_IsPhysicsEvent(). Measured on file 000 of runs 50700, 71350, 120400, 132300 and
+// 140303 (2018-2026), the signature is:
 //   * a BCAL energy far above anything a <= 12 GeV beam can deposit: raw DBCALHit energy summed over
-//     both ends ~1000 GeV for a full pulse and >= 150 GeV for weaker ones, compared with < 21 GeV for
-//     physics events (99.99% below 12 GeV at 11.6 GeV beam);
-//   * light starting at the pulsed end, so the cells with a hit on both ends all have
-//     t_US - t_DS = +L/c_eff (~ +22.7 ns) for a downstream pulse and -22.7 ns for an upstream pulse.
-// The energy split between the two ends is NOT a reliable indicator of the end (the near end
-// saturates), so the end comes from the time difference.
+//     both ends ~1000 GeV for a full pulse (~190 GeV in 2018) and >= 150 GeV for partial re-reads,
+//     compared with < 23 GeV for physics events (99.99% below 12.3 GeV);
+//   * light starting at the pulsed end, so the cells with a hit on both ends have
+//     t_US - t_DS ~ +22.7 ns for a downstream pulse and ~ -23.1 ns for an upstream pulse.
+// The energy split between the two ends is NOT a reliable indicator of the end (it points to the
+// opposite end), so the end comes from the time difference. All 2457 LED-triggered events in those
+// files get the right end.
 //
 // Two versions:
 //   FromHits    : raw data (DBCALHits), used by DTrigger_factory
 //   FromShowers : BCAL showers only (REST), used by DEventSourceREST. The showers of an LED pulse are
-//                 placed at the clamped z of the pulsed end (17 cm or 407 cm)
+//                 placed at the clamped z of the pulsed end (z ~ 23 cm or ~ 406 cm)
 // Both return 0 (no LED), 0x100 (upstream BCAL LED) or 0x200 (downstream BCAL LED), the L1
 // front-panel bits of the real BCAL LED triggers.
 
