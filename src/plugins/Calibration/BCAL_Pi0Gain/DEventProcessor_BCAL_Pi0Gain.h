@@ -29,17 +29,6 @@ class DEventProcessor_BCAL_Pi0Gain : public JEventProcessor
 		~DEventProcessor_BCAL_Pi0Gain();
 		const char* className(void) {return "DEventProcessor_BCAL_Pi0Gain";}
 
-		uint32_t eventnum;
-		Float_t E1;
-		Float_t E1_raw;
-		Float_t E2;
-		Float_t E2_raw;
-		uint32_t Run_Number;
-		Int_t chan1;
-		Int_t chan2;
-		Float_t inv_mass;
-		Float_t inv_mass_raw;
-
 	private:
 		void Init() override;						///< Called once at program start.
 		void BeginRun(const std::shared_ptr<const JEvent>& event) override;	///< Called every time a new run number is detected.

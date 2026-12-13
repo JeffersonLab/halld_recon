@@ -11,6 +11,7 @@
 #include "DEventProcessor_BCAL_Pi0Gain.h"
 
 #include <TLorentzVector.h>
+#include <TVector3.h>
 #include "TMath.h"
 
 #include "DANA/DEvent.h"
@@ -111,7 +112,6 @@ void DEventProcessor_BCAL_Pi0Gain::Init()
 //------------------
 void DEventProcessor_BCAL_Pi0Gain::BeginRun(const std::shared_ptr<const JEvent> &event)
 {
-	Run_Number = event->GetRunNumber();
 	m_targetZ = 65.0;
 	DGeometry* dgeom = DEvent::GetDGeometry(event);
 	if (dgeom) dgeom->GetTargetZ(m_targetZ);
@@ -122,8 +122,6 @@ void DEventProcessor_BCAL_Pi0Gain::BeginRun(const std::shared_ptr<const JEvent> 
 //------------------
 void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &event)
 {
-	eventnum = event->GetEventNumber();
-
 	// Skip front-panel (LED pulser) triggers
 	auto locTrigger = event->GetSingle<DTrigger>();
 	if(locTrigger->Get_L1FrontPanelTriggerBits() != 0)
@@ -153,20 +151,27 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 	if (locRFBunches.empty()) return;
 	double tRF = locRFBunches[0]->dTime + (vertexZ - m_targetZ)/C_CM_NS;
 
-	TotalEvents->Fill(1);
+	// Everything up to the histogram fills is local to this event and runs
+	// without a lock.
 
-	// Per shower: its points, the sum of their energies, and the one channel it
-	// is assigned to: the point with the largest fraction of the summed point
-	// energy among those above MIN_POINT_FRAC of their layer (-1 if none).
+	// Per shower: its points, the sum of their energies, the one channel it is
+	// assigned to (the point with the largest fraction of the summed point
+	// energy among those above MIN_POINT_FRAC of their layer; -1 if none), its
+	// time relative to RF, and its 4-momentum from the vertex with the raw and
+	// the corrected energy.
 	const size_t nShowers = locBCALShowers.size();
 	vector<vector<const DBCALPoint*>> points(nShowers);
 	vector<double> Epts(nShowers, 0.);
 	vector<int> chan(nShowers, -1), chanLayer(nShowers, 0);
 	vector<double> dt(nShowers, 0.);  // shower time - flight time - RF time (ns)
+	vector<TLorentzVector> p4(nShowers), p4_raw(nShowers);
 	for(size_t i=0; i<nShowers; i++){
 		const DBCALShower *s = locBCALShowers[i];
-		double R = sqrt(pow(s->x - vertexX, 2) + pow(s->y - vertexY, 2) + pow(s->z - vertexZ, 2));
-		dt[i] = s->t - R/C_CM_NS - tRF;
+		TVector3 dir(s->x - vertexX, s->y - vertexY, s->z - vertexZ);
+		dt[i] = s->t - dir.Mag()/C_CM_NS - tRF;
+		dir = dir.Unit();
+		p4[i].SetVectM(s->E*dir, 0.);
+		p4_raw[i].SetVectM(s->E_raw*dir, 0.);
 		s->Get(points[i]);
 		for(auto pt : points[i]) Epts[i] += pt->E();
 		if(Epts[i] <= 0.) continue;
@@ -181,72 +186,66 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 		}
 	}
 
+	// Pairs with both showers in time
+	struct Pair { size_t i, j; double mass, mass_raw; };
+	vector<Pair> pairs;
+	for(size_t i=0; i<nShowers; i++){
+		if(fabs(dt[i]) > DT_CUT) continue;
+		for(size_t j=i+1; j<nShowers; j++){
+			if(fabs(dt[j]) > DT_CUT) continue;
+			pairs.push_back({i, j, (p4[i] + p4[j]).M(), (p4_raw[i] + p4_raw[j]).M()});
+		}
+	}
+
+	// Layers with a point above MIN_POINT_FRAC, among the showers of those pairs
+	bool Passed[5] = {false, false, false, false, false};
+	for(const auto &pr : pairs){
+		for(size_t k : {pr.i, pr.j}){
+			if(Epts[k] <= 0.) continue;
+			for(auto pt : points[k])
+				if(PassesFrac(pt->layer(), pt->E()/Epts[k])) Passed[pt->layer()] = true;
+		}
+	}
+
 	TH1F* hLayerE[5] = {nullptr, Layer1_Energy, Layer2_Energy, Layer3_Energy, Layer4_Energy};
 	TH1F* hLayerFrac[5] = {nullptr, Layer1_EnergyFraction, Layer2_EnergyFraction, Layer3_EnergyFraction, Layer4_EnergyFraction};
-	bool Passed[5] = {false, false, false, false, false};
 
-	DEvent::GetLockService(event)->RootWriteLock();
+	// Fill under this plugin's own fill lock
+	auto lockService = DEvent::GetLockService(event);
+	lockService->RootFillLock(this);
+
+	TotalEvents->Fill(1);
 	for(size_t i=0; i<nShowers; i++){
 		for(auto pt : points[i]) Energy_v_chan->Fill(Channel(pt), pt->E());
 		Shower_dt->Fill(dt[i]);
 	}
 
-	for(size_t i=0; i<nShowers; i++){
-		const DBCALShower *s1 = locBCALShowers[i];
-		double dx1 = s1->x - vertexX;
-		double dy1 = s1->y - vertexY;
-		double dz1 = s1->z - vertexZ;
-		double R1 = sqrt(dx1*dx1 + dy1*dy1 + dz1*dz1);
-		E1 = s1->E;
-		E1_raw = s1->E_raw;
-		TLorentzVector sh1_p(E1*dx1/R1, E1*dy1/R1, E1*dz1/R1, E1);
-		TLorentzVector sh1_p_raw(E1_raw*dx1/R1, E1_raw*dy1/R1, E1_raw*dz1/R1, E1_raw);
-		chan1 = chan[i];
-		if (fabs(dt[i]) > DT_CUT) continue;
-
-		for(size_t j=i+1; j<nShowers; j++){
-			if (fabs(dt[j]) > DT_CUT) continue;
-			const DBCALShower *s2 = locBCALShowers[j];
-			double dx2 = s2->x - vertexX;
-			double dy2 = s2->y - vertexY;
-			double dz2 = s2->z - vertexZ; // shift to coordinate relative to center of target
-			double R2 = sqrt(dx2*dx2 + dy2*dy2 + dz2*dz2);
-			E2 = s2->E;
-			E2_raw = s2->E_raw;
-			TLorentzVector sh2_p(E2*dx2/R2, E2*dy2/R2, E2*dz2/R2, E2);
-			TLorentzVector sh2_p_raw(E2_raw*dx2/R2, E2_raw*dy2/R2, E2_raw*dz2/R2, E2_raw);
-			inv_mass = (sh1_p + sh2_p).M();
-			inv_mass_raw = (sh1_p_raw + sh2_p_raw).M();
-			chan2 = chan[j];
-
-			const size_t pair[2] = {i, j};
-			for(size_t k : pair){
-				if(chan[k] >= 0){
-					mass_v_chan->Fill(chan[k], inv_mass_raw);
-					mass_corr_v_chan->Fill(chan[k], inv_mass);
-					Layer_Probability->Fill(chanLayer[k]);
-					hLayerE[chanLayer[k]]->Fill(locBCALShowers[k]->E_raw);
-				}
-				if(Epts[k] <= 0.) continue;
-				for(auto pt : points[k]){
-					int layer = pt->layer();
-					if(layer < 1 || layer > 4) continue;
-					double frac = pt->E()/Epts[k];
-					hLayerFrac[layer]->Fill(frac);
-					if(PassesFrac(layer, frac)) Passed[layer] = true;
-				}
+	for(const auto &pr : pairs){
+		for(size_t k : {pr.i, pr.j}){
+			if(chan[k] >= 0){
+				mass_v_chan->Fill(chan[k], pr.mass_raw);
+				mass_corr_v_chan->Fill(chan[k], pr.mass);
+				Layer_Probability->Fill(chanLayer[k]);
+				hLayerE[chanLayer[k]]->Fill(locBCALShowers[k]->E_raw);
 			}
-
-			mass_v_shE2->Fill(E2_raw,inv_mass_raw);
-			mass_v_shE1->Fill(E1_raw,inv_mass_raw);
-			mass_corr_v_shE2->Fill(E2,inv_mass);
-			mass_corr_v_shE1->Fill(E1,inv_mass);
-			shE1_shE2_mass->Fill(E1_raw,E2_raw,inv_mass_raw);
-			shE1_shE2_mass_corr->Fill(E1,E2,inv_mass);
-			VertexX_hist->Fill(vertexX);
-			VertexY_hist->Fill(vertexY);
-			VertexZ_hist->Fill(vertexZ);
+			if(Epts[k] <= 0.) continue;
+			for(auto pt : points[k]){
+				int layer = pt->layer();
+				if(layer >= 1 && layer <= 4) hLayerFrac[layer]->Fill(pt->E()/Epts[k]);
+			}
 		}
+
+		const DBCALShower *s1 = locBCALShowers[pr.i];
+		const DBCALShower *s2 = locBCALShowers[pr.j];
+		mass_v_shE2->Fill(s2->E_raw, pr.mass_raw);
+		mass_v_shE1->Fill(s1->E_raw, pr.mass_raw);
+		mass_corr_v_shE2->Fill(s2->E, pr.mass);
+		mass_corr_v_shE1->Fill(s1->E, pr.mass);
+		shE1_shE2_mass->Fill(s1->E_raw, s2->E_raw, pr.mass_raw);
+		shE1_shE2_mass_corr->Fill(s1->E, s2->E, pr.mass);
+		VertexX_hist->Fill(vertexX);
+		VertexY_hist->Fill(vertexY);
+		VertexZ_hist->Fill(vertexZ);
 	}
 
 	// PassedCorrelations: (L,L) if a point in layer L passes, (L2,L1) if both do
@@ -259,7 +258,8 @@ void DEventProcessor_BCAL_Pi0Gain::Process(const std::shared_ptr<const JEvent> &
 			if(Passed[L2]) PassedCorrelations->Fill(L2, L1);
 	}
 	if(!anyPassed) PassedCorrelations->Fill(0.0, 0.0);
-	DEvent::GetLockService(event)->RootUnLock();
+
+	lockService->RootFillUnLock(this);
 }
 
 //------------------
