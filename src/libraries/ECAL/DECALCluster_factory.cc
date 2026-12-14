@@ -39,15 +39,17 @@ void DECALCluster_factory::Init()
   app->SetDefaultParameter("ECAL:SPLIT_PEAKS",SPLIT_PEAKS);
 
   // Shower shape parameters
-  SHOWER_WIDTH_PAR0=0.31;
-  SHOWER_WIDTH_PAR1=0.0;
+  SHOWER_WIDTH_PAR0=0.37;
+  SHOWER_WIDTH_PAR1=1.63;
+  SHOWER_FRAC=-0.2;
   app->SetDefaultParameter("ECAL:SHOWER_WIDTH_PAR0",SHOWER_WIDTH_PAR0);
   app->SetDefaultParameter("ECAL:SHOWER_WIDTH_PAR1",SHOWER_WIDTH_PAR1);
+  app->SetDefaultParameter("ECAL:SHOWER_FRAC",SHOWER_FRAC);
 
   // Hit resolution parameters
-  VAR_E_PAR0=7.7e-5;
-  VAR_E_PAR1=-6.9e-5;
-  VAR_E_PAR2=2.3e-5;
+  VAR_E_PAR0=4e-4;
+  VAR_E_PAR1=4e-4;
+  VAR_E_PAR2=0.;
   app->SetDefaultParameter("ECAL:VAR_E_PAR0",VAR_E_PAR0);
   app->SetDefaultParameter("ECAL:VAR_E_PAR1",VAR_E_PAR1);
   app->SetDefaultParameter("ECAL:VAR_E_PAR2",VAR_E_PAR2);
@@ -113,7 +115,7 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
     }
     
     // Do not attempt a fit if the cluster size is too small
-    if (num_hits<4){
+    if (num_hits<3){
       // Create a new DECALCluster object and add it to the mData list
       DECALCluster *myCluster= new DECALCluster;
    
@@ -162,6 +164,7 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
       
       continue;
     }
+    //    if (num_hits<5) continue;
     
     //------------------------------------------------------------------------
     // Handle cluster candidates containing more than 3 hits
@@ -272,19 +275,13 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
     // and find the average radial position of the cluster
     TMatrixD W(num_hits,num_hits);
     double Esum=0.;
-    double R=0.;
     for (unsigned int j=0;j<num_hits;j++){
       const HitInfo hit=clusterHits[j];
       double E=hit.E;
       double varE=VAR_E_PAR0+VAR_E_PAR1*E+VAR_E_PAR2*E*E;
       W(j,j)=1./varE;
       Esum+=E;
-      R+=sqrt(hit.x*hit.x+hit.y*hit.y);
     }
-    R/=double(num_hits);
-    
-    // Compute estimate for shower shape parameter b
-    double b=SHOWER_WIDTH_PAR0+SHOWER_WIDTH_PAR1*R;
 
     // Loop over peak candidates to perform the peak fit and add good 
     // candidates to the output list.
@@ -309,7 +306,7 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
 	      // list from the current peak
 	      index--;
 	      for (unsigned int m=0;m<peaks.size();m++){
-		double dE=peaks[m].E*CalcClusterEDeriv(b,clusterHits[index],
+		double dE=peaks[m].E*CalcClusterEDeriv(clusterHits[index],
 						       peaks[m]);
 		E-=dE;
 		myPeak.E-=dE;
@@ -333,10 +330,13 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
 	// parameters for each peak within this group of ECAL hits.	  
 	chisq_old=chisq;
 	ndf_old=ndf;
-	bool good_fit=FitPeaks(W,b,clusterHits,peaks,myPeak,chisq,ndf);
+	bool good_fit=FitPeaks(W,clusterHits,peaks,myPeak,chisq,ndf);
 	if (good_fit){
 	  myPeak.status=DECALCluster::SHOWER_FIT;
-	  if (peaks.size()>0) myPeak.status=DECALCluster::EXTRA_PEAK;
+	  if (peaks.size()>0){
+	    peaks[peaks.size()-1].status=DECALCluster::EXTRA_PEAK;
+	    myPeak.status=DECALCluster::EXTRA_PEAK;
+	  }
 	  peaks.push_back(myPeak);
 	}
 	else if (peaks.size()==0){
@@ -350,7 +350,7 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
 	  ndf=num_hits-3;
 	  for (unsigned int j=0;j<num_hits;j++){
 	    double dE=clusterHits[j].E
-	      -Esum*CalcClusterEDeriv(b,clusterHits[j],peak_guess);
+	      -Esum*CalcClusterEDeriv(clusterHits[j],peak_guess);
 	    chisq+=W(j,j)*dE*dE;
 	  }
 	}
@@ -371,7 +371,7 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
       for (unsigned int m=0;m<clusterHits.size();m++){
 	Elist[m]=clusterHits[m].E;
 	for (unsigned int k=0;k<peaks.size();k++){
-	  Elist[m]-=peaks[k].E*CalcClusterEDeriv(b,clusterHits[m],peaks[k]);
+	  Elist[m]-=peaks[k].E*CalcClusterEDeriv(clusterHits[m],peaks[k]);
 	}
       }
       double Emax=0.;
@@ -414,7 +414,7 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
 	// Add the new peak to the fit to see if the fit quality improves
 	chisq_old=chisq;
 	ndf_old=ndf;
-	bool good_fit=FitPeaks(W,b,clusterHits,peaks,myPeak,chisq,ndf);
+	bool good_fit=FitPeaks(W,clusterHits,peaks,myPeak,chisq,ndf);
 	if (good_fit && chisq/ndf+CHISQ_MARGIN<chisq_old/ndf_old){
 	  peaks.push_back(myPeak);
 	}
@@ -461,7 +461,7 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
       double fmax=0.;
       int ic_peak_max=0,ir_peak_max=0;
       for (unsigned int j=0;j<clusterHits.size();j++){
-	double f=CalcClusterEDeriv(b,clusterHits[j],peaks[k]);
+	double f=CalcClusterEDeriv(clusterHits[j],peaks[k]);
 	if (f>fmax){
 	  fmax=f;
 	  ic_peak_max=clusterHits[j].column-min_col+1;
@@ -500,10 +500,10 @@ void DECALCluster_factory::Process(const std::shared_ptr<const JEvent>& event)
 	    // This peak's fitted contribution to this hit's energy
 	    // Share the MEASURED hit energy among the peaks by their fitted
 	    // fractions (for a single peak this is the measured energy, as in 5.9.0)
-	    double fk=peaks[k].E*CalcClusterEDeriv(b,myHitInfo,peaks[k]);
+	    double fk=peaks[k].E*CalcClusterEDeriv(myHitInfo,peaks[k]);
 	    double fsum=0.;
 	    for (unsigned int m=0;m<npeaks;m++){
-	      fsum+=peaks[m].E*CalcClusterEDeriv(b,myHitInfo,peaks[m]);
+	      fsum+=peaks[m].E*CalcClusterEDeriv(myHitInfo,peaks[m]);
 	    }
 	    double hitE_thisPeak=(fsum>0.) ? myHitInfo.E*fk/fsum : 0.;
 
@@ -655,7 +655,7 @@ void DECALCluster_factory::FindClusterCandidates(vector<HitInfo>&hits,
 }
 
 // Fit peaks within a cluster containing a list of hits contained in hitList
-bool DECALCluster_factory::FitPeaks(const TMatrixD &W,double b,
+bool DECALCluster_factory::FitPeaks(const TMatrixD &W,
 				    vector<HitInfo>&hitList,
 				    vector<PeakInfo>&peaks,
 				    PeakInfo &myNewPeak,double &chisq,
@@ -674,8 +674,8 @@ bool DECALCluster_factory::FitPeaks(const TMatrixD &W,double b,
   double cutdown_scale=(1.-min_frac)/double(min_iter); //for cut-down for parameter adjustment
   for (unsigned int k=0;k<max_iter;k++){
     //    _DBG_ << "E " << myNewPeak.E << endl;
-    // Make sure the energy is positive!
-    if (myNewPeak.E<0){
+    // Make sure the energy is above some threshold
+    if (myNewPeak.E<MIN_CLUSTER_SEED_ENERGY){
       return false;
     }
     //Check that the new peak positions are still within the fiducial area of
@@ -707,18 +707,18 @@ bool DECALCluster_factory::FitPeaks(const TMatrixD &W,double b,
 	  return false;
 	}
 	// Compute the Jacobian matrix elements
-	df_dE=CalcClusterEDeriv(b,hitList[i],myPeakInfo);
+	df_dE=CalcClusterEDeriv(hitList[i],myPeakInfo);
 	A(i,3*j+0)=df_dE;
-	A(i,3*j+1)=CalcClusterXYDeriv(true,b,hitList[i],myPeakInfo);
-	A(i,3*j+2)=CalcClusterXYDeriv(false,b,hitList[i],myPeakInfo);
+	A(i,3*j+1)=CalcClusterXYDeriv(true,hitList[i],myPeakInfo);
+	A(i,3*j+2)=CalcClusterXYDeriv(false,hitList[i],myPeakInfo);
 
 	Ecalc+=myPeakInfo.E*df_dE;
       }
       // Add contributions from the peak we wish to add
-      df_dE=CalcClusterEDeriv(b,hitList[i],myNewPeak);
+      df_dE=CalcClusterEDeriv(hitList[i],myNewPeak);
       A(i,3*npeaks+0)=df_dE;
-      A(i,3*npeaks+1)=CalcClusterXYDeriv(true,b,hitList[i],myNewPeak);
-      A(i,3*npeaks+2)=CalcClusterXYDeriv(false,b,hitList[i],myNewPeak);
+      A(i,3*npeaks+1)=CalcClusterXYDeriv(true,hitList[i],myNewPeak);
+      A(i,3*npeaks+2)=CalcClusterXYDeriv(false,hitList[i],myNewPeak);
       
       Ecalc+=myNewPeak.E*df_dE;
 
@@ -733,8 +733,12 @@ bool DECALCluster_factory::FitPeaks(const TMatrixD &W,double b,
     //cout << k << " chisq "<< chisq_new << " " << (chisq_new-chisq)/chisq <<endl;
     //cout << endl; 
     if (k>=min_iter){
-      if (fabs(chisq_new-chisq)/chisq<0.0001) break;
-      if (chisq_new>chisq) break;
+      if (fabs(chisq_new-chisq)/chisq<0.0001){
+	break;
+      }
+      if (chisq_new>chisq){
+	break;
+      }
     }
     
     // Save the current value of chisq
@@ -778,13 +782,18 @@ bool DECALCluster_factory::FitPeaks(const TMatrixD &W,double b,
 
 // Routine to compute the partial derivatives of the shower profile function 
 // with respect to the peak position parameters (xpeak,ypeak)
-double DECALCluster_factory::CalcClusterXYDeriv(bool isXDeriv,double b,
+double DECALCluster_factory::CalcClusterXYDeriv(bool isXDeriv,
 						const HitInfo &hit,
 						const PeakInfo &myPeakInfo) const {
   double sign1[4]={1,1,-1,-1};
   double sign2[4]={1,-1,-1,1};
   double half_block=0.5*dECALGeom->sensitiveBlockSize();
-  double b2=b*b;
+  double b0=SHOWER_WIDTH_PAR0;
+  double b1=SHOWER_WIDTH_PAR1;
+  double b0_2=b0*b0;
+  double b1_2=b1*b1;
+  double c0=1.-SHOWER_FRAC;
+  double c1=SHOWER_FRAC;
   double f=0.;
   double dxc=hit.x-myPeakInfo.x;
   double dyc=hit.y-myPeakInfo.y;
@@ -794,12 +803,14 @@ double DECALCluster_factory::CalcClusterXYDeriv(bool isXDeriv,double b,
     double dy=dyc+sign2[i]*half_block;
     double dx2=dx*dx;
     double dy2=dy*dy;
-    double factor=-sign1[i]*sign2[i]*Ec*b/(2*M_PI)/sqrt(b2+dx2+dy2);
+    double scale=-sign1[i]*sign2[i]*Ec*c0*b0/(2*M_PI);
+    double factor0=scale*c0*b0/sqrt(b0_2+dx2+dy2);
+    double factor1=scale*c1*b1/sqrt(b1_2+dx2+dy2);
     if (isXDeriv){
-      f+=factor*dy/(b2+dx2);
+      f+=factor0*dy/(b0_2+dx2)+factor1*dy/(b1_2+dx2);
     }
     else {
-      f+=factor*dx/(b2+dy2);
+      f+=factor0*dx/(b0_2+dy2)+factor1*dx/(b1_2+dy2);
     }
   }
   return f;
@@ -809,8 +820,7 @@ double DECALCluster_factory::CalcClusterXYDeriv(bool isXDeriv,double b,
 // Techniques, 2008, Vol. 51, No. 3, pp. 342-350, eq. 6.  Note that the 
 // normalization of this function in this equation does not appear to be 
 // correct (it's off by 1/sqrt(2pi)).
-double DECALCluster_factory::CalcClusterEDeriv(double b,
-					       const HitInfo &hit,
+double DECALCluster_factory::CalcClusterEDeriv(const HitInfo &hit,
 					       const PeakInfo &myPeakInfo) const {
   double sign1[4]={1,1,-1,-1};
   double sign2[4]={1,-1,-1,1};
@@ -818,10 +828,18 @@ double DECALCluster_factory::CalcClusterEDeriv(double b,
   double f=0.;
   double dxc=hit.x-myPeakInfo.x;
   double dyc=hit.y-myPeakInfo.y;
+  double c0=1.-SHOWER_FRAC;
+  double c1=SHOWER_FRAC;
+  double b0=SHOWER_WIDTH_PAR0;
+  double b1=SHOWER_WIDTH_PAR1;
   for (int i=0;i<4;i++){
     double dx=dxc+sign1[i]*half_block;
     double dy=dyc+sign2[i]*half_block;
-    f+=sign1[i]*sign2[i]/(2*M_PI)*atan(dx*dy/(b*sqrt(b*b+dx*dx+dy*dy)));
+    double dxdy=dx*dy;
+    double r2=dx*dx+dy*dy;
+    double scale=sign1[i]*sign2[i]/(2*M_PI);
+    f+=scale*c0*atan(dxdy/(b0*sqrt(b0*b0+r2)));
+    f+=scale*c1*atan(dxdy/(b1*sqrt(b1*b1+r2)));
   }
   return f;
 }

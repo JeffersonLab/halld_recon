@@ -66,17 +66,16 @@ private:
     hi_row=ir+idiff;
     if (hi_row>=nrows) hi_row=nrows-1;
   }
-  double CalcClusterXYDeriv(bool isXDeriv,double b,const HitInfo &hit,
+  double CalcClusterXYDeriv(bool isXDeriv,const HitInfo &hit,
 			    const PeakInfo &myPeakInfo) const;
-  double CalcClusterEDeriv(double b,const HitInfo &hit,
-			   const PeakInfo &myPeakInfo) const;
-  bool FitPeaks(const TMatrixD &W,double b,vector<HitInfo>&hitList,
+  double CalcClusterEDeriv(const HitInfo &hit,const PeakInfo &myPeakInfo) const;
+  bool FitPeaks(const TMatrixD &W,vector<HitInfo>&hitList,
 		vector<PeakInfo>&peaks,PeakInfo &myNewPeak,double &chisq,
 		unsigned int &ndf) const;
 
   double TIME_CUT;
   double VAR_E_PAR0,VAR_E_PAR1,VAR_E_PAR2;
-  double SHOWER_WIDTH_PAR0,SHOWER_WIDTH_PAR1;
+  double SHOWER_WIDTH_PAR0,SHOWER_WIDTH_PAR1,SHOWER_FRAC;
   double CHISQ_MARGIN,MIN_CUTDOWN_FRACTION;
   double MIN_EXCESS_SEED_ENERGY,MIN_CLUSTER_SEED_ENERGY;
   bool SPLIT_PEAKS;
