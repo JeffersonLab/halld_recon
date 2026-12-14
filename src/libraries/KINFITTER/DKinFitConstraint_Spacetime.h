@@ -30,7 +30,7 @@ class DKinFitConstraint_Spacetime : public DKinFitConstraint_Vertex
 		TLorentzVector Get_CommonSpacetime(void) const;
 		double Get_CommonTime(void) const;
 
-		char Get_CommonTParamIndex(void) const;
+		int Get_CommonTParamIndex(void) const;
 
 		set<shared_ptr<DKinFitParticle>> Get_OnlyConstrainTimeParticles(void) const{return dOnlyConstrainTimeParticles;}
 		set<shared_ptr<DKinFitParticle>> Get_AllConstrainingParticles(void) const;
@@ -47,13 +47,18 @@ class DKinFitConstraint_Spacetime : public DKinFitConstraint_Vertex
 		void Set_CommonVertex(const TVector3& locVertex);
 		void Set_CommonSpacetime(TLorentzVector& locSpacetime);
 
-		void Set_CommonTParamIndex(char locCommonTParamIndex);
+		void Set_CommonTParamIndex(int locCommonTParamIndex);
 		void Set_OnlyConstrainTimeParticles(const set<shared_ptr<DKinFitParticle>>& locOnlyConstrainTimeParticles){dOnlyConstrainTimeParticles = locOnlyConstrainTimeParticles;}
 
 		set<shared_ptr<DKinFitParticle>> dOnlyConstrainTimeParticles; //neutral showers //not used to constrain vertex, but fit vertex is used for time constraint
 
 		double dInitTimeGuess;
 };
+
+namespace std //R7-27: by creation order, not by address
+{
+	template<> struct less<shared_ptr<DKinFitConstraint_Spacetime>> {bool operator()(const shared_ptr<DKinFitConstraint_Spacetime>& lhs, const shared_ptr<DKinFitConstraint_Spacetime>& rhs) const{return DKinFit_CreationLess(lhs.get(), rhs.get());}};
+}
 
 inline DKinFitConstraint_Spacetime::DKinFitConstraint_Spacetime(void)
 {
@@ -97,7 +102,7 @@ inline double DKinFitConstraint_Spacetime::Get_CommonTime(void) const
 {
 	if(dFullConstrainParticles.empty())
 		return -1;
-	return (*dFullConstrainParticles.begin())->Get_CommonVxParamIndex();
+	return (*dFullConstrainParticles.begin())->Get_CommonTime();
 }
 
 inline void DKinFitConstraint_Spacetime::Set_CommonTime(double locTime)
@@ -129,7 +134,7 @@ inline void DKinFitConstraint_Spacetime::Set_CommonSpacetime(TLorentzVector& loc
 	Set_CommonTime(locSpacetime.T());
 }
 
-inline void DKinFitConstraint_Spacetime::Set_CommonTParamIndex(char locCommonTParamIndex)
+inline void DKinFitConstraint_Spacetime::Set_CommonTParamIndex(int locCommonTParamIndex)
 {
 	for(auto& locParticle : dFullConstrainParticles)
 		locParticle->Set_CommonTParamIndex(locCommonTParamIndex);
@@ -145,7 +150,7 @@ inline void DKinFitConstraint_Spacetime::Set_CommonTParamIndex(char locCommonTPa
 	}
 }
 
-inline char DKinFitConstraint_Spacetime::Get_CommonTParamIndex(void) const
+inline int DKinFitConstraint_Spacetime::Get_CommonTParamIndex(void) const
 {
 	if(dFullConstrainParticles.empty())
 		return -1;
