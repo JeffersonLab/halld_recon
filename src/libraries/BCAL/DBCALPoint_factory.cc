@@ -80,8 +80,8 @@ void DBCALPoint_factory::BeginRun(const std::shared_ptr<const JEvent>& event) {
                           attenuation_parameters[channel][0],
                           attenuation_parameters[channel][1],
                           attenuation_parameters[channel][2]);
+                   channel++;
                }
-               channel++;
            }
        }
    }

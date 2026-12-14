@@ -127,7 +127,6 @@ private:
   // Enter the index of the SiPM that designates the first
   // (counting radially outward) of the outer cells (default 7)
   const int BCALMID=7;         ///< first outer layer (default 7)
-  float BCALMIDRAD = m_radius[BCALMID-1];    ///< mid radius of BCAL in cm (boundary between inner and outer layers)
   float BCALOUTERRAD=86.17;     ///< outer radius of BCAL in cm
 
   float C_EFFECTIVE=16.75;      ///< speed of light in fibers 
@@ -144,6 +143,7 @@ private:
 				  81.24,
 				  83.70,
 				  86.17};
+  float BCALMIDRAD = m_radius[BCALMID-1];    ///< mid radius of BCAL in cm (boundary between inner and outer layers)
   
 
 };
