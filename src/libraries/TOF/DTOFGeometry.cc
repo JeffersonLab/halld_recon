@@ -25,8 +25,9 @@ DTOFGeometry::DTOFGeometry(const DGeometry* locGeometry) {
   	locGeometry->Get("//composition[@name='ForwardTOF']/posXYZ[@volume='forwardTOF']/@X_Y_Z/plane[@value='1']", tof_plane1);
   	if(tof_face.size()<3 || tof_plane0.size()<3 || tof_plane1.size()<3)
   		throw JException("DTOFGeometry: ForwardTOF position not found in the geometry of this run");
-  	CenterVPlane=tof_face[2]+tof_plane1[2];
-  	CenterHPlane=tof_face[2]+tof_plane0[2];
+  	CenterVPlane=tof_face[2]+tof_plane0[2];
+  	CenterHPlane=tof_face[2]+tof_plane1[2];
+	
   	// also save position midway between the two planes
   	CenterMPlane=0.5*(CenterHPlane+CenterVPlane);
 	

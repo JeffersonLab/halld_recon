@@ -128,14 +128,15 @@ pair<int, int> Get_InitialParticleDecayFromIndices(const DReaction* locReaction,
 	size_t locSearchPIDCount = 0;
 	for(int loc_i = 0; loc_i < locStepIndex; ++loc_i)
 	{
-		auto locFinalPIDs = locSteps[loc_i]->Get_FinalPIDs(false); //exclude missing
-
-		auto locPIDCounter = [&](Particle_t locPID) -> bool
-			{return (locPID != locDecayingPID) ? false : (++locSearchPIDCount > locPreviousPIDCount);};
-
-		auto locIterator = std::find_if(locFinalPIDs.begin(), locFinalPIDs.end(), locPIDCounter);
-		if(locIterator != locFinalPIDs.end())
-			return pair<int, int>(loc_i, std::distance(locFinalPIDs.begin(), locIterator));
+		auto locFinalPIDs = locSteps[loc_i]->Get_FinalPIDs(true); //full list: indices must match the step
+		auto locMissingIndex = locSteps[loc_i]->Get_MissingParticleIndex();
+		for(size_t loc_j = 0; loc_j < locFinalPIDs.size(); ++loc_j)
+		{
+			if((int(loc_j) == locMissingIndex) || (locFinalPIDs[loc_j] != locDecayingPID))
+				continue;
+			if(++locSearchPIDCount > locPreviousPIDCount)
+				return pair<int, int>(loc_i, loc_j);
+		}
 	}
 	return std::make_pair(-1, -1);
 }
@@ -170,9 +171,13 @@ int Get_DecayStepIndex(const DReaction* locReaction, size_t locStepIndex, size_t
 	for(size_t loc_i = 0; loc_i <= locStepIndex; ++loc_i)
 	{
 		auto locStep = locSteps[loc_i];
-		auto locFinalPIDs = locStep->Get_FinalPIDs(false); //exclude missing
-		auto locEndIterator = (loc_i == locStepIndex) ? locFinalPIDs.begin() + locParticleIndex : locFinalPIDs.end();
-		locPreviousPIDCount += std::count(locFinalPIDs.begin(), locEndIterator, locDecayingPID);
+		auto locFinalPIDs = locStep->Get_FinalPIDs(true); //full list: locParticleIndex is a full-list index
+		auto locEndIndex = (loc_i == locStepIndex) ? locParticleIndex : locFinalPIDs.size();
+		for(size_t loc_j = 0; loc_j < locEndIndex; ++loc_j)
+		{
+			if((int(loc_j) != locStep->Get_MissingParticleIndex()) && (locFinalPIDs[loc_j] == locDecayingPID))
+				++locPreviousPIDCount;
+		}
 	}
 
 	//now, find the (locPreviousPIDCount + 1)'th time where this pid is a decay parent

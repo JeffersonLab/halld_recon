@@ -76,6 +76,8 @@ bool DCutAction_AllTracksHaveDetectorMatch::Perform_Action(const std::shared_ptr
 			continue;
 		if(locChargedTrackHypothesis->Get_FCALShowerMatchParams() != NULL)
 			continue;
+		if(locChargedTrackHypothesis->Get_ECALShowerMatchParams() != NULL)
+			continue;
 		return false;
 	}
 	return true;
@@ -749,28 +751,28 @@ bool DCutAction_TruePID::Perform_Action(const std::shared_ptr<const JEvent>& loc
 			if((locParticles[loc_j]->PID() != dTruePID) && (dTruePID != UnknownParticle))
 				continue;
 
-			for(size_t loc_i = 0; loc_i < locParticles.size(); ++loc_i)
+			// The particle's own PID: dTruePID for a typed request; for dTruePID = UnknownParticle (any type) the
+			// particle must be matched to a thrown particle of its own hypothesis
+			Particle_t locPID = locParticles[loc_j]->PID();
+			if(ParticleCharge(locPID) == 0)
 			{
-				if(ParticleCharge(dTruePID) == 0)
-				{
-					double locMatchFOM = 0.0;
-					const DNeutralParticleHypothesis* locNeutralParticleHypothesis = static_cast<const DNeutralParticleHypothesis*>(locParticles[loc_i]);
-					auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locNeutralParticleHypothesis, locMatchFOM);
-					if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
-						return false;
-					if(((Particle_t)locMCThrown->type) != dTruePID)
-						return false;
-				}
-				else
-				{
-					double locMatchFOM = 0.0;
-					const DChargedTrackHypothesis* locChargedTrackHypothesis = static_cast<const DChargedTrackHypothesis*>(locParticles[loc_i]);
-					auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locChargedTrackHypothesis, locMatchFOM);
-					if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
-						return false;
-					if(((Particle_t)locMCThrown->type) != dTruePID)
-						return false;
-				}
+				double locMatchFOM = 0.0;
+				const DNeutralParticleHypothesis* locNeutralParticleHypothesis = static_cast<const DNeutralParticleHypothesis*>(locParticles[loc_j]);
+				auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locNeutralParticleHypothesis, locMatchFOM);
+				if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
+					return false;
+				if(((Particle_t)locMCThrown->type) != locPID)
+					return false;
+			}
+			else
+			{
+				double locMatchFOM = 0.0;
+				const DChargedTrackHypothesis* locChargedTrackHypothesis = static_cast<const DChargedTrackHypothesis*>(locParticles[loc_j]);
+				auto locMCThrown = locMCThrownMatching->Get_MatchingMCThrown(locChargedTrackHypothesis, locMatchFOM);
+				if((locMCThrown == NULL) || (locMatchFOM < dMinThrownMatchFOM))
+					return false;
+				if(((Particle_t)locMCThrown->type) != locPID)
+					return false;
 			}
 		}
 	}
@@ -852,7 +854,7 @@ string DCutAction_TrackHitPattern::Get_ActionName(void) const
 
 bool DCutAction_TrackHitPattern::Perform_Action(const std::shared_ptr<const JEvent>& locEvent, const DParticleCombo* locParticleCombo)
 {
-	auto locParticles = locParticleCombo->Get_FinalParticles_Measured(Get_Reaction(), d_AllCharges);
+	auto locParticles = locParticleCombo->Get_FinalParticles_Measured(Get_Reaction(), d_Charged); //only charged particles have a track
 
 	const DParticleID* locParticleID = NULL;
 	locEvent->GetSingle(locParticleID);
@@ -1104,6 +1106,15 @@ bool DCutAction_TrackShowerEOverP::Perform_Action(const std::shared_ptr<const JE
 
 			const DBCALShower* locBCALShower = locBCALShowerMatchParams->dBCALShower;
 			locShowerEOverP = locBCALShower->E/locP;
+		}
+		else if(dDetector == SYS_ECAL)
+		{
+			auto locECALShowerMatchParams = locChargedTrackHypothesis->Get_ECALShowerMatchParams();
+			if(locECALShowerMatchParams == NULL)
+				continue;
+
+			const DECALShower* locECALShower = locECALShowerMatchParams->dECALShower;
+			locShowerEOverP = locECALShower->E/locP;
 		}
 		else
 			continue; //what??

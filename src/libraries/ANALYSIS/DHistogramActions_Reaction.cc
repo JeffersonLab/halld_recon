@@ -763,10 +763,10 @@ void DHistogramAction_PID::Fill_ChargedHists(const DChargedTrackHypothesis* locC
 			dHistMap_dEdXPullVsP[locPID][SYS_CDC_AMP]->Fill(locP, locDeltadEdx_amp/locSigmadEdx);
 
 			double locdEdXChiSq = locdEdXPull*locdEdXPull;
-			double locdEdXFOM = TMath::Prob(locdEdXChiSq, locTrackTimeBased->dNumHitsUsedFordEdx_CDC);
+			double locdEdXFOM = TMath::Prob(locdEdXChiSq, 1); //one pull: one degree of freedom (as DParticleID_PID1::CalcDCdEdxChiSq)
 			dHistMap_dEdXFOMVsP[locPID][SYS_CDC]->Fill(locP, locdEdXFOM);
 			double locdEdXChiSq_amp = locdEdXPull_amp*locdEdXPull_amp;
-			double locdEdXFOM_amp = TMath::Prob(locdEdXChiSq_amp, locTrackTimeBased->dNumHitsUsedFordEdx_CDC);
+			double locdEdXFOM_amp = TMath::Prob(locdEdXChiSq_amp, 1);
 			dHistMap_dEdXFOMVsP[locPID][SYS_CDC_AMP]->Fill(locP, locdEdXFOM_amp);
 		}
 
@@ -782,7 +782,7 @@ void DHistogramAction_PID::Fill_ChargedHists(const DChargedTrackHypothesis* locC
 			double locdEdXPull = locDeltadEdx/locSigmadEdx;
 			dHistMap_dEdXPullVsP[locPID][SYS_FDC]->Fill(locP, locDeltadEdx/locSigmadEdx);
 			double locdEdXChiSq = locdEdXPull*locdEdXPull;
-			double locdEdXFOM = TMath::Prob(locdEdXChiSq, locTrackTimeBased->dNumHitsUsedFordEdx_FDC);
+			double locdEdXFOM = TMath::Prob(locdEdXChiSq, 1);
 			dHistMap_dEdXFOMVsP[locPID][SYS_FDC]->Fill(locP, locdEdXFOM);
 		}
 
@@ -815,6 +815,10 @@ void DHistogramAction_PID::Fill_NeutralHists(const DNeutralParticleHypothesis* l
 	dParticleID->Calc_TimingChiSq(locNeutralParticleHypothesis, locTimeNDF, locTimePull);
 
 	DetectorSystem_t locSystem = locNeutralParticleHypothesis->t1_detector();
+	//no histograms for this system (merged ECAL+FCAL showers): skip, operator[] below would fill a null histogram
+	auto locBetaPIDIterator = dHistMap_Beta.find(locPID);
+	if((locBetaPIDIterator == dHistMap_Beta.end()) || (locBetaPIDIterator->second.find(locSystem) == locBetaPIDIterator->second.end()))
+		return;
 
 	//FILL HISTOGRAMS
 	//Since we are filling histograms local to this action, it will not interfere with other ROOT operations: can use action-wide ROOT lock

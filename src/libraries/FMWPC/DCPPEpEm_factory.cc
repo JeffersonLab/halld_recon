@@ -314,14 +314,14 @@ void DCPPEpEm_factory::Process(const std::shared_ptr<const JEvent>& event)
       if (ElectronShower){
 	double EOverP=ElectronShower->getEnergy()/myCPPEpEm->em_v4.P();
 	double E9E25=ElectronShower->getE9E25();
-	myCPPEpEm->pipep_ML_classifier=getEPIClassifierMinus(EOverP,
+	myCPPEpEm->pimem_ML_classifier=getEPIClassifierMinus(EOverP,
 							     ElectronTrackDoca,
 							     E9E25);
       }
       if (PositronShower){
 	double EOverP=PositronShower->getEnergy()/myCPPEpEm->ep_v4.P();
 	double E9E25=PositronShower->getE9E25();
-	myCPPEpEm->pimem_ML_classifier=getEPIClassifierPlus(EOverP,
+	myCPPEpEm->pipep_ML_classifier=getEPIClassifierPlus(EOverP,
 							    PositronTrackDoca,
 							    E9E25);
       }

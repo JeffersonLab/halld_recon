@@ -15,6 +15,11 @@
 #include "FDC/DFDCGeometry.h"
 #include <ansi_escape.h>
 #include "TString.h"
+#include <mutex>
+
+// The getters below switch the verbosity of the one JGeometry shared by all threads off and on around optional
+// lookups; this mutex keeps two threads from doing it at once (it is recursive: getters call each other).
+static std::recursive_mutex& DGeometry_VerboseMutex(){ static std::recursive_mutex m; return m; }
 
 
 using namespace std;
@@ -272,6 +277,8 @@ jerror_t DGeometry::FindMatKalman(const DVector3 &pos,const DVector3 &mom,
 
   //last_index=0;
   for(unsigned int i=last_index; i<materialmaps.size(); i++){
+    // only the default (last) map is left: the point may lie in a map below last_index, so search from 0
+    if(i==materialmaps.size()-1 && last_index>0){ i=0; last_index=0; }
     jerror_t err = materialmaps[i]->FindMatKalman(pos,KrhoZ_overA,
 						  rhoZ_overA,LnI,chi2c_factor,
 						  chi2a_factor,chi2a_corr,Z);
@@ -314,6 +321,8 @@ jerror_t DGeometry::FindMatKalman(const DVector3 &pos,const DVector3 &mom,
 
   //last_index=0;
   for(unsigned int i=last_index; i<materialmaps.size(); i++){
+    // only the default (last) map is left: the point may lie in a map below last_index, so search from 0
+    if(i==materialmaps.size()-1 && last_index>0){ i=0; last_index=0; }
     jerror_t err = materialmaps[i]->FindMatKalman(pos,KrhoZ_overA,
 						  rhoZ_overA,LnI,Z);
     if(err==NOERROR){
@@ -356,6 +365,8 @@ jerror_t DGeometry::FindMatKalman(const DVector3 &pos,
 
   //last_index=0;
   for(unsigned int i=last_index; i<materialmaps.size(); i++){
+    // only the default (last) map is left: the point may lie in a map below last_index, so search from 0
+    if(i==materialmaps.size()-1 && last_index>0){ i=0; last_index=0; }
     jerror_t err = materialmaps[i]->FindMatKalman(pos,KrhoZ_overA,
 						  rhoZ_overA,LnI,
 						  chi2c_factor,chi2a_factor,
@@ -382,6 +393,8 @@ jerror_t DGeometry::FindMatKalman(const DVector3 &pos,
 
   //last_index=0;
   for(unsigned int i=last_index; i<materialmaps.size(); i++){
+    // only the default (last) map is left: the point may lie in a map below last_index, so search from 0
+    if(i==materialmaps.size()-1 && last_index>0){ i=0; last_index=0; }
     jerror_t err = materialmaps[i]->FindMatKalman(pos,KrhoZ_overA,
 						  rhoZ_overA,LnI,Z);
     if(err==NOERROR){
@@ -562,7 +575,10 @@ void DGeometry::GetMaterials(void) const
 		if(end_pos==string::npos)continue;
 		string name = xpaths[i].substr(start_pos+1, end_pos-(start_pos+1));
 
-		if(GetDMaterial(name))continue; // skip duplicates
+		// skip duplicates (do not call GetDMaterial here: materials_mutex is already held)
+		bool duplicate = false;
+		for(unsigned int j=0; j<materials.size(); j++) if(materials[j]->GetName() == name) duplicate = true;
+		if(duplicate)continue; // skip duplicates
 
 		// Get values
 		char xpath[256];
@@ -630,7 +646,9 @@ _DBG_<<"Components for compsite "<<name<<endl;
 		_DBG_<<"   "<<xpaths[i]<<"  fractionmass="<<fractionmass<<endl;
 	}
 	
-	return true;
+	// density and radlen are not computed from the components: report failure so no DMaterial
+	// is built from uninitialised values (halld_recon issue #1079)
+	return false;
 }
 
 //---------------------------------
@@ -1502,13 +1520,14 @@ bool DGeometry::GetCDCAxialLength(double &cdc_axial_length) const
 {
    vector<double> Rio_Z;
    bool good = Get("//section[@name='CentralDC']/tubs[@name='STRW']/@Rio_Z", Rio_Z);
-   cdc_axial_length = Rio_Z[2];
+   if(good && Rio_Z.size()>2) cdc_axial_length = Rio_Z[2];
+   else good = false;
 
    if(!good){
       _DBG_<<"Unable to retrieve CDC axial wire length"<<endl;
    }
 
-   return false;
+   return good;
 }
 
 //---------------------------------
@@ -1778,6 +1797,7 @@ bool DGeometry::GetECALZ(double &z_ecal) const
 {
   z_ecal=0;
   if (GetFCALZ(z_ecal)){    
+    std::lock_guard<std::recursive_mutex> locVerboseLock1(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
     jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
     vector<double>CrystalEcalpos;
     if (Get("//section/composition/posXYZ[@volume='CrystalECAL']/@X_Y_Z", CrystalEcalpos)){
@@ -1806,6 +1826,7 @@ bool DGeometry::GetECALZ(double &z_ecal) const
 bool DGeometry::GetCCALZ(double &z_ccal) const
 {
    vector<double> ComptonEMcalpos;
+   std::lock_guard<std::recursive_mutex> locVerboseLock2(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
    bool good = Get("//section/composition/posXYZ[@volume='ComptonEMcal']/@X_Y_Z", ComptonEMcalpos);
    jgeom->SetVerbose(1);   // reenable error messages
@@ -1829,6 +1850,7 @@ bool DGeometry::GetCCALZ(double &z_ccal) const
 bool DGeometry::GetCTOFZ(double &z) const {
   z=1000; // cm; initialize to a large value
   vector<double> CppScintPos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock3(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='CppScint']/@X_Y_Z", CppScintPos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -1845,6 +1867,7 @@ bool DGeometry::GetCTOFZ(double &z) const {
 //---------------------------------
 bool DGeometry::GetCTOFPositions(vector<DVector3>&posvec) const{
   vector<double>origin;
+  std::lock_guard<std::recursive_mutex> locVerboseLock4(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='CppScint']/@X_Y_Z",origin);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -1866,6 +1889,7 @@ bool DGeometry::GetCTOFPositions(vector<DVector3>&posvec) const{
 bool DGeometry::GetFMWPCZ_vec(vector<double>&zvec_fmwpc) const
 {
   vector<double> ForwardMWPCpos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock5(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='ForwardMWPC']/@X_Y_Z", ForwardMWPCpos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -1897,6 +1921,7 @@ bool DGeometry::GetFMWPCZ_vec(vector<double>&zvec_fmwpc) const
 bool DGeometry::GetFMWPCXY_vec(vector<double>&xvec_fmwpc, vector<double>&yvec_fmwpc) const
 {
   vector<double> ForwardMWPCpos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock6(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='ForwardMWPC']/@X_Y_Z", ForwardMWPCpos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -1952,6 +1977,7 @@ bool DGeometry::GetFMWPCXY_vec(vector<double>&xvec_fmwpc, vector<double>&yvec_fm
 bool DGeometry::GetFMWPCSize(double &xy_fmwpc) const
 {
   vector<double> ForwardMWPCdimensions;
+  std::lock_guard<std::recursive_mutex> locVerboseLock7(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section[@name='ForwardMWPC']/box[@name='CPPF']/@X_Y_Z", ForwardMWPCdimensions);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2039,6 +2065,7 @@ bool DGeometry::GetFCALPosition(double &x,double &y,double &z) const
 bool DGeometry::GetECALPosition(double &x,double &y,double &z) const
 {
   vector<double> CrystalEcalpos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock8(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='CrystalECAL']/@X_Y_Z", CrystalEcalpos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2062,6 +2089,7 @@ bool DGeometry::GetECALPosition(double &x,double &y,double &z) const
 bool DGeometry::GetCCALPosition(double &x,double &y,double &z) const
 {
   vector<double> ComptonEMcalpos;
+  std::lock_guard<std::recursive_mutex> locVerboseLock9(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='ComptonEMcal']/@X_Y_Z", ComptonEMcalpos);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2081,6 +2109,7 @@ bool DGeometry::GetCCALPosition(double &x,double &y,double &z) const
 // Check for presence of FCAL2 insert
 bool DGeometry::HaveInsert() const{
   int ncopy=0;
+  std::lock_guard<std::recursive_mutex> locVerboseLock10(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);
   bool have_insert
     =Get("//composition[@name='XTrow0']/mposX[@volume='XTModule']/@ncopy",
@@ -2094,6 +2123,7 @@ bool DGeometry::HaveInsert() const{
 //---------------------------------
 bool DGeometry::GetFCALInsertRowSize(int &insert_row_size) const
 {
+   std::lock_guard<std::recursive_mutex> locVerboseLock11(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
 
    bool good = Get("//composition[@name='XTrow0']/mposX[@volume='XTModule']/@ncopy",insert_row_size);
@@ -2132,6 +2162,7 @@ double DGeometry::GetFCALInsertSize() const{
 //---------------------------------
 bool DGeometry::GetFCALBlockSize(vector<double> &block) const
 {
+   std::lock_guard<std::recursive_mutex> locVerboseLock12(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
    bool good = Get("//box[@name='LGBU']/@X_Y_Z",block);
    jgeom->SetVerbose(1);   // reenable error messages
@@ -2150,6 +2181,7 @@ bool DGeometry::GetFCALBlockSize(vector<double> &block) const
 //---------------------------------
 bool DGeometry::GetFCALInsertBlockSize(vector<double> &block) const
 {
+   std::lock_guard<std::recursive_mutex> locVerboseLock13(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
    bool good = Get("//box[@name='XTMD']/@X_Y_Z",block);
    // for backward compatiblity
@@ -2169,6 +2201,7 @@ bool DGeometry::GetFCALInsertBlockSize(vector<double> &block) const
 bool DGeometry::GetDIRCZ(double &z_dirc) const
 {
   vector<double> dirc_face;
+  std::lock_guard<std::recursive_mutex> locVerboseLock14(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='DIRC']/@X_Y_Z",dirc_face);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2198,6 +2231,7 @@ bool DGeometry::GetGEMTRDz(double &z_gemtrd) const
 {
   z_gemtrd=9999.;
   vector<double> origin;
+  std::lock_guard<std::recursive_mutex> locVerboseLock15(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='GEMTRD']/@X_Y_Z",origin);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2208,7 +2242,10 @@ bool DGeometry::GetGEMTRDz(double &z_gemtrd) const
   }
 
   vector<double>readout;
-  Get("//posXYZ[@volume='GTRO']/@X_Y_Z",readout);
+  if(!Get("//posXYZ[@volume='GTRO']/@X_Y_Z",readout) || readout.size()<3 || origin.size()<3){
+    _DBG_<<"Unable to retrieve GEMTRD readout position."<<endl;
+    return false;
+  }
  
   z_gemtrd=origin[2]+readout[2];
   
@@ -2225,6 +2262,7 @@ bool DGeometry::GetGEMTRDz(double &z_gemtrd) const
 bool DGeometry::GetGEMTRDxy_vec(vector<double>&xvec, vector<double>&yvec) const
 {
   vector<double> TRDorigin;
+  std::lock_guard<std::recursive_mutex> locVerboseLock16(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//section/composition/posXYZ[@volume='GEMTRD']/@X_Y_Z",TRDorigin);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2237,6 +2275,10 @@ bool DGeometry::GetGEMTRDxy_vec(vector<double>&xvec, vector<double>&yvec) const
   Get("//posXYZ[@volume='gemTRDmodule']/@X_Y_Z/layer[@value='1']", TRDModulePos);
   vector<double>TRDModuleCenter;
   Get("//posXYZ[@volume='gemSensitiveVolume']/@X_Y_Z", TRDModuleCenter);
+  if(TRDorigin.size()<2 || TRDModulePos.size()<2 || TRDModuleCenter.size()<2){
+    _DBG_<<"Unable to retrieve GEMTRD module position."<<endl;
+    return false;
+  }
   
   xvec.push_back(TRDorigin[0]+TRDModulePos[0]+TRDModuleCenter[0]);
   yvec.push_back(TRDorigin[1]+TRDModulePos[1]+TRDModuleCenter[1]);
@@ -2255,6 +2297,7 @@ bool DGeometry::GetGEMTRDxy_vec(vector<double>&xvec, vector<double>&yvec) const
 bool DGeometry::GetGEMTRDsize(double &xsize,double &ysize, double &zsize) const
 {
   vector<double> TRDdimensions;
+  std::lock_guard<std::recursive_mutex> locVerboseLock17(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   bool good = Get("//box[@name='GTSV']/@X_Y_Z",TRDdimensions);
   jgeom->SetVerbose(1);   // reenable error messages
@@ -2264,7 +2307,7 @@ bool DGeometry::GetGEMTRDsize(double &xsize,double &ysize, double &zsize) const
     ysize=TRDdimensions[1];
     zsize=TRDdimensions[2];
   }
-  return false;
+  return good;
 }
 
 
@@ -2274,6 +2317,7 @@ bool DGeometry::GetGEMTRDsize(double &xsize,double &ysize, double &zsize) const
 bool DGeometry::GetTRDZ(vector<double> &z_trd) const
 {
    vector<double> trd_origin;
+   std::lock_guard<std::recursive_mutex> locVerboseLock18(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
    bool good = Get("//section/composition/posXYZ[@volume='TRDGEM']/@X_Y_Z",trd_origin);
    jgeom->SetVerbose(1);   // reenable error messages
@@ -2313,8 +2357,8 @@ bool DGeometry::GetTOFZ(double &CenterVPlane,double &CenterHPlane,
   Get("//composition[@name='ForwardTOF']/posXYZ[@volume='forwardTOF']/@X_Y_Z/plane[@value='0']", tof_plane0);
   vector<double>tof_plane1;
   Get("//composition[@name='ForwardTOF']/posXYZ[@volume='forwardTOF']/@X_Y_Z/plane[@value='1']", tof_plane1);
-  CenterVPlane=tof_face[2]+tof_plane1[2];
-  CenterHPlane=tof_face[2]+tof_plane0[2];
+  CenterVPlane=tof_face[2]+tof_plane0[2]; // plane 0 (rotated, vertical bars) is the downstream plane in HDDS
+  CenterHPlane=tof_face[2]+tof_plane1[2];
   // also save position midway between the two planes
   CenterMPlane=0.5*(CenterHPlane+CenterVPlane);
 
@@ -2363,6 +2407,7 @@ bool DGeometry::GetTOFPaddleParameters(map<string,double> &paddle_params) const
     int num_single_end_bars1 = 0;
     if(!Get("//composition[@name='forwardTOF_north']/mposY[@volume='FTOH']/@ncopy",num_single_end_bars1)) return false;
 
+    std::lock_guard<std::recursive_mutex> locVerboseLock19(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
     jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
     int num_narrower_bars1 = 0;   // optional - added during upgrade
     Get("//composition[@name='forwardTOF_bottom3']/mposY[@volume='FTOL']/@ncopy",num_narrower_bars1); 
@@ -2438,6 +2483,7 @@ bool DGeometry::GetTOFPaddlePerpPositions(vector<double> &y_tof, vector<double> 
     int num_single_end_bars1 = 0;
     Get("//composition[@name='forwardTOF_north']/mposY[@volume='FTOH']/@ncopy",num_single_end_bars1); 
 
+    std::lock_guard<std::recursive_mutex> locVerboseLock20(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
     jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
     int num_narrower_bars1 = 0;
     Get("//composition[@name='forwardTOF_bottom3']/mposY[@volume='FTOL']/@ncopy",num_narrower_bars1); 
@@ -2555,6 +2601,7 @@ bool DGeometry::GetTargetZ(double &z_target) const
    // Default to nominal center of GlueX target
    z_target=65.;
 
+   std::lock_guard<std::recursive_mutex> locVerboseLock21(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
    jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
 
    // Check GlueX target is defined
@@ -2653,6 +2700,7 @@ bool DGeometry::GetTargetLength(double &target_length) const
  
   target_length=0.;
   vector<double> zLength;  
+  std::lock_guard<std::recursive_mutex> locVerboseLock22(DGeometry_VerboseMutex()); // one thread at a time toggles the shared JGeometry verbosity
   jgeom->SetVerbose(0);   // don't print error messages for optional detector elements
   
   // Regular GlueX target 

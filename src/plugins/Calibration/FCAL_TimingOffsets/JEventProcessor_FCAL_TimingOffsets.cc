@@ -130,7 +130,7 @@ void JEventProcessor_FCAL_TimingOffsets::Process(const std::shared_ptr<const JEv
   double FCAL_C_EFFECTIVE = 15.0;
   DGeometry *locGeometry = GetDGeometry(event);
   double locTargetZCenter = 0.0;
-  locTargetZCenter = locGeometry->GetTargetZ(locTargetZCenter);
+  locGeometry->GetTargetZ(locTargetZCenter);   // GetTargetZ writes the z into its argument and returns a bool
   dTargetCenter.SetXYZ(0.0, 0.0, locTargetZCenter);
   
   vector< const DFCALDigiHit*  > digiHits;
@@ -179,7 +179,7 @@ void JEventProcessor_FCAL_TimingOffsets::Process(const std::shared_ptr<const JEv
 
 
    
-	DEvent::GetLockService(locEvent)->RootFillLock(); 
+	DEvent::GetLockService(event)->RootFillLock(this); 
 
     for(unsigned int k=0; k<locFCALShowers.size(); k++)
       {
@@ -223,7 +223,7 @@ const DFCALShower *s1 = locFCALShowers[k];
     }
 	
 
-	DEvent::GetLockService(locEvent)->RootFillUnLock(); 
+	DEvent::GetLockService(event)->RootFillUnLock(this); 
 
 
 }

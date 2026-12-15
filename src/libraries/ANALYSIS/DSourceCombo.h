@@ -6,6 +6,8 @@
 #include <tuple>
 #include <memory>
 #include <algorithm>
+#include <unordered_map>
+#include <cstdint>
 
 #include "JANA/JObject.h"
 #include <JANA/JEvent.h>
@@ -21,6 +23,23 @@ namespace DAnalysis
 {
 
 /****************************************************** DEFINE LAMBDAS, USING STATEMENTS, DECLARE FUNCTIONS *******************************************************/
+
+//R7-16: the order of the source objects in this event (their index in the factory output, set by DSourceComboer::Reset_NewEvent),
+//and a per-event creation counter of the combos, so that sorted vectors of objects and combos (and the combos built from them) do not
+//follow heap addresses, which change from run to run
+inline unordered_map<const JObject*, size_t>& Get_SourceObjectOrder(void){static thread_local unordered_map<const JObject*, size_t> sOrder; return sOrder;}
+inline size_t& Get_SourceComboCreationCounter(void){static thread_local size_t sCounter = 0; return sCounter;}
+struct DCompare_SourceObjects
+{
+	bool operator()(const JObject* lhs, const JObject* rhs) const
+	{
+		const auto& locOrder = Get_SourceObjectOrder();
+		auto locLHS = locOrder.find(lhs), locRHS = locOrder.find(rhs);
+		size_t locIndexLHS = (locLHS != locOrder.end()) ? locLHS->second : SIZE_MAX;
+		size_t locIndexRHS = (locRHS != locOrder.end()) ? locRHS->second : SIZE_MAX;
+		return (locIndexLHS != locIndexRHS) ? (locIndexLHS < locIndexRHS) : (lhs < rhs);
+	}
+};
 
 //forward declarations
 class DSourceComboInfo;
@@ -174,6 +193,7 @@ class DSourceCombo : public DResettable
 		vector<pair<Particle_t, const JObject*>> Get_SourceParticles(bool locEntireChainFlag = false, Charge_t locCharge = d_AllCharges) const;
 		DSourceCombosByUse_Small Get_FurtherDecayCombos(void) const{return dFurtherDecayCombos;}
 		bool Get_IsComboingZIndependent(void) const{return dIsComboingZIndependent;}
+		size_t Get_CreationIndex(void) const{return dCreationIndex;}
 
 	private:
 
@@ -192,6 +212,17 @@ class DSourceCombo : public DResettable
 		//a mere z-bin is not enough.
 		//So, as far as COMBOING is concerned, massive neutrals are Z-INDEPENDENT
 		bool dIsComboingZIndependent = false; //is false for BCAL photons
+		size_t dCreationIndex = 0; //R7-16: order of creation in the event (Get_SourceComboCreationCounter)
+};
+
+struct DCompare_SourceCombos //R7-16: by creation order, not by address
+{
+	bool operator()(const DSourceCombo* lhs, const DSourceCombo* rhs) const
+	{
+		if(lhs->Get_CreationIndex() != rhs->Get_CreationIndex())
+			return lhs->Get_CreationIndex() < rhs->Get_CreationIndex();
+		return lhs < rhs;
+	}
 };
 
 struct DSourceCombo::DCompare_FurtherDecays
@@ -269,18 +300,20 @@ inline vector<pair<Particle_t, unsigned char>> DSourceComboInfo::Get_NumParticle
 }
 
 inline DSourceCombo::DSourceCombo(const vector<pair<Particle_t, const JObject*>>& locSourceParticles, const DSourceCombosByUse_Small& locFurtherDecayCombos, bool locIsZIndependent) :
-		dSourceParticles(locSourceParticles), dFurtherDecayCombos(locFurtherDecayCombos), dIsComboingZIndependent(locIsZIndependent) {}
+		dSourceParticles(locSourceParticles), dFurtherDecayCombos(locFurtherDecayCombos), dIsComboingZIndependent(locIsZIndependent), dCreationIndex(++Get_SourceComboCreationCounter()) {}
 
 inline void DSourceCombo::Reset(void)
 {
 	dSourceParticles.clear();
 	dFurtherDecayCombos.clear();
 	dIsComboingZIndependent = false;
+	dCreationIndex = 0;
 }
 
 inline void DSourceCombo::Set_Members(const vector<pair<Particle_t, const JObject*>>& locSourceParticles, const DSourceCombosByUse_Small& locFurtherDecayCombos, bool locIsZIndependent)
 {
 	dIsComboingZIndependent = locIsZIndependent;
+	dCreationIndex = ++Get_SourceComboCreationCounter();
 	dSourceParticles = locSourceParticles;
 	dFurtherDecayCombos = locFurtherDecayCombos;
 	std::sort(dFurtherDecayCombos.begin(), dFurtherDecayCombos.end(), DCompare_FurtherDecays());

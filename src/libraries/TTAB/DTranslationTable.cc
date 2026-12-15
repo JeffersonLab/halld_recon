@@ -33,8 +33,21 @@ bool& DTranslationTable::Get_TT_Initialized(void) const
 
 map<DTranslationTable::csc_t, DTranslationTable::DChannelInfo>& DTranslationTable::Get_TT(void) const
 {
-	static map<DTranslationTable::csc_t, DTranslationTable::DChannelInfo> TT;
-	return TT;
+	// The table of this object's run (ReadTranslationTable sets TT_ptr); an empty table if none was read
+	static map<DTranslationTable::csc_t, DTranslationTable::DChannelInfo> TT_empty;
+	return TT_ptr ? *TT_ptr : TT_empty;
+}
+
+map<string, map<DTranslationTable::csc_t, DTranslationTable::DChannelInfo>*>& DTranslationTable::Get_TT_Cache(void) const
+{
+	static map<string, map<DTranslationTable::csc_t, DTranslationTable::DChannelInfo>*> tt_cache;
+	return tt_cache;
+}
+
+map<string, map<DTranslationTable::Detector_t, set<uint32_t> > >& DTranslationTable::Get_ROCID_By_System_Cache(void) const
+{
+	static map<string, map<DTranslationTable::Detector_t, set<uint32_t> > > rocid_by_system_cache;
+	return rocid_by_system_cache;
 }
 
 map<uint32_t, uint32_t>& DTranslationTable::Get_ROCID_Map(void) const
@@ -274,7 +287,7 @@ std::set<uint32_t> DTranslationTable::GetSystemsToParse(string systems, int syst
 		rocid_map[name_to_id[        "BCAL"]] = {31, 32, 33, 34, 35 ,36, 37, 38, 39, 40, 41, 42};
 		rocid_map[name_to_id[         "CDC"]] = {25, 26, 27, 28};
 		rocid_map[name_to_id[        "FCAL"]] = {11, 12, 13, 14 ,15, 16, 17, 18, 19, 20, 21, 22};
-		rocid_map[name_to_id[        "ECAL"]] = {111, 112, 113, 114 ,115, 116, 117};
+		rocid_map[name_to_id[        "ECAL"]] = {111, 112, 114, 115, 116, 117, 118};
 		rocid_map[name_to_id[        "ECAL_REF"]] = {114};
 		rocid_map[name_to_id["FDC_CATHODES"]] = {52, 53, 55, 56, 57, 58, 59, 60, 61, 62};
 		rocid_map[name_to_id[   "FDC_WIRES"]] = {51, 54, 63, 64};
@@ -853,6 +866,14 @@ DFCALDigiHit* DTranslationTable::MakeFCALDigiHit(const FCALIndex_t &idx,
 DECALDigiHit* DTranslationTable::MakeECALDigiHit(const ECALIndex_t &idx,
                                                  const Df250PulseData *pd) const
 {
+   // ECAL index convention is -20..-1, 1..20: skip a channel mapped outside it
+   // (row/column would otherwise be left uninitialised)
+   if(idx.col == 0 || idx.row == 0 || idx.col < -20 || idx.col > 20 || idx.row < -20 || idx.row > 20) {
+	  jerr << "DTranslationTable::MakeECALDigiHit(): coordinates out of bounds, row = "
+	  	   << idx.row << ",  col = " << idx.col << endl;
+      return nullptr;
+   }
+      
    DECALDigiHit *h = new DECALDigiHit();
    CopyDf250Info(h, pd);
 
@@ -1109,6 +1130,10 @@ DECALDigiHit* DTranslationTable::MakeECALDigiHit(const ECALIndex_t &idx,
                                                  const Df250PulseTime *pt,
                                                  const Df250PulsePedestal *pp) const
 {
+   // ECAL index convention is -20..-1, 1..20: skip a channel mapped outside it
+   // (row/column would otherwise be left uninitialised)
+   if(idx.col == 0 || idx.row == 0 || idx.col < -20 || idx.col > 20 || idx.row < -20 || idx.row > 20)
+      return nullptr;
    DECALDigiHit *h = new DECALDigiHit();
    CopyDf250Info(h, pi, pt, pp);
 
@@ -1988,6 +2013,7 @@ const DTranslationTable::csc_t
 	  case DTranslationTable::FMWPC:
              if ( det_channel.fmwpc == in_channel.fmwpc )
                 found = true;
+             break;
 	  case DTranslationTable::HELI:
              if ( det_channel.heli == in_channel.heli )
                 found = true;
@@ -2214,12 +2240,10 @@ static void EndElement(void *userData, const char *xmlname);
 void DTranslationTable::ReadTranslationTable(JCalibration *jcalib)
 {
    // It seems expat is not thread safe so we lock a mutex here and
-   // read in the translation table just once
+   // parse each distinct translation table just once per job. The table
+   // text is fetched for every run, so a later run with another table
+   // is decoded with its own table.
    pthread_mutex_lock(&Get_TT_Mutex());
-   if (Get_TT_Initialized()) {
-      pthread_mutex_unlock(&Get_TT_Mutex());
-      return;
-   }
 
    // String to hold entire XML translation table
    string tt_xml; 
@@ -2267,6 +2291,19 @@ void DTranslationTable::ReadTranslationTable(JCalibration *jcalib)
       // Copy from stringstream to tt
       tt_xml = ss.str();
    }
+
+   // A table already parsed in this job: use it
+   auto cached = Get_TT_Cache().find(tt_xml);
+   if (cached != Get_TT_Cache().end()) {
+      TT_ptr = cached->second;
+      // the rocid by system map of this table (another table may have been parsed since)
+      auto &rocid_map = Get_ROCID_By_System_Cache()[tt_xml];
+      if (Get_ROCID_By_System() != rocid_map) Get_ROCID_By_System() = rocid_map;
+      pthread_mutex_unlock(&Get_TT_Mutex());
+      return;
+   }
+   TT_ptr = new map<DTranslationTable::csc_t, DTranslationTable::DChannelInfo>();
+   Get_TT_Cache()[tt_xml] = TT_ptr;
    
 	// If a ROCID by system map exists it probably means the user
 	// specified particular systems to parse and the default map
@@ -2274,7 +2311,15 @@ void DTranslationTable::ReadTranslationTable(JCalibration *jcalib)
 	// and clear the map so that it can be filled while parsing.
 	// After, we can compare the two and warn the user if there's
 	// a descrepancy.
-	auto save_rocid_map = Get_ROCID_By_System();
+	// With tables parsed per run, the map in place before the first parse (the hard-coded one, or
+	// empty) is the reference for every parse; later the map holds the previous table's rocids.
+	static map<DTranslationTable::Detector_t, set<uint32_t> > rocid_map_before_tables;
+	static bool rocid_map_before_tables_set = false;
+	if (!rocid_map_before_tables_set) {
+		rocid_map_before_tables = Get_ROCID_By_System();
+		rocid_map_before_tables_set = true;
+	}
+	auto save_rocid_map = rocid_map_before_tables;
 	Get_ROCID_By_System().clear();
 
    // create parser and specify element handlers
@@ -2284,7 +2329,7 @@ void DTranslationTable::ReadTranslationTable(JCalibration *jcalib)
       exit(EXIT_FAILURE);
    }
    XML_SetElementHandler(xmlParser,StartElement,EndElement);
-   XML_SetUserData(xmlParser, &Get_TT());
+   XML_SetUserData(xmlParser, TT_ptr);
 
    // Parse XML string
    int status=XML_Parse(xmlParser, tt_xml.c_str(), tt_xml.size(), 1); // "1" indicates this is the final piece of XML
@@ -2346,9 +2391,10 @@ void DTranslationTable::ReadTranslationTable(JCalibration *jcalib)
 
    jout << Get_TT().size() << " channels defined in translation table" << std::endl;
    XML_ParserFree(xmlParser);
+   Get_ROCID_By_System_Cache()[tt_xml] = Get_ROCID_By_System();
 
-   pthread_mutex_unlock(&Get_TT_Mutex());
    Get_TT_Initialized() = true;
+   pthread_mutex_unlock(&Get_TT_Mutex());
 }
 
 //---------------------------------

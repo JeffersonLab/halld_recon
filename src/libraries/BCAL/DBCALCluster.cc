@@ -355,7 +355,7 @@ DBCALCluster::makeFromPoints(){
   //need to think about what to do with these sqrt(n)'s
   //also should add sig_phi and sig_theta here
   if( m_sig_phi   < 1E-6 ) m_sig_phi   = m_points.at(0)->sigPhi()/sqrt(n_avg);
-  if( m_sig_theta < 1E-6 ) m_sig_theta = m_points.at(0)->sigPhi()/sqrt(n_avg);
+  if( m_sig_theta < 1E-6 ) m_sig_theta = m_points.at(0)->sigTheta()/sqrt(n_avg);
   
   // correct phi of the cluster if we've drifted outside of 0 - 2TMath::Pi()
   if( m_phi > 2*TMath::Pi() ) m_phi -= 2*TMath::Pi();

@@ -28,7 +28,7 @@ class DKinFitConstraint_Vertex : public DKinFitConstraint
 		void Set_InitVertexGuess(const TVector3& locInitVertexGuess){dInitVertexGuess = locInitVertexGuess;};
 
 		TVector3 Get_CommonVertex(void) const;
-		char Get_CommonVxParamIndex(void) const;
+		int Get_CommonVxParamIndex(void) const;
 		char Get_FIndex(const shared_ptr<DKinFitParticle>& locKinFitParticle) const;
 
 		virtual set<shared_ptr<DKinFitParticle>> Get_AllConstrainingParticles(void) const{return dFullConstrainParticles;}
@@ -44,7 +44,7 @@ class DKinFitConstraint_Vertex : public DKinFitConstraint
 	protected:
 
 		void Set_FIndex(const shared_ptr<DKinFitParticle>& locKinFitParticle, char locFIndex){dConstraintEquationParticleMap[locKinFitParticle] = locFIndex;}
-		void Set_CommonVxParamIndex(char locCommonVxParamIndex);
+		void Set_CommonVxParamIndex(int locCommonVxParamIndex);
 		virtual void Set_CommonVertex(const TVector3& locVertex);
 
 		void Set_FullConstrainParticles(const set<shared_ptr<DKinFitParticle>>& locFullConstrainParticles){dFullConstrainParticles = locFullConstrainParticles;}
@@ -58,6 +58,11 @@ class DKinFitConstraint_Vertex : public DKinFitConstraint
 
 		TVector3 dInitVertexGuess;
 };
+
+namespace std //R7-27: by creation order, not by address
+{
+	template<> struct less<shared_ptr<DKinFitConstraint_Vertex>> {bool operator()(const shared_ptr<DKinFitConstraint_Vertex>& lhs, const shared_ptr<DKinFitConstraint_Vertex>& rhs) const{return DKinFit_CreationLess(lhs.get(), rhs.get());}};
+}
 
 inline DKinFitConstraint_Vertex::DKinFitConstraint_Vertex(void)
 {
@@ -115,14 +120,14 @@ inline void DKinFitConstraint_Vertex::Set_CommonVertex(const TVector3& locVertex
 	}
 }
 
-inline char DKinFitConstraint_Vertex::Get_CommonVxParamIndex(void) const
+inline int DKinFitConstraint_Vertex::Get_CommonVxParamIndex(void) const
 {
 	if(dFullConstrainParticles.empty())
 		return -1;
 	return (*dFullConstrainParticles.begin())->Get_CommonVxParamIndex();
 }
 
-inline void DKinFitConstraint_Vertex::Set_CommonVxParamIndex(char locCommonVxParamIndex)
+inline void DKinFitConstraint_Vertex::Set_CommonVxParamIndex(int locCommonVxParamIndex)
 {
 	for(auto& locParticle : dFullConstrainParticles)
 		locParticle->Set_CommonVxParamIndex(locCommonVxParamIndex);

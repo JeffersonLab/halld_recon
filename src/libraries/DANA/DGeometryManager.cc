@@ -147,7 +147,7 @@ DMagneticFieldMap *DGeometryManager::GetBfield(unsigned int run_number) {
 	string bfield_map = "";
 	auto params = m_app->GetJParameterManager();
 	params->SetDefaultParameter("BFIELD_TYPE", bfield_type);
-	if (params->Exists("BFIELD_MAP")) {
+	if (params->Exists("BFIELD_MAP") && !params->FindParameter("BFIELD_MAP")->IsDefault()) {
 		bfield_map = params->GetParameterValue<std::string>("BFIELD_MAP");
 	}
 	if (bfield_type == "CalibDB" || bfield_type == "FineMesh") {

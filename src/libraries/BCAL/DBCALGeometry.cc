@@ -376,8 +376,9 @@ DBCALGeometry::fADCcellId_rphi( float r, float phi ) const {
   float modulephiSize = (2 * M_PI) / 48;
   float sectorphiSize = modulephiSize / 4;
   float phi_nooffset = (phi + 2.0*sectorphiSize);
-  if (phi_nooffset < 0) return 0;
-  else if (phi_nooffset > 2 * M_PI) return 0;
+  if (phi_nooffset < 0) phi_nooffset += 2 * M_PI;
+  else if (phi_nooffset >= 2 * M_PI) phi_nooffset -= 2 * M_PI;
+  if (phi_nooffset < 0 || phi_nooffset >= 2 * M_PI) return 0;
 
   if (r < m_radius[1]) SiPM_layer = 1; 
   else if (r < m_radius[2]) SiPM_layer = 2; 
