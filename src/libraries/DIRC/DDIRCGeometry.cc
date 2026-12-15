@@ -26,6 +26,14 @@ DDIRCGeometry::Initialize(const std::shared_ptr<const JEvent>& event) {
 	PMT_COLUMNS = 6;
 	DIRC_QZBL_DY = 3.515;
 
+	// defaults if the DIRC is not installed: GetBar() then finds no bar
+	for(int i=0; i<kBars; i++) {
+		DIRC_BAR_END[i] = 0.;
+		DIRC_BAR_Y[i] = -999.;
+		DIRC_BAR_L[i] = 0.;
+	}
+	DIRC_LUT_Z = 0.;
+
 	map<string,string> installed;
     if(jcalib->GetCalib("/DIRC/install_status", installed, event_number)) return;
 	if(atoi(installed["status"].data()) == 0) return;

@@ -288,7 +288,8 @@ vector<pair<double,double>> DDIRCLut::CalcPhoton(const DDIRCPmtHit *locDIRCHit, 
 	int box_pmt = box_channel/DDIRCGeometry::kPixels;
 
 	double rotX = 0, rotY = 0, rotZ=0;
-	uint xbinSize = 200.0 / dDIRCLutReader->GetLutCorrNbins();
+	int nCorrBins = dDIRCLutReader->GetLutCorrNbins();
+	double xbinSize = (nCorrBins > 0) ? 200.0 / nCorrBins : 200.0;
 	int bin = (int)( (posInBar.X()+100.) / xbinSize );
 	if(bar>=0 && bar<=47 && bin>=0 && bin<=39) {
 	  rotX = dRotationX[bar];
@@ -361,7 +362,7 @@ vector<pair<double,double>> DDIRCLut::CalcPhoton(const DDIRCPmtHit *locDIRCHit, 
 
 				// LUT time corrections
 				if(DIRC_LUT_CORR){
-				  if (reflected) totalTime -= dDIRCLutReader->GetLutCorrTimeReflected(bar,box_pmt,bin);
+				  if (r) totalTime -= dDIRCLutReader->GetLutCorrTimeReflected(bar,box_pmt,bin);
 				  else totalTime -= dDIRCLutReader->GetLutCorrTimeDirect(bar,box_pmt,bin);
 				}
 
