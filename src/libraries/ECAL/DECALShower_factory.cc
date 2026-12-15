@@ -201,7 +201,7 @@ double DECALShower_factory::GetCorrectedEnergy1(double Ecluster) const {
   } else if(Ecluster > 0.15){
     correct =  E_CORRECTION1_PAR1*Ecluster + E_CORRECTION1_PAR2*sqrt(Ecluster) +
       E_CORRECTION1_PAR3/Ecluster +  E_CORRECTION1_PAR4/Ecluster/Ecluster;
-  } else correct = 1;
+  } else correct = Ecluster;
   
   return correct;
   
