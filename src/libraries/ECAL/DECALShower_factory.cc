@@ -107,7 +107,7 @@ void DECALShower_factory::Process(const std::shared_ptr<const JEvent>& event)
       if(ENERGY_CORRECTION_TYPE == 1)
 	E=GetCorrectedEnergy1(cluster->E);
       else if(ENERGY_CORRECTION_TYPE == 2)
-	E=GetCorrectedEnergy1(cluster->E);
+	E=GetCorrectedEnergy(cluster->E);
     }
     
     if (E>SHOWER_ENERGY_THRESHOLD){
@@ -201,7 +201,7 @@ double DECALShower_factory::GetCorrectedEnergy1(double Ecluster) const {
   } else if(Ecluster > 0.15){
     correct =  E_CORRECTION1_PAR1*Ecluster + E_CORRECTION1_PAR2*sqrt(Ecluster) +
       E_CORRECTION1_PAR3/Ecluster +  E_CORRECTION1_PAR4/Ecluster/Ecluster;
-  } else correct = 1;
+  } else correct = Ecluster;
   
   return correct;
   
