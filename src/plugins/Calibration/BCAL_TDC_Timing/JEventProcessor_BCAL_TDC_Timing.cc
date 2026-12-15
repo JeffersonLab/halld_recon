@@ -263,18 +263,18 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
     gDirectory->cd("..");
     gDirectory->mkdir("Target Time")->cd();
 
-    hCCDB_raw_channel_global_offset = new TH1I("CCDB_raw_channel_global_offset",  "Offsets at time of running;CCDB Index;CCDB timing offset [ns]", 769, 0.5, 769.5); 
+    hCCDB_raw_channel_global_offset = new TH1D("CCDB_raw_channel_global_offset",  "Offsets at time of running;CCDB Index;CCDB timing offset [ns]", 769, 0.5, 769.5); 
 
     hdeltaTVsCell_all = new TH2I("deltaTVsCell",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10); 
     hdeltaTVsCell_qpos = new TH2I("deltaTVsCell_q+",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
     hdeltaTVsCell_qneg = new TH2I("deltaTVsCell_q-",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_q0 = new TH2I("deltaTVsCell_q-0",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_qpos_Eweight = new TH2I("deltaTVsCell_q+_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_qneg_Eweight = new TH2I("deltaTVsCell_q-_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_q0_Eweight = new TH2I("deltaTVsCell_q0_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_qpos_E2weight = new TH2I("deltaTVsCell_q+_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_qneg_E2weight = new TH2I("deltaTVsCell_q-_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_q0_E2weight = new TH2I("deltaTVsCell_q0_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_q0 = new TH2I("deltaTVsCell_q0",  "Neutral shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_qpos_Eweight = new TH2D("deltaTVsCell_q+_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_qneg_Eweight = new TH2D("deltaTVsCell_q-_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_q0_Eweight = new TH2D("deltaTVsCell_q0_Eweight",  "Neutral shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_qpos_E2weight = new TH2D("deltaTVsCell_q+_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_qneg_E2weight = new TH2D("deltaTVsCell_q-_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_q0_E2weight = new TH2D("deltaTVsCell_q0_E2weight",  "Neutral shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
     hdeltaTVsLayer_qpos = new TH2I("deltaTVsLayer_q+",  "Charged shower points; Layer; t_{Target} - t_{RF} [ns]", 4, 0.5, 4.5, 200, -10, 10);  
     hdeltaTVsLayer_qneg = new TH2I("deltaTVsLayer_q-",  "Charged shower points; Layer; t_{Target} - t_{RF} [ns]", 4, 0.5, 4.5, 200, -10, 10);  
 
