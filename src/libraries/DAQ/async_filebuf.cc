@@ -35,6 +35,10 @@ async_filebuf::async_filebuf(int segsize, int segcount, int lookback)
    int bufsize = segment_size * segment_count;
    buffer = new char[bufsize];
    setbuf(buffer, bufsize);
+   // The read-ahead thread fills segments with std::filebuf::xsgetn. With its own default buffer, std::filebuf
+   // serves requests up to that size through the virtual uflow(), i.e. async_filebuf::uflow/underflow, on the
+   // read-ahead thread itself (a race with the owner and a hang). Unbuffered, it always reads directly.
+   std::filebuf::setbuf(0, 0);
 }
 
 async_filebuf::~async_filebuf()
@@ -106,7 +110,7 @@ int async_filebuf::readloop()
    std::cout << THIS_ASYNCFB << "async_filebuf::readloop()" << std::endl;
 #endif
    int seg = 0;
-   while (readloop_active) {
+   while (true) {   // readloop_active is written by the owning thread under readloop_lock: test it under the lock
       std::unique_lock<std::mutex> lk(readloop_lock);
       while (readloop_active && segment_cond[seg] != sEmpty) {
          readloop_wake.wait(lk);

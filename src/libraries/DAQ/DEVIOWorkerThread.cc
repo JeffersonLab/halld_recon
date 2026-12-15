@@ -163,10 +163,12 @@ void DEVIOWorkerThread::Run(void)
 		}
 		
 		// Reset and mark us as available for use
+		// (read the quit bit first: after in_use=false the dispatcher may write the next jobtype)
+		bool quit = (jobtype & JOB_QUIT);
 		jobtype = JOB_NONE;
 		in_use  = false;
 
-		if( jobtype & JOB_QUIT       ) break;		
+		if( quit ) break;
 	}
 
 	in_use  = false;
@@ -1561,7 +1563,7 @@ void DEVIOWorkerThread::ParseHelicityDecoderBank(uint32_t rocid, uint32_t* &iptr
 	if(VERBOSE>7) cout << "      Helicity Decoder Trigger time low word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")"<<endl;
 	iptr++;
 	if(((*iptr>>31) & 0x1) == 0){
-	  t += ((*iptr)&0xFFFFFF)<<24; // from word on the street: second trigger time word is optional!!??
+	  t += ((uint64_t)((*iptr)&0xFFFFFF))<<24; // from word on the street: second trigger time word is optional!!??
 	  if(VERBOSE>7) cout << "      Helicity Decoder Trigger time high word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")  iptr=0x"<<hex<<iptr<<dec<<endl;
 	}else{
 	  iptr--;
@@ -1774,6 +1776,11 @@ void DEVIOWorkerThread::Parsef250Bank(uint32_t rocid, uint32_t* &iptr, uint32_t 
       break;
     case 2: // Event Header
       itrigger = (*iptr>>0) & 0x3FFFFF;
+      if(pe_iter == current_parsed_events.end()) {
+        jerr << "FADC250 Event Header beyond the number of events in block for rocid="<<rocid<<" slot="<<slot<<endl;
+        pe = NULL;
+        break;
+      }
       pe = *pe_iter++;
       if(VERBOSE>7) cout << "      FADC250 Event Header: itrigger="<<itrigger<<", rocid="<<rocid<<", slot="<<slot<<")" <<" (0x"<<hex<<*iptr<<dec<<")" <<endl;
       break;
@@ -1783,7 +1790,7 @@ void DEVIOWorkerThread::Parsef250Bank(uint32_t rocid, uint32_t* &iptr, uint32_t 
 	if(VERBOSE>7) cout << "      FADC250 Trigger time low word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")"<<endl;
 	iptr++;
 	if(((*iptr>>31) & 0x1) == 0){
-	  t += ((*iptr)&0xFFFFFF)<<24; // from word on the street: second trigger time word is optional!!??
+	  t += ((uint64_t)((*iptr)&0xFFFFFF))<<24; // from word on the street: second trigger time word is optional!!??
 	  if(VERBOSE>7) cout << "      FADC250 Trigger time high word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")  iptr=0x"<<hex<<iptr<<dec<<endl;
 	}else{
 	  iptr--;
@@ -1868,7 +1875,7 @@ void DEVIOWorkerThread::Parsef250Bank(uint32_t rocid, uint32_t* &iptr, uint32_t 
 	itrigger = event_number_within_block; // is this right?
 	uint32_t pulse_number = 0;
 	
-	while( (*++iptr>>31) == 0 ){
+	while( (++iptr < iend) && ((*iptr>>31) == 0) ){
 	  
 	  if( (*iptr>>30) != 0x01) {
 	    jerr << "Bad f250 Pulse Data (word 1) for rocid="<<rocid<<" slot="<<slot<<" channel="<<channel<<endl;
@@ -2107,7 +2114,7 @@ void DEVIOWorkerThread::Parsef125Bank(uint32_t rocid, uint32_t* &iptr, uint32_t 
       break;
     case 3: // Trigger Time
       {
-	uint64_t t = ((*iptr)&0xFFFFFF)<<24;
+	uint64_t t = ((uint64_t)((*iptr)&0xFFFFFF))<<24;
 	iptr++;
 	if(((*iptr>>31) & 0x1) == 0){
 	  t += ((*iptr)&0xFFFFFF)<<0;  
@@ -2572,7 +2579,7 @@ void DEVIOWorkerThread::ParseF1TDCBank(uint32_t rocid, uint32_t* &iptr, uint32_t
 					uint64_t t = ((*iptr)&0xFFFFFF)<<0;
 					iptr++;
 					if(((*iptr>>31) & 0x1) == 0){
-						t += ((*iptr)&0xFFFFFF)<<24; // from word on the street: second trigger time word is optional!!??
+						t += ((uint64_t)((*iptr)&0xFFFFFF))<<24; // from word on the street: second trigger time word is optional!!??
 					}else{
 						iptr--;
 					}
@@ -2724,7 +2731,7 @@ void DEVIOWorkerThread::ParseSSPBank(uint32_t rocid, uint32_t* &iptr, uint32_t *
 					if(VERBOSE>7) cout << "      SSP Trigger time low word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")"<<endl;
 					iptr++;
 					if(((*iptr>>31) & 0x1) == 0){   // Confirm that continuation word is present
-						t += ((*iptr)&0xFFFFFF)<<24;
+						t += ((uint64_t)((*iptr)&0xFFFFFF))<<24;
 						if(VERBOSE>7) cout << "      SSP Trigger time high word="<<(((*iptr)&0xFFFFFF))<<" (0x"<<hex<<*iptr<<dec<<")  iptr=0x"<<hex<<iptr<<dec<<endl;
 					}else{
 						iptr--;
@@ -2928,7 +2935,7 @@ void DEVIOWorkerThread::MakeDGEMSRSWindowRawData(DParsedEvent *pe, uint32_t roci
 	// loop over time bins and store samples in map for all APV channels //
 	///////////////////////////////////////////////////////////////////////
 	//vector<uint16_t> windowDataAPV[NCH];
-	std::shared_ptr< vector<uint16_t> > sptr_windowDataAPV( new vector<uint16_t>[NCH] );
+	std::shared_ptr< vector<uint16_t>[] > sptr_windowDataAPV( new vector<uint16_t>[NCH] );
 	vector<uint16_t>* windowDataAPV = sptr_windowDataAPV.get();
 	//for(int i=0; i<NCH; i++) windowDataAPV[i].resize(fNbOfTimeSamples);
 
