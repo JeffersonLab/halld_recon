@@ -46,8 +46,8 @@ DBCALCluster::addPoint( const DBCALPoint* point, int q ){
   }
   
   m_points.push_back( point );
+  // q = 2: a point moved by recycle_points; the cluster keeps its charge
   if( q!=2 ) new_point_q = q;
-  else new_point_q = 0; 
  
   makeFromPoints();
 }

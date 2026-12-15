@@ -283,7 +283,7 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
       }
     }
 
-    recycle_points( usedPoints, clusters);	
+    recycle_points( usedPoints, clusters, point_track_phi );	
     // recycle through points that were added to a cluster and check if they
     // were added to their closest cluster. If they weren't then we remove 
     // the point from its original cluster and add it to its closest cluster.
@@ -329,14 +329,15 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
 }
 
 void
-DBCALCluster_factory::recycle_points( vector<const DBCALPoint*> usedPoints, vector<DBCALCluster*>& clusters) const{
+DBCALCluster_factory::recycle_points( vector<const DBCALPoint*> usedPoints, vector<DBCALCluster*>& clusters, const map<const DBCALPoint*, float>& point_track_phi ) const{
 
   // Check every point placed so far and move it to its closest cluster: the cluster nearest
   // in phi among the clusters the point overlaps. Afterwards each point is held by exactly
   // one cluster. Clusters at the same phi (within 1e-4 rad, e.g. two clusters in one phi
   // column at different z) are ordered by their separation from the point along theta
   // (rho*dtheta), then by the time difference; a remaining tie goes to the higher-energy
-  // cluster (the first in ClusterSort order).
+  // cluster (the first in ClusterSort order). A track-matched point in a charged cluster
+  // is not moved.
 
   if ( clusters.size() <= 1 ) return;
 
@@ -362,6 +363,10 @@ DBCALCluster_factory::recycle_points( vector<const DBCALPoint*> usedPoints, vect
 	break;
       }
     }
+
+    // a track-matched point in a charged cluster was placed there by overlap_charged, which
+    // follows the track; the phi-only test here would undo that
+    if( holder != NULL && holder->Q() == 1 && point_track_phi.find( point ) != point_track_phi.end() ) continue;
 
     // the closest overlapping cluster
     DBCALCluster* best = NULL;
