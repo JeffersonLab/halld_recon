@@ -107,7 +107,7 @@ void DECALShower_factory::Process(const std::shared_ptr<const JEvent>& event)
       if(ENERGY_CORRECTION_TYPE == 1)
 	E=GetCorrectedEnergy1(cluster->E);
       else if(ENERGY_CORRECTION_TYPE == 2)
-	E=GetCorrectedEnergy1(cluster->E);
+	E=GetCorrectedEnergy(cluster->E);
     }
     
     if (E>SHOWER_ENERGY_THRESHOLD){
