@@ -28,6 +28,7 @@ class JEventProcessor_dc_basics:public JEventProcessor{
         void Finish() override;                     ///< Called after last event of last event source has been processed.
 
     	std::shared_ptr<JLockService> lockService; //Used to access all the services, its value should be set inside Init()
+
 };
 
 #endif // _JEventProcessor_dc_basics_
