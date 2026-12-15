@@ -20,6 +20,7 @@
 #include "TRACKING/DMCThrown.h"
 #include "PID/DVertex.h"
 #include "BCAL/DBCALShower.h"
+#include "TRIGGER/DTrigger.h"
 #include "RF/DRFTime.h"
 #include "PID/DEventRFBunch.h"
 #include "HDDM/DEventWriterHDDM.h"
@@ -134,6 +135,9 @@ void JEventProcessor_pi0bcalskim::Process(const std::shared_ptr<const JEvent>& e
       num_epics_events++;
       return;
   }
+
+  const DTrigger* locTrigger = nullptr; event->GetSingle(locTrigger);
+  if (locTrigger && locTrigger->Get_L1FrontPanelTriggerBits() != 0) return;  // skip LED and other front-panel triggers, incl. tagged leaked BCAL LED pulses
 
   if(locBCALShowers.size() < 2 ) return;
 

@@ -11,6 +11,7 @@
 #include "BCAL/DBCALDigiHit.h"
 #include <DANA/DEvent.h>
 #include "DANA/DStatusBits.h"
+#include "TRIGGER/DTrigger.h"
 
 #include <TDirectory.h>
 #include <TStyle.h>
@@ -222,6 +223,9 @@ void JEventProcessor_BCAL_attenlength_gainratio::Process(const std::shared_ptr<c
 
     // simulation is tagged by being an HDDM file
     bool locIsHDDMEvent = DEvent::GetStatusBit(event, kSTATUS_HDDM);
+    const DTrigger* locTrigger = nullptr; event->GetSingle(locTrigger);
+    if (locTrigger && locTrigger->Get_L1FrontPanelTriggerBits() != 0) return;  // skip LED and other front-panel triggers, incl. tagged leaked BCAL LED pulses
+
 
 	// load BCAL geometry
   	vector<const DBCALGeometry *> BCALGeomVec;
