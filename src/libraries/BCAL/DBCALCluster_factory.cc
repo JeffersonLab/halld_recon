@@ -331,81 +331,79 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
 void
 DBCALCluster_factory::recycle_points( vector<const DBCALPoint*> usedPoints, vector<DBCALCluster*>& clusters) const{
 
+  // Check every point placed so far and move it to its closest cluster: the cluster nearest
+  // in phi among the clusters the point overlaps. Afterwards each point is held by exactly
+  // one cluster. Clusters at the same phi (within 1e-4 rad, e.g. two clusters in one phi
+  // column at different z) are ordered by their separation from the point along theta
+  // (rho*dtheta), then by the time difference; a remaining tie goes to the higher-energy
+  // cluster (the first in ClusterSort order).
+
   if ( clusters.size() <= 1 ) return;
 
   int q = 2;
-	
+  const float phi_tie = 1e-4;
+
   sort( clusters.begin(), clusters.end(), ClusterSort );
 
   for( vector<const DBCALPoint*>::const_iterator usedpt = usedPoints.begin();
        usedpt != usedPoints.end();
-       ++usedpt ){		
-    
-    bool got_overlap=false;				
-    double min_phi=1e6;
-		
+       ++usedpt ){
+
+    const DBCALPoint* point = *usedpt;
+
+    // the cluster that holds the point now
+    DBCALCluster* holder = NULL;
     for( vector<DBCALCluster*>::iterator clust = clusters.begin();
 	 clust != clusters.end();
 	 ++clust ){
-      
-      if( overlap( **clust, *usedpt ) ){
-	got_overlap=true;
-
-	float deltaPhi = (**clust).phi() - (*usedpt)->phi();
-	if (deltaPhi<-M_PI) deltaPhi+=2.*M_PI;
-	if (deltaPhi>M_PI) deltaPhi-=2.*M_PI;
-	if (fabs(deltaPhi)<min_phi){
-	  min_phi=fabs(deltaPhi);
-	}
+      vector<const DBCALPoint*> assoc_points = (**clust).points();
+      if( find( assoc_points.begin(), assoc_points.end(), point ) != assoc_points.end() ){
+	holder = *clust;
+	break;
       }
     }
-    
-    if(got_overlap==false) continue;
 
-    // Find the points closest cluster in distance along the sphere and in phi
+    // the closest overlapping cluster
+    DBCALCluster* best = NULL;
+    float best_dphi = 0., best_dtheta = 0., best_dt = 0.;
     for( vector<DBCALCluster*>::iterator clust = clusters.begin();
 	 clust != clusters.end();
 	 ++clust ){
-      bool best_clust = false;
-      vector<const DBCALPoint*>associated_points=(**clust).points();
 
-      float deltaPhi = (**clust).phi() - (*usedpt)->phi();
+      if( !overlap( **clust, point ) ) continue;
+
+      float deltaPhi = (**clust).phi() - point->phi();
       if (deltaPhi<-M_PI) deltaPhi+=2.*M_PI;
       if (deltaPhi>M_PI) deltaPhi-=2.*M_PI;
-      deltaPhi=fabs(deltaPhi);
-    
-      for(unsigned int j = 0 ; j < associated_points.size(); j++){
-	// Check to see if the point we are comparing to the cluster
-	// is already in that cluster.
-	if (fabs((*usedpt)->E()-associated_points[j]->E())<1e-4
-	    && fabs(deltaPhi-min_phi)<1e-4) best_clust=true;
-	if(BCALCLUSTERVERBOSE>1)cout << " clust E = " << (**clust).E() <<" assoc point E = " << associated_points[j]->E() << " points E = " << (*usedpt)->E() <<  " clust match = " << best_clust <<  endl;
+      deltaPhi = fabs(deltaPhi);
+      float deltaTheta = point->rho()*fabs( (**clust).theta() - point->theta() );
+      float deltaT = fabs( (**clust).t() - point->t() );
+
+      bool closer = false;
+      if( best == NULL ) closer = true;
+      else if( deltaPhi < best_dphi - phi_tie ) closer = true;
+      else if( fabs( deltaPhi - best_dphi ) < phi_tie ){
+	if( deltaTheta < best_dtheta ) closer = true;
+	else if( deltaTheta == best_dtheta && deltaT < best_dt ) closer = true;
       }
-      if(best_clust==true) break;
-      // if the point was originally placed in its "best" cluster then we don't want to touch it.
-      if(best_clust==0){
-	int added_point = 0;
-	int removed_point = 0;
-	for(unsigned int i = 0 ; i < associated_points.size(); i++){
-	  bool point_match = (fabs((*usedpt)->E()-associated_points[i]->E())<1e-4);
-	  if( point_match==0 && added_point==0 && fabs(deltaPhi-min_phi)<1e-4){
-	    (**clust).addPoint( *usedpt , q );
-	    // if the point found a closer cluster then we add it to the closer cluster.
-	    // The point is now an associated object of the closer cluster.
-	    added_point=1;
-	  }
-	  if( point_match==1 && removed_point==0 && fabs(deltaPhi-min_phi)>1e-4){
-	    (**clust).removePoint( *usedpt );
-	    // Now we remove the point from its original cluster since it has been added
-	    // to its closest cluster. The point is no longer an associated object of
-	    // the original cluster.
-	    removed_point=1;
-	  }
-	}
-      }   
+      if( closer ){
+	best = *clust;
+	best_dphi = deltaPhi;
+	best_dtheta = deltaTheta;
+	best_dt = deltaT;
+      }
     }
+
+    // no overlapping cluster, or the point is already in its closest cluster
+    if( best == NULL || best == holder ) continue;
+
+    // remove the point from its cluster first, so that addPoint sets its phi offset
+    // (+-2pi) for the new cluster
+    if( holder != NULL ) holder->removePoint( point );
+    best->addPoint( point, q );
+    if(BCALCLUSTERVERBOSE>1) cout << " recycle: point E = " << point->E() << " moved to cluster E = " << best->E() << endl;
   }
-}	
+}
 
 void
 DBCALCluster_factory::merge( vector<DBCALCluster*>& clusters, double point_reatten_E ) const {
