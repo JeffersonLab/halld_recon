@@ -1234,6 +1234,18 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 			  }
 		}
 	}
+	// exclusivity for the Lambda histograms: at least one in-time beam photon with missing mass squared near 0
+	// (proton target mass also for gamma n -> K0 Lambda: the shift in MM^2 is negligible next to Fermi motion)
+	auto locHasExclusiveBeamPhoton = [&](const DLorentzVector &locFinalStateP4) {
+		DLorentzVector locTargetP4(0.0, 0.0, 0.0, ParticleMass(Proton));
+		for(auto locBeamPhoton : locBeamPhotons_InTime) {
+			DLorentzVector locMissingP4 = locBeamPhoton->lorentzMomentum() + locTargetP4 - locFinalStateP4;
+			if(fabs(locMissingP4.M2()) <= 0.01)
+				return true;
+		}
+		return false;
+	};
+
 	/*************************************************************** K+ Lambda ***************************************************************/
 
 	for(auto t1 : locChargedTracks){
@@ -1244,7 +1256,7 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 		//timing cut
 		auto detector1 = hypoth1->t1_detector();
 		double locDeltaT = hypoth1->time() - hypoth1->t0();
-		if(fabs(locDeltaT) > dTimingCutMap[Proton][detector1]) // use same timing cuts as pion
+		if(fabs(locDeltaT) > dTimingCutMap[Proton][detector1])
 			continue;
 
 		const DLorentzVector &Protonmom = hypoth1->lorentzMomentum();
@@ -1265,12 +1277,11 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 			const DLorentzVector &PiMinusmom = hypoth2->lorentzMomentum();
 			DLorentzVector LambdaP4(Protonmom + PiMinusmom);
 
-			bool locFilled = false;
-			for(auto locBeamPhoton : locBeamPhotons_InTime)
-			  {
-			    //for exclusive phi: require at least one beam photon in time with missing mass squared near 0
-			    if (isExclusive){
-			      for(auto t3 : locChargedTracks){
+			// exclusive only: there is no inclusive version of this histogram
+			if(!isExclusive) continue;
+
+			// one fill per p pi- candidate, whatever the number of K+ and matching in-time beam photons
+			for(auto t3 : locChargedTracks){
 				if(t3 == t1) continue;
 				if(t3 == t2) continue;
 
@@ -1281,22 +1292,14 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 				//timing cut
 				auto detector3 = hypoth3->t1_detector();
 				locDeltaT = hypoth3->time() - hypoth3->t0();
-				if(fabs(locDeltaT) > dTimingCutMap[PiPlus][detector3])
-				  continue;
+				if(fabs(locDeltaT) > dTimingCutMap[PiPlus][detector3]) // use same timing cuts as pion
+					continue;
 
-				const DLorentzVector &KPlusmom = hypoth3->lorentzMomentum();
-
-				DLorentzVector locTargetP4(0.0, 0.0, 0.0, ParticleMass(Proton));
-				DLorentzVector locMissingP4 = locBeamPhoton->lorentzMomentum() + locTargetP4 - LambdaP4 - KPlusmom;
-				if(fabs(locMissingP4.M2()) > 0.01)
-				  continue;
+				if(!locHasExclusiveBeamPhoton(LambdaP4 + hypoth3->lorentzMomentum()))
+					continue;
 				dpim_proton->Fill(LambdaP4.M());
-				locFilled = true;
 				break;
-			      }
-			    }
-			    if(locFilled) break; // one fill per candidate, whatever the number of matching in-time beam photons
-			  }
+			}
 		}
 	}
 	/*************************************************************** Kshort Lambda from neutron *******************************************************/
@@ -1330,12 +1333,14 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 			const DLorentzVector &PiMinusmom = hypoth2->lorentzMomentum();
 			DLorentzVector LambdaP4(Protonmom + PiMinusmom);
 
+			// exclusive only: there is no inclusive version of these histograms
+			if(!isExclusive) continue;
+
+			// dKshort and dpim_proton_pippim: one fill per (p pi-, pi+ pi-) combination;
+			// dpim_proton_Kshort: one fill per p pi- candidate;
+			// whatever the number of matching in-time beam photons
 			bool locFilled = false;
-			for(auto locBeamPhoton : locBeamPhotons_InTime)
-			  {
-			    //for exclusive phi: require at least one beam photon in time with missing mass squared near 0
-			    if (isExclusive){
-			      for(auto t3 : locChargedTracks){
+			for(auto t3 : locChargedTracks){
 				if(t3 == t1) continue;
 				if(t3 == t2) continue;
 
@@ -1347,46 +1352,37 @@ void JEventProcessor_highlevel_online::Process(const std::shared_ptr<const JEven
 				auto detector3 = hypoth3->t1_detector();
 				locDeltaT = hypoth3->time() - hypoth3->t0();
 				if(fabs(locDeltaT) > dTimingCutMap[PiPlus][detector3])
-				  continue;
+					continue;
 
 				const DLorentzVector &KSPiPlusmom = hypoth3->lorentzMomentum();
 
 				for(auto t4 : locChargedTracks){
-				    if(t4 == t1) continue;
-				    if(t4 == t2) continue;
-				    if(t4 == t3) continue;
+					if(t4 == t1) continue;
+					if(t4 == t2) continue;
+					if(t4 == t3) continue;
 
-				    //look for Pi- from kshort
-				    auto hypoth4 = t4->Get_Hypothesis(PiMinus);
-				    if(!hypoth4) continue;
+					//look for Pi- from kshort
+					auto hypoth4 = t4->Get_Hypothesis(PiMinus);
+					if(!hypoth4) continue;
 
-				    //timing cut
-				    auto detector4 = hypoth4->t1_detector();
-				    locDeltaT = hypoth4->time() - hypoth4->t0();
-				    if(fabs(locDeltaT) > dTimingCutMap[PiMinus][detector4])
-				      continue;
+					//timing cut
+					auto detector4 = hypoth4->t1_detector();
+					locDeltaT = hypoth4->time() - hypoth4->t0();
+					if(fabs(locDeltaT) > dTimingCutMap[PiMinus][detector4])
+						continue;
 
-				    const DLorentzVector &KSPiMinusmom = hypoth4->lorentzMomentum();
-
-				    DLorentzVector locKShortP4(KSPiPlusmom + KSPiMinusmom);
-				    DLorentzVector LambdaP4(Protonmom + PiMinusmom);
-				    DLorentzVector locTargetP4(0.0, 0.0, 0.0, ParticleMass(Proton));
-				    DLorentzVector locMissingP4 = locBeamPhoton->lorentzMomentum() + locTargetP4 - LambdaP4 - locKShortP4;
-				    if(fabs(locMissingP4.M2()) > 0.01)
-				      continue;
-				    dKshort->Fill(locKShortP4.M());
-				    dpim_proton_pippim->Fill(LambdaP4.M(),locKShortP4.M());
-				    // loose cut on Kshort mass
-				    if(locKShortP4.M()<0.4 || locKShortP4.M()>0.6)
-				      continue;
-				    dpim_proton_Kshort->Fill(LambdaP4.M());
-				    locFilled = true;
-				    break;
+					DLorentzVector locKShortP4(KSPiPlusmom + hypoth4->lorentzMomentum());
+					if(!locHasExclusiveBeamPhoton(LambdaP4 + locKShortP4))
+						continue;
+					dKshort->Fill(locKShortP4.M());
+					dpim_proton_pippim->Fill(LambdaP4.M(),locKShortP4.M());
+					// loose cut on Kshort mass
+					if(locFilled || locKShortP4.M()<0.4 || locKShortP4.M()>0.6)
+						continue;
+					dpim_proton_Kshort->Fill(LambdaP4.M());
+					locFilled = true;
 				}
-			      }
-			    }
-			    if(locFilled) break; // one fill per candidate, whatever the number of matching in-time beam photons
-			  }
+			}
 		}
 	}
 	/*************************************************************** Helicity ***************************************************************/
