@@ -594,10 +594,11 @@ bool HDEVIO::readNoFileBuff(uint32_t *user_buff, uint32_t user_buff_len, bool al
 				if( (uint64_t)last.pos + ((uint64_t)last.event_len<<2) <= total_size_bytes ) break;
 				br.evio_events.pop_back();
 			}
-
-			err_mess << "EVIO block extends past end of file!";
-			err_code = HDEVIO_FILE_TRUNCATED;
-			return false;
+			if(br.evio_events.empty()){
+				err_mess << "EVIO block extends past end of file!";
+				err_code = HDEVIO_FILE_TRUNCATED;
+				return false;
+			}
 		}
 	}
 
