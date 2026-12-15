@@ -674,8 +674,8 @@ bool DECALCluster_factory::FitPeaks(const TMatrixD &W,
   double cutdown_scale=(1.-min_frac)/double(min_iter); //for cut-down for parameter adjustment
   for (unsigned int k=0;k<max_iter;k++){
     //    _DBG_ << "E " << myNewPeak.E << endl;
-    // Make sure the energy is above some threshold
-    if (myNewPeak.E<MIN_CLUSTER_SEED_ENERGY){
+    // Make sure the energy is not negative
+    if (myNewPeak.E<0){
       return false;
     }
     //Check that the new peak positions are still within the fiducial area of
