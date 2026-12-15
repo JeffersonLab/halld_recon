@@ -815,6 +815,10 @@ void DHistogramAction_PID::Fill_NeutralHists(const DNeutralParticleHypothesis* l
 	dParticleID->Calc_TimingChiSq(locNeutralParticleHypothesis, locTimeNDF, locTimePull);
 
 	DetectorSystem_t locSystem = locNeutralParticleHypothesis->t1_detector();
+	//no histograms for this system (merged ECAL+FCAL showers): skip, operator[] below would fill a null histogram
+	auto locBetaPIDIterator = dHistMap_Beta.find(locPID);
+	if((locBetaPIDIterator == dHistMap_Beta.end()) || (locBetaPIDIterator->second.find(locSystem) == locBetaPIDIterator->second.end()))
+		return;
 
 	//FILL HISTOGRAMS
 	//Since we are filling histograms local to this action, it will not interfere with other ROOT operations: can use action-wide ROOT lock

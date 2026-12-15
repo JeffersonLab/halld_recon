@@ -26,6 +26,7 @@ void DHistogramAction_ParticleComboGenReconComparison::Initialize(const std::sha
 	dHistDeque_DeltaT_TOF.resize(locNumSteps);
 	dHistDeque_DeltaT_BCAL.resize(locNumSteps);
 	dHistDeque_DeltaT_FCAL.resize(locNumSteps);
+	dHistDeque_DeltaT_ECAL.resize(locNumSteps);
 	dHistDeque_DeltaVertexZ.resize(locNumSteps);
 	dHistDeque_DeltaPOverPVsP.resize(locNumSteps);
 	dHistDeque_DeltaPOverPVsTheta.resize(locNumSteps);
@@ -46,6 +47,7 @@ void DHistogramAction_ParticleComboGenReconComparison::Initialize(const std::sha
 	dHistDeque_TimePull_BCAL.resize(locNumSteps);
 	dHistDeque_TimePull_TOF.resize(locNumSteps);
 	dHistDeque_TimePull_FCAL.resize(locNumSteps);
+	dHistDeque_TimePull_ECAL.resize(locNumSteps);
 
 	dHistDeque_TimePullVsTheta_CDC.resize(locNumSteps);
 	dHistDeque_TimePullVsTheta_BCAL.resize(locNumSteps);
@@ -56,6 +58,7 @@ void DHistogramAction_ParticleComboGenReconComparison::Initialize(const std::sha
 	dHistDeque_TimePullVsP_ST.resize(locNumSteps);
 	dHistDeque_TimePullVsP_TOF.resize(locNumSteps);
 	dHistDeque_TimePullVsP_FCAL.resize(locNumSteps);
+	dHistDeque_TimePullVsP_ECAL.resize(locNumSteps);
 
 	//CREATE THE HISTOGRAMS
 	//Since we are creating histograms, the contents of gDirectory will be modified: must use JANA-wide ROOT lock
@@ -172,6 +175,10 @@ void DHistogramAction_ParticleComboGenReconComparison::Initialize(const std::sha
 					locHistName = string("DeltaT_FCAL");
 					locHistTitle = locParticleROOTName + string(" in FCAL;#Deltat (ns) (Reconstructed - Thrown)");
 					dHistDeque_DeltaT_FCAL[loc_i][locPID] = GetOrCreate_Histogram<TH1I>(locHistName, locHistTitle, dNumDeltaTBins, dMinDeltaT, dMaxDeltaT);
+
+					locHistName = string("DeltaT_ECAL");
+					locHistTitle = locParticleROOTName + string(" in ECAL or ECAL+FCAL border shower;#Deltat (ns) (Reconstructed - Thrown)");
+					dHistDeque_DeltaT_ECAL[loc_i][locPID] = GetOrCreate_Histogram<TH1I>(locHistName, locHistTitle, dNumDeltaTBins, dMinDeltaT, dMaxDeltaT);
 				}
 
 				// DeltaVertexZ
@@ -313,6 +320,15 @@ void DHistogramAction_ParticleComboGenReconComparison::Initialize(const std::sha
 				locHistName = "TimePullVsP_FCAL";
 				locHistTitle = locParticleROOTName + string(";p (GeV/c);#Deltat/#sigma_{#Deltat}");
 				dHistDeque_TimePullVsP_FCAL[loc_i][locPID] = GetOrCreate_Histogram<TH2I>(locHistName, locHistTitle, dNum2DPBins, dMinP, dMaxP, dNum2DPullBins, -10.0, 10.0);
+
+				//Delta-t Pulls - ECAL and merged ECAL+FCAL
+				locHistName = "TimePull_ECAL";
+				locHistTitle = locParticleROOTName + string(" in ECAL or ECAL+FCAL border shower;#Deltat/#sigma_{#Deltat}");
+				dHistDeque_TimePull_ECAL[loc_i][locPID] = GetOrCreate_Histogram<TH1I>(locHistName, locHistTitle, dNumPullBins, -10.0, 10.0);
+
+				locHistName = "TimePullVsP_ECAL";
+				locHistTitle = locParticleROOTName + string(" in ECAL or ECAL+FCAL border shower;p (GeV/c);#Deltat/#sigma_{#Deltat}");
+				dHistDeque_TimePullVsP_ECAL[loc_i][locPID] = GetOrCreate_Histogram<TH2I>(locHistName, locHistTitle, dNum2DPBins, dMinP, dMaxP, dNum2DPullBins, -10.0, 10.0);
 
 				gDirectory->cd("..");
 
@@ -527,6 +543,11 @@ void DHistogramAction_ParticleComboGenReconComparison::Fill_ChargedHists(const D
 			dHistDeque_TimePull_FCAL[locStepIndex][locPID]->Fill(locTimePull);
 			dHistDeque_TimePullVsP_FCAL[locStepIndex][locPID]->Fill(locThrownP, locTimePull);
 		}
+		else if((locChargedTrackHypothesis->t1_detector() == SYS_ECAL) || (locChargedTrackHypothesis->t1_detector() == SYS_ECAL_FCAL))
+		{
+			dHistDeque_TimePull_ECAL[locStepIndex][locPID]->Fill(locTimePull);
+			dHistDeque_TimePullVsP_ECAL[locStepIndex][locPID]->Fill(locThrownP, locTimePull);
+		}
 		dHistDeque_DeltaVertexZ[locStepIndex][locPID]->Fill(locDeltaVertexZ);
 		dHistDeque_DeltaPOverPVsP[locStepIndex][locPID]->Fill(locThrownP, locDeltaPOverP);
 		dHistDeque_DeltaPOverPVsTheta[locStepIndex][locPID]->Fill(locThrownTheta, locDeltaPOverP);
@@ -626,6 +647,12 @@ void DHistogramAction_ParticleComboGenReconComparison::Fill_NeutralHists(const D
 			dHistDeque_DeltaT_FCAL[locStepIndex][locPID]->Fill(locDeltaT);
 			dHistDeque_TimePull_FCAL[locStepIndex][locPID]->Fill(locTimePull);
 			dHistDeque_TimePullVsP_FCAL[locStepIndex][locPID]->Fill(locThrownP, locTimePull);
+		}
+		else if((locNeutralParticleHypothesis->t1_detector() == SYS_ECAL) || (locNeutralParticleHypothesis->t1_detector() == SYS_ECAL_FCAL))
+		{
+			dHistDeque_DeltaT_ECAL[locStepIndex][locPID]->Fill(locDeltaT);
+			dHistDeque_TimePull_ECAL[locStepIndex][locPID]->Fill(locTimePull);
+			dHistDeque_TimePullVsP_ECAL[locStepIndex][locPID]->Fill(locThrownP, locTimePull);
 		}
 
 		dHistDeque_DeltaVertexZ[locStepIndex][locPID]->Fill(locDeltaVertexZ);
@@ -1094,6 +1121,10 @@ void DHistogramAction_GenReconTrackComparison::Initialize(const std::shared_ptr<
 				locHistName = string("DeltaT_FCAL");
 				locHistTitle = locParticleROOTName + string(" in FCAL;#Deltat (ns) (Reconstructed - Thrown)");
 				dHistMap_DeltaT_FCAL[locPID] = GetOrCreate_Histogram<TH1I>(locHistName, locHistTitle, dNumDeltaTBins, dMinDeltaT, dMaxDeltaT);
+
+				locHistName = string("DeltaT_ECAL");
+				locHistTitle = locParticleROOTName + string(" in ECAL or ECAL+FCAL border shower;#Deltat (ns) (Reconstructed - Thrown)");
+				dHistMap_DeltaT_ECAL[locPID] = GetOrCreate_Histogram<TH1I>(locHistName, locHistTitle, dNumDeltaTBins, dMinDeltaT, dMaxDeltaT);
 			}
 
 			// DeltaVertexZ
@@ -1241,6 +1272,15 @@ void DHistogramAction_GenReconTrackComparison::Initialize(const std::shared_ptr<
 			locHistTitle = locParticleROOTName + string(";p (GeV/c);#Deltat/#sigma_{#Deltat}");
 			dHistMap_TimePullVsP_FCAL[locPID] = GetOrCreate_Histogram<TH2I>(locHistName, locHistTitle, dNum2DPBins, dMinP, dMaxP, dNum2DPullBins, -10.0, 10.0);
 
+			//Delta-t Pulls - ECAL and merged ECAL+FCAL
+			locHistName = "TimePull_ECAL";
+			locHistTitle = locParticleROOTName + string(" in ECAL or ECAL+FCAL border shower;#Deltat/#sigma_{#Deltat}");
+			dHistMap_TimePull_ECAL[locPID] = GetOrCreate_Histogram<TH1I>(locHistName, locHistTitle, dNumPullBins, -10.0, 10.0);
+
+			locHistName = "TimePullVsP_ECAL";
+			locHistTitle = locParticleROOTName + string(" in ECAL or ECAL+FCAL border shower;p (GeV/c);#Deltat/#sigma_{#Deltat}");
+			dHistMap_TimePullVsP_ECAL[locPID] = GetOrCreate_Histogram<TH2I>(locHistName, locHistTitle, dNum2DPBins, dMinP, dMaxP, dNum2DPullBins, -10.0, 10.0);
+
 			gDirectory->cd("..");
 
 			gDirectory->cd("..");
@@ -1374,6 +1414,11 @@ bool DHistogramAction_GenReconTrackComparison::Perform_Action(const std::shared_
 				dHistMap_TimePull_FCAL[locPID]->Fill(locTimePull);
 				dHistMap_TimePullVsP_FCAL[locPID]->Fill(locThrownP, locTimePull);
 			}
+			else if((locChargedTrackHypothesis->t1_detector() == SYS_ECAL) || (locChargedTrackHypothesis->t1_detector() == SYS_ECAL_FCAL))
+			{
+				dHistMap_TimePull_ECAL[locPID]->Fill(locTimePull);
+				dHistMap_TimePullVsP_ECAL[locPID]->Fill(locThrownP, locTimePull);
+			}
 			dHistMap_DeltaVertexZ[locPID]->Fill(locDeltaVertexZ);
 			dHistMap_DeltaPOverPVsP[locPID]->Fill(locThrownP, locDeltaPOverP);
 			dHistMap_DeltaPOverPVsTheta[locPID]->Fill(locThrownTheta, locDeltaPOverP);
@@ -1464,6 +1509,12 @@ bool DHistogramAction_GenReconTrackComparison::Perform_Action(const std::shared_
 				dHistMap_DeltaT_FCAL[locPID]->Fill(locDeltaT);
 				dHistMap_TimePull_FCAL[locPID]->Fill(locTimePull);
 				dHistMap_TimePullVsP_FCAL[locPID]->Fill(locThrownP, locTimePull);
+			}
+			else if((locNeutralParticleHypothesis->t1_detector() == SYS_ECAL) || (locNeutralParticleHypothesis->t1_detector() == SYS_ECAL_FCAL))
+			{
+				dHistMap_DeltaT_ECAL[locPID]->Fill(locDeltaT);
+				dHistMap_TimePull_ECAL[locPID]->Fill(locTimePull);
+				dHistMap_TimePullVsP_ECAL[locPID]->Fill(locThrownP, locTimePull);
 			}
 
 			dHistMap_DeltaVertexZ[locPID]->Fill(locDeltaVertexZ);
