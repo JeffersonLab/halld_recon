@@ -76,7 +76,7 @@ class JEventProcessor_BCAL_TDC_Timing:public JEventProcessor{
 
 
 	// histograms
-	TH1I* hCCDB_raw_channel_global_offset;
+	TH1D* hCCDB_raw_channel_global_offset;
 	
 	TH2I *hUpstream_Channel_Deltat_All;
 	TH2I *hDownstream_Channel_Deltat_All;
@@ -154,12 +154,12 @@ class JEventProcessor_BCAL_TDC_Timing:public JEventProcessor{
 	TH2I *hdeltaTVsCell_qpos;
 	TH2I *hdeltaTVsCell_qneg;
 	TH2I *hdeltaTVsCell_q0;
-	TH2I *hdeltaTVsCell_qpos_Eweight;
-	TH2I *hdeltaTVsCell_qneg_Eweight;
-	TH2I *hdeltaTVsCell_q0_Eweight;
-	TH2I *hdeltaTVsCell_qpos_E2weight;
-	TH2I *hdeltaTVsCell_qneg_E2weight;
-	TH2I *hdeltaTVsCell_q0_E2weight;
+	TH2D *hdeltaTVsCell_qpos_Eweight;
+	TH2D *hdeltaTVsCell_qneg_Eweight;
+	TH2D *hdeltaTVsCell_q0_Eweight;
+	TH2D *hdeltaTVsCell_qpos_E2weight;
+	TH2D *hdeltaTVsCell_qneg_E2weight;
+	TH2D *hdeltaTVsCell_q0_E2weight;
 	TH2I *hdeltaTVsLayer_qpos;
 	TH2I *hdeltaTVsLayer_qneg;
 	TH2I *hHitDeltaTVsChannel;

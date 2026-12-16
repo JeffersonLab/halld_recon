@@ -589,7 +589,7 @@ DBCALCluster_factory::overlap( const DBCALCluster& highEClust,
 	bool phi_match = (sigPhi < m_mergeSig) || (deltaPhi < deltaPhi_force_merge);
 
 	//very loose cut to check that the two clusters are in time
-	bool time_match = (highEClust.t() - lowEClust.t()) < m_timeCut;
+	bool time_match = fabs(highEClust.t() - lowEClust.t()) < m_timeCut;
 
 	if(BCALCLUSTERVERBOSE>1) cout << " clust merge: " << " theta match success = " << theta_match << " phi match = " << phi_match << " time match = " << time_match << " high E = " << highEClust.E() << " low E = " << lowEClust.E() << " highE z = " << z1 << " lowE z = " << z2 << " deltaTheta = " << fabs(highEClust.theta()-lowEClust.theta()) << " sigTheta = " << sigTheta << " highE sigTheta = " << highEClust.sigTheta() << " lowE sigTheta = " << lowEClust.sigTheta() << endl;
 
@@ -853,7 +853,10 @@ DBCALCluster_factory::overlap_charged( const DBCALCluster& clust,
 	//very loose cuts to make sure the two hits are in time
 	bool time_match = fabs(clust.t() - point->t()) < m_timeCut;
 
-        bool phi_match = fabs( clust.phi() - point->phi() ) < phiCut;
+        float dphi_c = clust.phi() - point->phi();
+        while (dphi_c >  M_PI) dphi_c -= 2*M_PI;
+        while (dphi_c < -M_PI) dphi_c += 2*M_PI;
+        bool phi_match = fabs(dphi_c) < phiCut;
 
 	double clust_z = clust.rho()*cos(clust.theta());
 

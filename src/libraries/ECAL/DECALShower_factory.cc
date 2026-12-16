@@ -85,6 +85,7 @@ void DECALShower_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
   E_CORRECTION1_PAR1=ecal_E_correction_parms["p1"];
   E_CORRECTION1_PAR2=ecal_E_correction_parms["p2"];
   E_CORRECTION1_PAR3=ecal_E_correction_parms["p3"];
+  E_CORRECTION1_PAR4=ecal_E_correction_parms["p4"];
   
 }
 
@@ -104,9 +105,9 @@ void DECALShower_factory::Process(const std::shared_ptr<const JEvent>& event)
 
     if (ENABLE_ENERGY_CORRECTION){
       if(ENERGY_CORRECTION_TYPE == 1)
-	E=GetCorrectedEnergy(cluster->E);
-      else if(ENERGY_CORRECTION_TYPE == 2)
 	E=GetCorrectedEnergy1(cluster->E);
+      else if(ENERGY_CORRECTION_TYPE == 2)
+	E=GetCorrectedEnergy(cluster->E);
     }
     
     if (E>SHOWER_ENERGY_THRESHOLD){
@@ -191,9 +192,19 @@ double DECALShower_factory::GetCorrectedEnergy(double Ecluster) const {
 // New energy-correction parameterization using the MC shape
 // for a 6-count flash-ADC amplitude threshold. (AS, 9/24/26)
 double DECALShower_factory::GetCorrectedEnergy1(double Ecluster) const {
-  return E_CORRECTION1_PAR1*Ecluster + E_CORRECTION1_PAR2*sqrt(Ecluster) +
-    E_CORRECTION1_PAR3/Ecluster;
-
+  double correct = 0;
+  if((Ecluster > 0.05) && (Ecluster <= 0.15)){
+    // The shape of the low-energy part has to be extracted from data.
+    // for now, it is described by a hardcoded function
+    double power = pow((Ecluster/0.0364548),2.72648);
+    correct = 1.09411*(1.09297 - exp(-power))*Ecluster;
+  } else if(Ecluster > 0.15){
+    correct =  E_CORRECTION1_PAR1*Ecluster + E_CORRECTION1_PAR2*sqrt(Ecluster) +
+      E_CORRECTION1_PAR3/Ecluster +  E_CORRECTION1_PAR4/Ecluster/Ecluster;
+  } else correct = Ecluster;
+  
+  return correct;
+  
 }
 
 
