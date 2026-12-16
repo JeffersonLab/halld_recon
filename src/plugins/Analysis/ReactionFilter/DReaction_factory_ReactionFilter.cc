@@ -110,6 +110,13 @@ void DReaction_factory_ReactionFilter::Set_Flags(DReaction* locReaction, string 
 		auto locThisFlagString = (locUnderscoreIndex != string::npos) ? locRemainingFlagString.substr(0, locUnderscoreIndex) : locRemainingFlagString;
 
 		//Get the type char
+		if(locThisFlagString.empty()) //e.g. doubled underscore
+		{
+			if(locUnderscoreIndex == string::npos)
+				break;
+			locRemainingFlagString = locRemainingFlagString.substr(locUnderscoreIndex + 1);
+			continue;
+		}
 		auto locFlagTypeChar = locThisFlagString[0];
 
 		//Get the value
@@ -121,6 +128,7 @@ void DReaction_factory_ReactionFilter::Set_Flags(DReaction* locReaction, string 
 			cout << "BUILDING DREACTION, FLAG " << locThisFlagString << " NOT RECOGNIZED." << endl;
 			if(locUnderscoreIndex == string::npos)
 				break;
+			locRemainingFlagString = locRemainingFlagString.substr(locUnderscoreIndex + 1);
 			continue;
 		}
 
@@ -490,6 +498,11 @@ void DReaction_factory_ReactionFilter::Create_InvariantMassHistogram(DReaction* 
 
 void DReaction_factory_ReactionFilter::Create_MissingMassSquaredHistogram(DReaction* locReaction, Particle_t locPID, bool locUseKinFitResultsFlag, string locBaseUniqueName, int locMissingMassOffOfStepIndex, const deque<Particle_t>& locMissingMassOffOfPIDs)
 {
+	//first step without target (reaction form 3, open-ended decay): the step-0 initial particle is not measured (null in the combo),
+	//and DHistogramAction_MissingMassSquared reads it for every off-step index (beam energy, Calc_MissingP4 from step 0): no missing mass
+	if(!DAnalysis::Get_IsFirstStepBeam(locReaction))
+		return;
+
 	pair<TF1*, TF1*> locFuncPair;
 	if(!dSourceComboP4Handler->Get_MissingMassSquaredCuts(locPID, locFuncPair))
 		return;

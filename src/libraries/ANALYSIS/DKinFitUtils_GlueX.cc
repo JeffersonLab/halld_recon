@@ -221,7 +221,7 @@ shared_ptr<const DKinFitChain> DKinFitUtils_GlueX::Make_KinFitChain(const DReact
 	{
 		while(locCurrentStepIndex != -1)
 		{
-			if((locCurrentStepIndex == 0) && locKinFitChain->Get_KinFitChainStep(0)->Get_InitialParticles().empty())
+			if((locCurrentStepIndex == 0) && (locKinFitChain->Get_KinFitChainStep(0)->Get_InitialParticle(0) == nullptr))
 				break; //is an open-ended decaying particle in the initial state: is ok to define via invariant mass
 			locMissingMassSteps.insert(locCurrentStepIndex);
 			locCurrentStepIndex = locKinFitChain->Get_KinFitChainStep(locCurrentStepIndex)->Get_InitialParticleDecayFromStepIndex();

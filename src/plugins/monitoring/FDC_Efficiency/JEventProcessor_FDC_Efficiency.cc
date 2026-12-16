@@ -530,7 +530,10 @@ void JEventProcessor_FDC_Efficiency::Process(const std::shared_ptr<const JEvent>
 	lockService->RootFillUnLock(this); //RELEASE ROOT FILL LOCK
       }
 
-      bool foundPseudo = false;
+      // The accepted pseudo hit is the closest one within 2 cm. The set is ordered by heap address, so "the first one
+      // within 2 cm" changed from run to run.
+      const DFDCPseudo *bestPseudo = NULL;
+      double bestResidualR = 2., bestResidualU = 0.;
       if(!locSortedFDCPseudos[cellNum].empty()){
 
 	set<const DFDCPseudo*>& locPlanePseudos = locSortedFDCPseudos[cellNum];
@@ -565,29 +568,26 @@ void JEventProcessor_FDC_Efficiency::Process(const std::shared_ptr<const JEvent>
 	      hPseudoResUvsV[cellNum][radius]->Fill(residualU, residualV);
 	    lockService->RootFillUnLock(this); //RELEASE ROOT FILL LOCK
 	    
-	    if (foundPseudo) continue; 
-	    // to avoid double conting
-	    	    
-	    //if (residualR < 1.6){ // = 5 sigma in x and in y
-	    if (residualR < 2){ // = to account for non-gaussian tails and tracking/extrapolation errors
-	      foundPseudo = true;
-	      
-	      if(fdc_pseudo_measured_cell[cellNum] != NULL && cellNum < 25){
-		// fill histogramms with the predicted, not with the measured position
-		lockService->RootFillLock(this); //ACQUIRE ROOT FILL LOCK
-		fdc_pseudo_measured_cell[cellNum]->Fill(interPosition.X(), interPosition.Y());
-		hPseudoTime_accepted[cellNum]->Fill(locPseudo->time);
-		hCathodeTime_accepted[cellNum]->Fill(locPseudo->t_u);
-		hCathodeTime_accepted[cellNum]->Fill(locPseudo->t_v);
-		hDeltaTime[cellNum]->Fill(locPseudo->time - locPseudo->t_u);
-		hDeltaTime[cellNum]->Fill(locPseudo->time - locPseudo->t_v);
-		hPseudoResVsT[cellNum]->Fill(residualU, locPseudo->time);
-		lockService->RootFillUnLock(this); //RELEASE ROOT FILL LOCK
-	      }
+	    // 2 cm: to account for non-gaussian tails and tracking/extrapolation errors
+	    if (residualR < bestResidualR){
+	      bestPseudo = locPseudo;
+	      bestResidualR = residualR;
+	      bestResidualU = residualU;
 	    }
-	    
-	    
 	  } // End Pseudo Hit loop
+      }
+
+      if(bestPseudo != NULL && fdc_pseudo_measured_cell[cellNum] != NULL && cellNum < 25){
+	// fill histogramms with the predicted, not with the measured position
+	lockService->RootFillLock(this); //ACQUIRE ROOT FILL LOCK
+	fdc_pseudo_measured_cell[cellNum]->Fill(interPosition.X(), interPosition.Y());
+	hPseudoTime_accepted[cellNum]->Fill(bestPseudo->time);
+	hCathodeTime_accepted[cellNum]->Fill(bestPseudo->t_u);
+	hCathodeTime_accepted[cellNum]->Fill(bestPseudo->t_v);
+	hDeltaTime[cellNum]->Fill(bestPseudo->time - bestPseudo->t_u);
+	hDeltaTime[cellNum]->Fill(bestPseudo->time - bestPseudo->t_v);
+	hPseudoResVsT[cellNum]->Fill(bestResidualU, bestPseudo->time);
+	lockService->RootFillUnLock(this); //RELEASE ROOT FILL LOCK
       }
       
       // END PSEUDO ANALYSIS

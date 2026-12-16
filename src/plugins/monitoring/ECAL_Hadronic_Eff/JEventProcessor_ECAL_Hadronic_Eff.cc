@@ -216,7 +216,10 @@ void JEventProcessor_ECAL_Hadronic_Eff::Process(const std::shared_ptr<const JEve
 		//Predict ECAL Surface Hit Location
 		DVector3 locProjectedECALIntersection;
 		unsigned int locProjectedECALRow = 999, locProjectedECALColumn = 999;
-		vector<DTrackFitter::Extrapolation_t>extrapolations=locTrackTimeBased->extrapolations.at(SYS_ECAL);
+		// REST tracks carry only the extrapolations that were written; a track without an ECAL entry is skipped
+		auto ecal_extrapolations=locTrackTimeBased->extrapolations.find(SYS_ECAL);
+		if(ecal_extrapolations==locTrackTimeBased->extrapolations.end()) continue;
+		vector<DTrackFitter::Extrapolation_t>extrapolations=ecal_extrapolations->second;
 		if(!locParticleID->PredictECALHit(extrapolations, locProjectedECALRow, locProjectedECALColumn, &locProjectedECALIntersection))
 			continue; //not predicted to hit ECAL
 

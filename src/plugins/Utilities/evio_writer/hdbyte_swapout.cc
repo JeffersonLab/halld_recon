@@ -51,7 +51,8 @@ void swap_block_out(uint32_t *inbuff, uint32_t len, uint32_t *outbuff)
 void swap_block_out(uint64_t *inbuff, uint64_t len, uint64_t *outbuff)
 {
 	for(uint32_t i=0; i<len; i++, inbuff++, outbuff++){
-		uint64_t inword = *inbuff;  // copy word to allow using same buffer for input and output
+		uint64_t inword;  // copy word to allow using same buffer for input and output
+		memcpy(&inword, inbuff, sizeof(inword));  // inbuff may be 4-byte aligned only (EVIO words are 32 bits)
 		uint8_t *inptr  = (uint8_t*)&inword;
 		uint8_t *outptr = (uint8_t*)&outbuff[1];
 		*(--outptr) = *inptr++;

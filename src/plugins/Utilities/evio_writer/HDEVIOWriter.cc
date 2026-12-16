@@ -339,8 +339,10 @@ void* HDEVIOWriter::HDEVIOOutputThread(void)
 
         // Make sure we're writing out at least one event
         // This should never happen, unless we're being passed some huge events...
-        if(flush_event && (Nbuffs==0))
+        if(flush_event && (Nbuffs==0)){
             Nbuffs = 1;
+            Nwords += output_deque.front()->size(); // the oversized event was not counted above
+        }
 
 		// Make copy of first Nbuffs buffer pointers so we can do the
 		// expensive copying of their contents into the single output

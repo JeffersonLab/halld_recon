@@ -86,7 +86,6 @@ void JEventProcessor_pi0fcalskim::Init()
 	SAVE_TOF_HITS = 1;
 
 	WRITE_ROOT = 0;
-	WRITE_EVIO = 1;
 	
 	TRACKING_SELECTIONS = 0;
 
@@ -98,7 +97,7 @@ void JEventProcessor_pi0fcalskim::Init()
 	//app->SetDefaultParameter( "PI0FCALSKIM:MAX_ETOT", MAX_ETOT );
 	//app->SetDefaultParameter( "PI0FCALSKIM:MIN_BLOCKS", MIN_BLOCKS );
 	//app->SetDefaultParameter( "PI0FCALSKIM:WRITE_ROOT", WRITE_ROOT );
-	app->SetDefaultParameter( "PI0FCALSKIM:SAVE_TOF_HITS", MAX_DT, "Save hits from TOF points (default=1)" );
+	app->SetDefaultParameter( "PI0FCALSKIM:SAVE_TOF_HITS", SAVE_TOF_HITS, "Save hits from TOF points (default=1)" );
 	app->SetDefaultParameter( "PI0FCALSKIM:TRACKING_SELECTIONS", TRACKING_SELECTIONS, "Select neutral events with one track in the CDC (default=0)" );
 
 	num_epics_events = 0;
@@ -238,7 +237,9 @@ void JEventProcessor_pi0fcalskim::Process(const std::shared_ptr<const JEvent>& e
   //lockService->RootWriteLock();
   //Double_t p;
   for (unsigned int i=0; i < locTrackTimeBased.size() ; ++i){
-    vector<DTrackFitter::Extrapolation_t>extrapolations=locTrackTimeBased[i]->extrapolations.at(SYS_FCAL);
+    auto fcal_extrapolations=locTrackTimeBased[i]->extrapolations.find(SYS_FCAL);
+    if (fcal_extrapolations==locTrackTimeBased[i]->extrapolations.end()) continue;
+    vector<DTrackFitter::Extrapolation_t>extrapolations=fcal_extrapolations->second;
     if (extrapolations.size()==0) continue;
 
     for (unsigned int j=0; j< locFCALShowers.size(); ++j){

@@ -275,6 +275,7 @@ void DEventProcessor_BCAL_gainmatrix::Process(const std::shared_ptr<const JEvent
 				if(layer1==4) logical1=1;
 				point1_energy_calib.push_back(sqrt(energy1_US*energy1_DS/E1_raw/E1_raw));
 				point1_channel.push_back(channel1);
+			}
 				for(unsigned int loc_p = 0 ; loc_p < associated_points2.size(); loc_p++){
 					int module2 = associated_points2[loc_p]->module(); 
 					int layer2 = associated_points2[loc_p]->layer();
@@ -286,7 +287,6 @@ void DEventProcessor_BCAL_gainmatrix::Process(const std::shared_ptr<const JEvent
 					point2_energy_calib.push_back(sqrt(energy2_US*energy2_DS/E2_raw/E2_raw));
 					point2_channel.push_back(channel2);
 				}
-			} 
 			for ( unsigned int f = 0 ; f < point1_energy_calib.size() ; ++f){
 				frac_en.push_back(make_pair(point1_energy_calib[f],point1_channel[f]));
 			}

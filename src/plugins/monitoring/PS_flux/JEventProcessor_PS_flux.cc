@@ -352,6 +352,7 @@ void JEventProcessor_PS_flux::Process(const std::shared_ptr<const JEvent>& event
 	    // energy variables with random spread in energy bite
 	    // left  - arm 0
 	    // right - arm 1
+	    dRandom->SetSeed(eventnumber + 1); // reproducible for any thread order (seed 0 would mean time-based)
 	    double E_left_rndm = dRandom->Rndm()*(locPSGeom->getEhigh(0,flhit->column) - locPSGeom->getElow(0,flhit->column)) + 
 	      locPSGeom->getElow(0,flhit->column);
 	    double E_right_rndm = dRandom->Rndm()*(locPSGeom->getEhigh(1,frhit->column)-locPSGeom->getElow(1,frhit->column)) + 
