@@ -28,7 +28,10 @@ class DTrackCandidate : public JObject {
 public:
   JOBJECT_PUBLIC(DTrackCandidate);
 
-  DTrackCandidate():chisq(0),Ndof(0){}
+  // Every scalar is set here: the StraightLine factory (no-field runs) sets only charge, position and momentum,
+  // and DTrackWireBased_factory reads dMinimumDriftTime, dDetector and xc, yc, rc of every candidate.
+  DTrackCandidate():chisq(0),Ndof(0),xc(0),yc(0),rc(0),dCharge(0),dMinimumDriftTime(0),dDetector(SYS_NULL),
+    FirstPackage(0),LastPackage(0){}
 
   float chisq;			///< Chi-squared for the track (not chisq/dof!)
   int Ndof;				///< Number of degrees of freedom in the fit
