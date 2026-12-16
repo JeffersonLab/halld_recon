@@ -124,12 +124,12 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
     gDirectory->mkdir("Upstream_TimewalkVsPeak")->cd();
 
 	for(int module = 0; module < NBCALMODS; module++) {
-		for(int layer = 0; layer < NBCALLAYERS; layer++) {
+		for(int layer = 0; layer < NBCALLAYERS - 1; layer++) {  // no TDCs on layer 4
 			for(int sector = 0; sector < NBCALSECTORS; sector++) {
 				char name[200];
-				sprintf(name, "M%02iL%iS%i", module, layer, sector);
+				sprintf(name, "M%02iL%iS%i", module+1, layer+1, sector+1);
 
-				int the_tdc_cell = module * 12 + layer * 4 + sector + 1;
+				int the_tdc_cell = module * 12 + layer * 4 + sector + 1;  // 12 TDC cells per module
 				hUpstream_TimewalkVsPeak[the_tdc_cell] = new TH2I(name,  "Timewalk; Pulse Peak [ADC Counts]; t_{TDC} - t_{ADC} [ns]",
                              npeakbins, peakbins, ndtbinswide, dtbinswide);
 			}
@@ -140,12 +140,12 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
     gDirectory->mkdir("Downstream_TimewalkVsPeak")->cd();
 
 	for(int module = 0; module < NBCALMODS; module++) {
-		for(int layer = 0; layer < NBCALLAYERS; layer++) {
+		for(int layer = 0; layer < NBCALLAYERS - 1; layer++) {  // no TDCs on layer 4
 			for(int sector = 0; sector < NBCALSECTORS; sector++) {
 				char name[200];
-				sprintf(name, "M%02iL%iS%i", module, layer, sector);
+				sprintf(name, "M%02iL%iS%i", module+1, layer+1, sector+1);
 
-				int the_tdc_cell = module * 12 + layer * 4 + sector + 1;
+				int the_tdc_cell = module * 12 + layer * 4 + sector + 1;  // 12 TDC cells per module
 				hDownstream_TimewalkVsPeak[the_tdc_cell] = new TH2I(name,  "Timewalk; Pulse Peak [ADC Counts]; t_{TDC} - t_{ADC} [ns]",
                              npeakbins, peakbins, ndtbinswide, dtbinswide);
 			}
@@ -156,12 +156,12 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
     gDirectory->mkdir("Upstream_TimewalkVsPeak_Corrected")->cd();
 
 	for(int module = 0; module < NBCALMODS; module++) {
-		for(int layer = 0; layer < NBCALLAYERS; layer++) {
+		for(int layer = 0; layer < NBCALLAYERS - 1; layer++) {  // no TDCs on layer 4
 			for(int sector = 0; sector < NBCALSECTORS; sector++) {
 				char name[200];
-				sprintf(name, "M%02iL%iS%i", module, layer, sector);
+				sprintf(name, "M%02iL%iS%i", module+1, layer+1, sector+1);
 
-				int the_tdc_cell = module * 12 + layer * 4 + sector + 1;
+				int the_tdc_cell = module * 12 + layer * 4 + sector + 1;  // 12 TDC cells per module
 				hUpstream_TimewalkVsPeak_Corrected[the_tdc_cell] = new TH2I(name,  "Timewalk; Pulse Peak [ADC Counts]; t_{TDC} - t_{ADC} [ns]",
                              npeakbins, peakbins, ndtbinswide, dtbinswide);
 			}
@@ -172,12 +172,12 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
     gDirectory->mkdir("Downstream_TimewalkVsPeak_Corrected")->cd();
 
 	for(int module = 0; module < NBCALMODS; module++) {
-		for(int layer = 0; layer < NBCALLAYERS; layer++) {
+		for(int layer = 0; layer < NBCALLAYERS - 1; layer++) {  // no TDCs on layer 4
 			for(int sector = 0; sector < NBCALSECTORS; sector++) {
 				char name[200];
-				sprintf(name, "M%02iL%iS%i", module, layer, sector);
+				sprintf(name, "M%02iL%iS%i", module+1, layer+1, sector+1);
 
-				int the_tdc_cell = module * 12 + layer * 4 + sector + 1;
+				int the_tdc_cell = module * 12 + layer * 4 + sector + 1;  // 12 TDC cells per module
 				hDownstream_TimewalkVsPeak_Corrected[the_tdc_cell] = new TH2I(name,  "Timewalk; Pulse Peak [ADC Counts]; t_{TDC} - t_{ADC} [ns]",
                              npeakbins, peakbins, ndtbinswide, dtbinswide);
 			}
@@ -263,18 +263,18 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
     gDirectory->cd("..");
     gDirectory->mkdir("Target Time")->cd();
 
-    hCCDB_raw_channel_global_offset = new TH1I("CCDB_raw_channel_global_offset",  "Offsets at time of running;CCDB Index;CCDB timing offset [ns]", 769, 0.5, 769.5); 
+    hCCDB_raw_channel_global_offset = new TH1D("CCDB_raw_channel_global_offset",  "Offsets at time of running;CCDB Index;CCDB timing offset [ns]", 769, 0.5, 769.5); 
 
     hdeltaTVsCell_all = new TH2I("deltaTVsCell",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10); 
     hdeltaTVsCell_qpos = new TH2I("deltaTVsCell_q+",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
     hdeltaTVsCell_qneg = new TH2I("deltaTVsCell_q-",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_q0 = new TH2I("deltaTVsCell_q-0",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_qpos_Eweight = new TH2I("deltaTVsCell_q+_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_qneg_Eweight = new TH2I("deltaTVsCell_q-_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_q0_Eweight = new TH2I("deltaTVsCell_q0_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_qpos_E2weight = new TH2I("deltaTVsCell_q+_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_qneg_E2weight = new TH2I("deltaTVsCell_q-_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
-    hdeltaTVsCell_q0_E2weight = new TH2I("deltaTVsCell_q0_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_q0 = new TH2I("deltaTVsCell_q0",  "Neutral shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_qpos_Eweight = new TH2D("deltaTVsCell_q+_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_qneg_Eweight = new TH2D("deltaTVsCell_q-_Eweight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_q0_Eweight = new TH2D("deltaTVsCell_q0_Eweight",  "Neutral shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_qpos_E2weight = new TH2D("deltaTVsCell_q+_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_qneg_E2weight = new TH2D("deltaTVsCell_q-_E2weight",  "Charged shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
+    hdeltaTVsCell_q0_E2weight = new TH2D("deltaTVsCell_q0_E2weight",  "Neutral shower points; CCDB Index; t_{Target} - t_{RF} [ns]", 768, 0.5, 768.5, 200, -10, 10);  
     hdeltaTVsLayer_qpos = new TH2I("deltaTVsLayer_q+",  "Charged shower points; Layer; t_{Target} - t_{RF} [ns]", 4, 0.5, 4.5, 200, -10, 10);  
     hdeltaTVsLayer_qneg = new TH2I("deltaTVsLayer_q-",  "Charged shower points; Layer; t_{Target} - t_{RF} [ns]", 4, 0.5, 4.5, 200, -10, 10);  
 
@@ -399,7 +399,7 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
 				sprintf(name, "M%02iL%iS%i", module+1, layer+1, sector+1);
                 sprintf(title,"Attenuation (M%i,L%i,S%i);Z_{Track}  (cm);log of integral ratio US/DS", module+1, layer+1, sector+1);
 
-				int the_cell = module * 12 + layer * 4 + sector + 1;
+				int the_cell = module * 16 + layer * 4 + sector + 1;
 				hlogintratiovsZtrack_chan[the_cell] = new TH2I(name, title, 250, zminlocal, zmaxlocal, 250, -3, 3);
 			}
 		}
@@ -426,7 +426,7 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
 				sprintf(name, "M%02iL%iS%i", module+1, layer+1, sector+1);
             	sprintf(title, "%s  Z_{Track} vs #Delta t;#Delta t = t_{US}-t_{DS};Z_{Track} [cm]", name);
 
-				int the_cell = module * 12 + layer * 4 + sector + 1;
+				int the_cell = module * 16 + layer * 4 + sector + 1;
 				hZvsDeltat_chan[the_cell] = new TH2I(name, title, 480, -30, 30, 250, zminhall, zmaxhall);
 			}
 		}
@@ -461,7 +461,7 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
 				sprintf(name, "M%02iL%iS%i", module+1, layer+1, sector+1);
             	sprintf(title, "%s  #Delta Z vs Z_{Track};Z_{Track} [cm];#Delta Z = Z_{Track} - Z_{Point}", name);
 
-				int the_cell = module * 12 + layer * 4 + sector + 1;
+				int the_cell = module * 16 + layer * 4 + sector + 1;
 				hZvsDeltaz_chan[the_cell] = new TH2I(name, title, 250, zminhall, zmaxhall, 100, -50, 50);
 			}
 		}
@@ -486,7 +486,7 @@ void JEventProcessor_BCAL_TDC_Timing::Init()
 				sprintf(name, "M%02iL%iS%i", module+1, layer+1, sector+1);
             	sprintf(title, "%s  Z_{point} Vs. Z_{Track}; Z_{Track} [cm]; Z_{Point} [cm]]", name);
 
-				int the_cell = module * 12 + layer * 4 + sector + 1;
+				int the_cell = module * 16 + layer * 4 + sector + 1;
 				htrackZvsBCALZ_chan[the_cell] = new TH2I(name, title, 500, zminhall, zmaxhall, 500, zminhall, zmaxhall);
 			}
 		}
@@ -693,8 +693,8 @@ void JEventProcessor_BCAL_TDC_Timing::Process(const std::shared_ptr<const JEvent
 			 hUpstream_Channel_Deltat_All_Corrected->Fill(the_tdc_cell, correctedTDCTime - thisADCHit->t);
          }
          else{
-			 hDownstream_TimewalkVsPeak_Corrected[the_tdc_cell]->Fill(pulse_peak, thisTDCHit->t - thisADCHit->t);
-			 hDownstream_Channel_Deltat_All_Corrected->Fill(the_tdc_cell, thisTDCHit->t - thisADCHit->t);
+			 hDownstream_TimewalkVsPeak_Corrected[the_tdc_cell]->Fill(pulse_peak, correctedTDCTime - thisADCHit->t);
+			 hDownstream_Channel_Deltat_All_Corrected->Fill(the_tdc_cell, correctedTDCTime - thisADCHit->t);
          }
       }
    }
@@ -932,7 +932,7 @@ void JEventProcessor_BCAL_TDC_Timing::Process(const std::shared_ptr<const JEvent
             double deltaZ = trackHitZ-BCALHitZ;
             double Deltat = thisPoint->t_US() - thisPoint->t_DS();
 
-			int the_cell = (thisPoint->module() - 1) * 12 + (thisPoint->layer() - 1) * 4 + thisPoint->sector();
+			int the_cell = (thisPoint->module() - 1) * 16 + (thisPoint->layer() - 1) * 4 + thisPoint->sector();
 
             
             hZvsDeltat_all->Fill(Deltat, trackHitZ); 

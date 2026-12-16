@@ -334,7 +334,7 @@ d=0.;
       //_DBG_ << "t: " << t <<" d " << f_delta <<endl;
       d=f_delta;
     }
-    
+    else{
     // Drift time is within range of table -- interpolate...
     unsigned int index=0;
     index=Locate(cdc_drift_table,t);
@@ -348,6 +348,7 @@ d=0.;
       P=(tcut-t)/tcut;
     }
     d=f_delta*(d_0/f_0*P+1.-P);
+    }
   }
   double VarMs=0.001; // kludge for material effects
   V=CDCDriftVariance(t)+mVarT0*dd_dt*dd_dt+VarMs;
@@ -718,14 +719,12 @@ jerror_t DTrackFitterStraightTrack::Smooth(vector<cdc_update_t>&cdc_updates){
       if (V<0) return VALUE_OUT_OF_RANGE;
 
       // Add the pull
-      double myscale=1./sqrt(1.+tx*tx+ty*ty);
-      double cosThetaRel=wire->udir.Dot(DVector3(myscale*tx,myscale*ty,myscale));
-      pull_t thisPull(resi,sqrt(V),
+      pull_t thisPull(resi,V,
 		      best_trajectory[m].t*SPEED_OF_LIGHT,
 		      cdc_updates[id].tdrift,
 		      d,cdchits[id], NULL,
 		      diff.Phi(), //docaphi
-		      best_trajectory[m].z,cosThetaRel,
+		      best_trajectory[m].z,
 		      cdc_updates[id].tdrift);
       
       // Derivatives for alignment
@@ -1308,7 +1307,7 @@ jerror_t DTrackFitterStraightTrack::KalmanFilter(DMatrix4x1 &S,DMatrix4x4 &C,
   DMatrix1x4 H_CDC;  // Track projection matrix
   DMatrix4x1 H_T_CDC; // Transpose of track projection matrix
   DMatrix4x1 K_CDC;  // Kalman gain matrix
-  double V_CDC;
+  double V_CDC=1.15*(0.78*0.78/12.); // wire-based value, as in the central KalmanFilter
 
   const double d_EPS=1e-8;
   
@@ -1659,6 +1658,7 @@ jerror_t DTrackFitterStraightTrack::KalmanFilter(DMatrix4x1 &S,DMatrix4x4 &C,
       old_doca2=doca2;
     }
   }
+  if (ndof<=4) return VALUE_OUT_OF_RANGE;
   
   ndof-=4;
   
@@ -1787,17 +1787,15 @@ DTrackFitterStraightTrack::Smooth(vector<fdc_update_t>&fdc_updates,
       */
       // Implement derivatives wrt track parameters needed for millepede alignment
       // Add the pull
-      double scale=1./sqrt(1.+tx*tx+ty*ty);
-      double cosThetaRel=fdchits[id]->wire->udir.Dot(DVector3(scale*tx,scale*ty,scale));
-      DTrackFitter::pull_t thisPull(resi_a,sqrt(V(0,0)),
+      DTrackFitter::pull_t thisPull(resi_a,V(0,0),
 				    best_trajectory[m].t*SPEED_OF_LIGHT,
 				    fdc_updates[id].tdrift,
 				    fdc_updates[id].d,
 				    NULL,fdchits[id],
 				    0.0, //docaphi
-				    best_trajectory[m].z,cosThetaRel, 
+				    best_trajectory[m].z,
 				    0.0, //tcorr
-				    resi_c, sqrt(V(1,1))
+				    resi_c, V(1,1)
 				    );
       thisPull.left_right = left_right;
 
@@ -1983,14 +1981,12 @@ DTrackFitterStraightTrack::Smooth(vector<fdc_update_t>&fdc_updates,
       if (V<0) return VALUE_OUT_OF_RANGE;
       
       // Add the pull
-      double myscale=1./sqrt(1.+tx*tx+ty*ty);
-      double cosThetaRel=wire->udir.Dot(DVector3(myscale*tx,myscale*ty,myscale));
-      DTrackFitter::pull_t thisPull(resi,sqrt(V),
+      DTrackFitter::pull_t thisPull(resi,V,
 				    best_trajectory[m].t*SPEED_OF_LIGHT,
 				    cdc_updates[id].tdrift,
 				    d,cdchits[id], NULL,
 				    diff.Phi(), //docaphi
-				    best_trajectory[m].z,cosThetaRel,
+				    best_trajectory[m].z,
 				    cdc_updates[id].tdrift);
 
       // Derivatives for alignment
