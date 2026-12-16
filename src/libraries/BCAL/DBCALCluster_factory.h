@@ -8,6 +8,8 @@
  *
  */
 
+#include <map>
+
 #include <JANA/JFactoryT.h>
 
 #include "BCAL/DBCALHit.h"
@@ -38,7 +40,8 @@ private:
   void merge( vector<DBCALCluster*>& clusters, double point_reatten_E ) const;
 
   // This routine removes a point from its original cluster and adds it to its closest cluster if applicable.
-  void recycle_points( vector<const DBCALPoint*> usedPoints, vector<DBCALCluster*>& clusters ) const; 
+  // Track-matched points (keys of point_track_phi) in a charged cluster are left where they are.
+  void recycle_points( vector<const DBCALPoint*> usedPoints, vector<DBCALCluster*>& clusters, const map<const DBCALPoint*, float>& point_track_phi ) const; 
 
   // these are the routines used for testing whether things should be
   // combined -- right now very basic, but can be fine tuned in the future

@@ -46,8 +46,8 @@ DBCALCluster::addPoint( const DBCALPoint* point, int q ){
   }
   
   m_points.push_back( point );
+  // q = 2: a point moved by recycle_points; the cluster keeps its charge
   if( q!=2 ) new_point_q = q;
-  else new_point_q = 0; 
  
   makeFromPoints();
 }
@@ -96,6 +96,9 @@ DBCALCluster::mergeClust( const DBCALCluster& clust, double point_reatten_E ){
   for( vector< const DBCALPoint* >::const_iterator pt = otherPoints.begin();
       pt != otherPoints.end();
       ++pt ){
+
+    // recycle_points can leave one point in both clusters (two clusters at the same phi): count it once
+    if( find( m_points.begin(), m_points.end(), *pt ) != m_points.end() ) continue;
 
     m_point_reatten_E_sum += point_reatten_E;
     // offset phi of the point by +- 2TMath::Pi() to match the cluster if needed
