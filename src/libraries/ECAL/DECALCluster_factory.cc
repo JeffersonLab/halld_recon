@@ -32,14 +32,14 @@ void DECALCluster_factory::Init()
   MIN_CUTDOWN_FRACTION=0.1;
   app->SetDefaultParameter("ECAL:MIN_CUTDOWN_FRACTION",
 			      MIN_CUTDOWN_FRACTION);
-  CHISQ_MARGIN=12.5;
+  CHISQ_MARGIN=5.0;
   app->SetDefaultParameter("ECAL:CHISQ_MARGIN",CHISQ_MARGIN);
 
   SPLIT_PEAKS=true;
   app->SetDefaultParameter("ECAL:SPLIT_PEAKS",SPLIT_PEAKS);
 
   // Shower shape parameters
-  SHOWER_WIDTH_PAR0=0.37;
+  SHOWER_WIDTH_PAR0=0.35;
   SHOWER_WIDTH_PAR1=1.63;
   SHOWER_FRAC=-0.2;
   app->SetDefaultParameter("ECAL:SHOWER_WIDTH_PAR0",SHOWER_WIDTH_PAR0);
@@ -47,7 +47,7 @@ void DECALCluster_factory::Init()
   app->SetDefaultParameter("ECAL:SHOWER_FRAC",SHOWER_FRAC);
 
   // Hit resolution parameters
-  VAR_E_PAR0=4e-4;
+  VAR_E_PAR0=7e-4;
   VAR_E_PAR1=4e-4;
   VAR_E_PAR2=0.;
   app->SetDefaultParameter("ECAL:VAR_E_PAR0",VAR_E_PAR0);
