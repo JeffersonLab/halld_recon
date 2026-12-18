@@ -187,6 +187,8 @@ void DCCALShower_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
 	//------------------------------------------------------//
 	//----------  Read shower timewalk parameters ----------//
 	
+	timewalk_p0.clear(); timewalk_p1.clear(); timewalk_p2.clear(); timewalk_p3.clear();
+	Nonlin_p0.clear(); Nonlin_p1.clear(); Nonlin_p2.clear(); Nonlin_p3.clear();
 	vector< vector<double> > timewalk_params;
 	if( jcalib->Get("/CCAL/shower_timewalk_correction",timewalk_params) )
 	  jout << "Error loading /CCAL/shower_timewalk_correction !" << endl;
@@ -398,11 +400,11 @@ void DCCALShower_factory::Process(const std::shared_ptr<const JEvent>& event)
 	      if (col != row) shower->ExyztCovariance[col][row] = 0;
 	    }
 	  }
-	  shower->ExyztCovariance[0][0] = pow(xerr, 2);
-	  shower->ExyztCovariance[1][1] = pow(yerr, 2);
-	  shower->ExyztCovariance[2][2] = pow(zerr, 2);
-	  shower->ExyztCovariance[3][3] = pow(terr, 2);
-	  shower->ExyztCovariance[4][4] = pow(eerr, 2);
+	  shower->ExyztCovariance[0][0] = pow(eerr, 2); // order E, x, y, z, t (DCCALShower.h accessors)
+	  shower->ExyztCovariance[1][1] = pow(xerr, 2);
+	  shower->ExyztCovariance[2][2] = pow(yerr, 2);
+	  shower->ExyztCovariance[3][3] = pow(zerr, 2);
+	  shower->ExyztCovariance[4][4] = pow(terr, 2);
 	  
 	  if (VERBOSE>2) {printf("(E,x,y,z,t)    "); shower->ExyztCovariance.Print(); }
 

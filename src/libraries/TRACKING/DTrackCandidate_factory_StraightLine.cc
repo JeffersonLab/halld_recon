@@ -108,6 +108,11 @@ void DTrackCandidate_factory_StraightLine::Process(const std::shared_ptr<const J
 	 // Create new track candidate
 	 DTrackCandidate *cand = new DTrackCandidate;
 	 cand->dCharge=0;
+	 // members the straight-line finder has no value for: set them, so that they are not left uninitialised
+	 cand->dMinimumDriftTime=0.;
+	 cand->dDetector=SYS_NULL;
+	 cand->xc=cand->yc=cand->rc=0.;
+	 cand->FirstPackage=cand->LastPackage=0;
 	 
 	 // Add hits as associated objects
 	 vector<const DFDCPseudo *>hits=tracks[i].hits;
@@ -150,6 +155,11 @@ void DTrackCandidate_factory_StraightLine::Process(const std::shared_ptr<const J
 	   // Create new track candidate
 	   DTrackCandidate *cand = new DTrackCandidate;
 	   cand->dCharge=0;
+	   // members the straight-line finder has no value for: set them, so that they are not left uninitialised
+	   cand->dMinimumDriftTime=0.;
+	   cand->dDetector=SYS_NULL;
+	   cand->xc=cand->yc=cand->rc=0.;
+	   cand->FirstPackage=cand->LastPackage=0;
 	   
 	   // Add hits as associated objects
 	   // list of axial and stereo hits for this track
