@@ -844,7 +844,7 @@ void DEventWriterROOT::Create_Branches_PIMU(DTreeBranchRegister& locBranchRegist
 
 	string locParticleBranchName = "PIMUFeatures";
 
-	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName,"Chamber6_FID"),locArraySizeString,dInitNumTrackArraySize);
+	locBranchRegister.Register_FundamentalArray<Bool_t>(Build_BranchName(locParticleBranchName,"Chamber6_FID"),locArraySizeString,dInitNumTrackArraySize);
 
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName,"FCAL_E1E9"),locArraySizeString,dInitNumTrackArraySize);
 	locBranchRegister.Register_FundamentalArray<Float_t>(Build_BranchName(locParticleBranchName,"FCAL_DOCA"),locArraySizeString,dInitNumTrackArraySize);
@@ -2436,8 +2436,8 @@ void DEventWriterROOT::Fill_PIMUFeatures(DTreeFillData* locTreeFillData, int num
 	}
 
 	
-	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName,"Chamber6_FID"),static_cast<Float_t>(c6fid),0);
-	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName,"Chamber6_FID"),static_cast<Float_t>(c6fid),1);
+	locTreeFillData->Fill_Array<Bool_t>(Build_BranchName(locParticleBranchName,"Chamber6_FID"),c6fid,0);
+	locTreeFillData->Fill_Array<Bool_t>(Build_BranchName(locParticleBranchName,"Chamber6_FID"),c6fid,1);
 	
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName,"FCAL_E1E9"),single_e1e9_plus,0);
 	locTreeFillData->Fill_Array<Float_t>(Build_BranchName(locParticleBranchName,"FCAL_DOCA"),single_doca_plus,0);

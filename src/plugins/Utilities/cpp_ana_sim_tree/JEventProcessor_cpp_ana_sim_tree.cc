@@ -624,7 +624,6 @@ void JEventProcessor_cpp_ana_sim_tree::EndRun()
 void JEventProcessor_cpp_ana_sim_tree::Finish()
 {
     // Called before program exit after event processing is finished.
-
     lockService->RootWriteLock();
     ofile->Write();
     ofile->Close();
@@ -642,7 +641,6 @@ double JEventProcessor_cpp_ana_sim_tree::calculateTrackEnergy(DVector3 ptrack_mo
 
 }
 
-
 double JEventProcessor_cpp_ana_sim_tree::getEPIClassifierMinus(double EoverP_minus, double FCAL_DOCA_minus, double FCAL_E9E25_minus){
   vector<double> mvaInputsMinus(3);
   mvaInputsMinus[0] = EoverP_minus;
@@ -651,7 +649,6 @@ double JEventProcessor_cpp_ana_sim_tree::getEPIClassifierMinus(double EoverP_min
   double epiMVAminus = dEPIClassifierMinus->GetMvaValue( mvaInputsMinus );
   return epiMVAminus;
 }
-
 
 double JEventProcessor_cpp_ana_sim_tree::getEPIClassifierPlus(double EoverP_plus, double FCAL_DOCA_plus, double FCAL_E9E25_plus){
   vector<double> mvaInputsPlus(3);
