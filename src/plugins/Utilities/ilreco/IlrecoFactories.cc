@@ -261,51 +261,78 @@ void DIlrecoShower_factory::Process(const std::shared_ptr<const JEvent>& event) 
 
     // ---- stitching 1: a crystal and a glass shower close on the glass face are one shower --------------------------
     if (STITCHING == 1 || STITCHING == 2) {
+        // every glass shower goes to the nearest crystal shower closer than MERGE_RADIUS on the glass face and within
+        // STITCH_DT; a crystal shower joins all glass showers that go to it (a photon can leave two pieces in the glass)
         const double z_face = m_grid[1].face_z;
-        std::vector<bool> used(showers[1].size(), false);
-        std::vector<DIlrecoShower*> kept_ecal;
-        for (DIlrecoShower* e : showers[0]) {
-            const double se = (z_face - kTargetZ) / (e->z - kTargetZ);
-            int best = -1; double best_d = MERGE_RADIUS;
-            for (size_t gi = 0; gi < showers[1].size(); ++gi) {
-                if (used[gi]) continue;
-                const DIlrecoShower* g = showers[1][gi];
+        const size_t nE = showers[0].size(), nG = showers[1].size();
+        std::vector<int> owner(nG, -1);
+        for (size_t gi = 0; gi < nG; ++gi) {
+            const DIlrecoShower* g = showers[1][gi];
+            const double sg = (z_face - kTargetZ) / (g->z - kTargetZ);
+            double best_d = MERGE_RADIUS;
+            for (size_t ei = 0; ei < nE; ++ei) {
+                const DIlrecoShower* e = showers[0][ei];
                 if (!(std::fabs(e->t - g->t) <= STITCH_DT)) continue;   // other time slices (or a shower without a time)
-                const double sg = (z_face - kTargetZ) / (g->z - kTargetZ);
+                const double se = (z_face - kTargetZ) / (e->z - kTargetZ);
                 const double d = std::hypot(e->x * se - g->x * sg, e->y * se - g->y * sg);
-                if (d < best_d) { best = (int)gi; best_d = d; }
+                if (d < best_d) { owner[gi] = (int)ei; best_d = d; }
             }
-            if (best < 0) { kept_ecal.push_back(e); continue; }
-            used[best] = true;
-            DIlrecoShower* g = showers[1][best];
-            const double E = e->E + g->E, we = e->E / E, wg = g->E / E;
-            DIlrecoShower* major = e->E >= g->E ? e : g;
+        }
+        std::vector<DIlrecoShower*> kept_ecal;
+        for (size_t ei = 0; ei < nE; ++ei) {
+            DIlrecoShower* e = showers[0][ei];
+            std::vector<DIlrecoShower*> parts{e};
+            double glass_E = 0;
+            for (size_t gi = 0; gi < nG; ++gi)
+                if (owner[gi] == (int)ei) { parts.push_back(showers[1][gi]); glass_E += showers[1][gi]->E; }
+            if (parts.size() == 1) { kept_ecal.push_back(e); continue; }
+            double E = 0;
+            for (auto* p : parts) E += p->E;
             auto* m = new DIlrecoShower();
-            m->detector = major->detector; m->merged = true;
-            m->E = E; m->x = we * e->x + wg * g->x; m->y = we * e->y + wg * g->y; m->z = we * e->z + wg * g->z;
+            m->detector = e->E >= glass_E ? 1 : 2;   // the grid holding most of the energy
+            m->merged = true; m->E = E;
+            double var_E = 0, var_x = 0;
+            m->sigma_t = e->sigma_t;
+            for (auto* p : parts) {
+                const double w = p->E / E;
+                m->x += w * p->x; m->y += w * p->y; m->z += w * p->z; m->t += w * p->t;   // all times defined: |dt| <= STITCH_DT
+                var_E += p->sigma_E * p->sigma_E; var_x += std::pow(w * p->sigma_x, 2);
+                m->sigma_t = std::min(m->sigma_t, p->sigma_t);
+                m->nBlocks += p->nBlocks;
+                m->hits.insert(m->hits.end(), p->hits.begin(), p->hits.end());
+            }
+            m->sigma_E = std::sqrt(var_E); m->sigma_x = std::sqrt(var_x);
             if (STITCHING == 2) {
                 // stitching 2: each grid's containment correction counts the other detector as a hole, so the merged
-                // energy is the sum of the hit energies the two showers take, calibrated once with the major grid
+                // energy is the sum of the hit energies the showers take, calibrated once with the grid holding most energy
                 double raw = 0;
-                for (auto& h : e->hits) raw += h.energy;
-                for (auto& h : g->hits) raw += h.energy;
-                const Grid& mg = m_grid[major->detector - 1];
+                for (auto& h : m->hits) raw += h.energy;
+                const Grid& mg = m_grid[m->detector - 1];
                 m->E = mg.calib.empty() ? raw : raw * Interp(mg.calib, std::log(std::max(raw, 1e-3)), &CalibBin::scale);
             }
-            m->t = (std::isnan(e->t) ? 0 : we * e->t) + (std::isnan(g->t) ? 0 : wg * g->t);   // a shower without a time adds nothing
-            m->sigma_E = std::hypot(e->sigma_E, g->sigma_E);
-            m->sigma_x = std::sqrt(std::pow(we * e->sigma_x, 2) + std::pow(wg * g->sigma_x, 2));
-            m->sigma_t = std::min(e->sigma_t, g->sigma_t);
-            m->nBlocks = e->nBlocks + g->nBlocks;
-            m->hits = e->hits; m->hits.insert(m->hits.end(), g->hits.begin(), g->hits.end());
             kept_ecal.push_back(m);
             delete e;
         }
         std::vector<DIlrecoShower*> kept_glass;
-        for (size_t gi = 0; gi < showers[1].size(); ++gi) {
-            if (used[gi]) delete showers[1][gi]; else kept_glass.push_back(showers[1][gi]);
+        for (size_t gi = 0; gi < nG; ++gi) {
+            if (owner[gi] >= 0) delete showers[1][gi]; else kept_glass.push_back(showers[1][gi]);
         }
         showers[0] = kept_ecal; showers[1] = kept_glass;
+    } else {
+        // no stitching here: flag showers at the crystal-glass border by position, as the default factories do
+        // (DECALCluster_factory: a crystal cluster touching the outer rows or columns 0 and 39; DFCALShower_factory: a glass
+        // shower whose blocks span rows and columns that reach 18-40, the insert region), so DNeutralShower joins them
+        for (int d = 0; d < 2; ++d)
+            for (auto* s : showers[d]) {
+                int r0 = 1000, r1 = -1, c0 = 1000, c1 = -1;
+                for (auto& h : s->hits) {
+                    if (h.detector != s->detector) continue;
+                    r0 = std::min(r0, h.row); r1 = std::max(r1, h.row); c0 = std::min(c0, h.column); c1 = std::max(c1, h.column);
+                }
+                if (r1 < 0) continue;
+                s->near_border = s->detector == 1 ? !(r0 > 0 && r1 < 39 && c0 > 0 && c1 < 39)
+                                                  : (r1 >= 18 && r0 <= 40 && c1 >= 18 && c0 <= 40);
+            }
     }
     for (int d = 0; d < 2; ++d)
         for (auto* s : showers[d]) {
@@ -370,13 +397,13 @@ void DECALShower_factory_ILRECO::Process(const std::shared_ptr<const JEvent>& ev
         shower->pos.SetXYZ(s->x, s->y, s->z);
         shower->ExyztCovariance.ResizeTo(5, 5); shower->ExyztCovariance = Covariance(s);
         shower->nBlocks = s->nBlocks;
-        shower->isNearBorder = s->merged;
+        shower->isNearBorder = s->near_border;
         ShapeRatios(s, shower->E1E9, shower->E9E25);
         // DParticleID reads the cluster of a matched ECAL shower and its DECALHits
         auto* cluster = new DECALCluster();
         cluster->E = cluster->Efit = s->E; cluster->t = s->t; cluster->x = s->x; cluster->y = s->y;
         cluster->E1E9 = shower->E1E9; cluster->E9E25 = shower->E9E25; cluster->status = DECALCluster::SHOWER_FOUND;
-        cluster->channel_Emax = -1; cluster->ndf = 0; cluster->chisq = 0; cluster->isNearBorder = s->merged; cluster->nBlocks = s->nBlocks;
+        cluster->channel_Emax = -1; cluster->ndf = 0; cluster->chisq = 0; cluster->isNearBorder = s->near_border; cluster->nBlocks = s->nBlocks;
         for (auto& h : s->hits) if (h.detector == 1 && h.source) cluster->AddAssociatedObject(h.source);
         shower->AddAssociatedObjectAutoDelete(cluster);
         shower->AddAssociatedObjectAutoDelete(Shares(s));
@@ -399,7 +426,7 @@ void DFCALShower_factory_ILRECO::Process(const std::shared_ptr<const JEvent>& ev
         shower->setTime(s->t);
         shower->ExyztCovariance.ResizeTo(5, 5); shower->ExyztCovariance = Covariance(s);
         shower->setNumBlocks(s->nBlocks);
-        shower->setIsNearBorder(s->merged);
+        shower->setIsNearBorder(s->near_border);
         double e1e9, e9e25; ShapeRatios(s, e1e9, e9e25);
         shower->setE1E9(e1e9); shower->setE9E25(e9e25);
         shower->setSumU(0); shower->setSumV(0);

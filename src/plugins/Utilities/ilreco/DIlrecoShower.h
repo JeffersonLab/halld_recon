@@ -18,7 +18,11 @@ struct DIlrecoShower : public JObject {
     double E = 0, x = 0, y = 0, z = 0, t = 0;   // GeV, cm (z = face + depth), ns
     double sigma_E = 0, sigma_x = 0, sigma_t = 0;
     int nBlocks = 0;
-    bool merged = false;       // made of one crystal and one glass shower (stitching 1 or 2)
+    bool merged = false;       // made of a crystal shower and one or more glass showers (stitching 1 or 2)
+    // isNearBorder of the DECALShower / DFCALShower made from it. Its only reader, DNeutralShower, joins a crystal and a
+    // glass shower that both carry it. With stitching 1 or 2 ILRECO has joined them already: false on every shower.
+    // With stitching 0: set by position, as the default shower factories set it, so DNeutralShower joins as for them.
+    bool near_border = false;
     struct Hit { int detector, row, column; double energy; const JObject* source; };
     std::vector<Hit> hits;     // energy taken from each block; source = the DECALHit or DFCALHit
 

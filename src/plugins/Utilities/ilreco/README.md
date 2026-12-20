@@ -40,12 +40,26 @@ of each detector into time slices and clusters every slice on its own (`DIlrecoS
 3. the slice takes, in every block with an unused pulse within TIME_WINDOW of the seed, the pulse nearest the seed;
 4. repeat from 2; pulses below SLICE_SEED_E that join no slice are left out;
 5. ilreco clusters each slice; every shower keeps its own time (the energy-weighted time of its hits);
-6. stitching merges a crystal and a glass shower only within MERGE_RADIUS and STITCH_DT;
+6. stitching: every glass shower goes to the nearest crystal shower closer than MERGE_RADIUS on the glass face and
+   within STITCH_DT, and a crystal shower is joined with all glass showers that go to it (a photon at the border can
+   leave two pieces in the glass);
 7. showers of fewer than MIN_BLOCKS blocks (2, as the default showers) are dropped.
 
 No beam-bunch time is used. As for the default (island) showers, the choice of bunch is left to the analysis: its photon
 timing cut (`DSourceComboTimeHandler`, ECAL and FCAL photons within 2.5 ns of the RF bunch) keeps the showers of the
 event's bunch. The lists therefore also hold showers of other bunches, as the island lists do.
+
+**The border flag.** `isNearBorder` of a `DECALShower` or `DFCALShower` has one reader: `DNeutralShower` joins a crystal
+and a glass shower that both carry it and lie within 8.94 cm (`NeutralShower:ECAL_FCAL_CUT`). With STITCHING 1 or 2
+ILRECO has joined them already, so no ILRECO shower carries the flag and `DNeutralShower` joins none a second time. With
+STITCHING 0 the flag is set by position, as the default factories set it (a crystal cluster touching the outer rows or
+columns of the insert; a glass shower reaching rows and columns 18 to 40), and `DNeutralShower` joins as for the default
+showers. Measured on 18 704 events of run 132404: with STITCHING 2, 27 pairs of already joined showers were joined a
+second time when ILRECO flagged its joined showers, none now; with STITCHING 0 the showers are unchanged and 3316 crystal
+and 6392 glass showers carry the flag. Joining all glass pieces of a crystal shower changes the showers of 321 events (2298
+joined showers, 3.0% of all); every in-time pair of separate crystal and glass showers closer than 8.94 cm is joined (795 such
+pairs without stitching), and pairs with a joined shower give the same π⁰ → γγ peak (median 131.0 MeV in 100-170 MeV).
+A crystal piece beside a joined shower stays separate (102 pairs closer than 8.94 cm, pair masses 2-9 MeV).
 
 **Why no bunch time.** halld_recon builds showers before tracks, track-shower matches and the RF bunch: time-based
 tracking may take a track's start time from a calorimeter shower, `DDetectorMatches` matches tracks to the calorimeter
@@ -80,10 +94,10 @@ both jobs).
 its particles (`DSourceComboTimeHandler`); the event bunch is its starting point. Test: the same 3000 events in two
 DEFTAG jobs that differ only in the event bunch (the second replays the default reconstruction's bunch event by event
 through `EVENTRFBUNCH:USE_TAG`), with `ReactionFilter` for γp → π⁰X and γp → π⁰π⁰X (inclusive, no fit) and γp → π⁰p
-and γp → pπ⁺π⁻ (kinematic fit, ±1 bunch). Of the 2965 events both jobs read, the bunch differs in 69: 63 keep no
-combination in any reaction in either job, and the other 6 keep the same combinations (15) with the same particles,
-beam photon and combination bunch, also where the two event bunches are 108 ns apart. The other 2896 events give
-identical output (30 574 combinations). Check that the test sees a bunch change: moving the event bunch by 1 or 10 beam
+and γp → pπ⁺π⁻ (kinematic fit, ±1 bunch). Of the 2998 events both jobs read, the bunch differs in 70: 65 keep no
+combination in any reaction in either job, and the other 5 keep the same combinations (15) with the same particles,
+beam photon and combination bunch, also where the two event bunches are 108 ns apart. The other 2928 events give
+identical output (30 867 combinations). Check that the test sees a bunch change: moving the event bunch by 1 or 10 beam
 periods on every event leaves the inclusive and pπ⁺π⁻ combinations and their bunches unchanged, and the one γp → π⁰p
 event loses its 3 combinations. So DEFTAG can be used for analysis; reading by tag stays the recommended use when the
 default reconstruction must stay untouched: `event->Get(list, "ILRECO")`.
@@ -153,7 +167,7 @@ Parameters (`-PILRECO:<name>=<value>`) replace the table:
 |---|---|---|
 | CALIB | from the table | energy calibration file; `none` for raw ilreco energies |
 | PROFILE_DIR | from the table | folder with `prof_pwo.dat` and `prof_lg.dat`, in place of the two profile resources |
-| STITCHING | from the table, else 1 | 0: two separate grids; 1: crystal and glass showers within MERGE_RADIUS on the glass face merge; 2: as 1, with the merged energy from the hit energies the two showers take, calibrated once |
+| STITCHING | from the table, else 1 | 0: two separate grids; 1: crystal and glass showers within MERGE_RADIUS on the glass face merge; 2: as 1, with the merged energy from the hit energies the showers take, calibrated once |
 | MERGE_RADIUS | from the table, else 8.94 | cm |
 | MIN_HIT_E | 0.010 | hit threshold, GeV |
 | TIME_WINDOW | 10 | a time slice takes, per block, the pulse nearest its seed within this, ns (see Hit selection and timing) |
