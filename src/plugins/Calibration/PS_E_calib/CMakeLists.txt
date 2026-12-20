@@ -1,0 +1,1 @@
+halld_add_plugin(PS_E_calib)

@@ -1,0 +1,92 @@
+# Package configuration of halld_recon, for find_package(halld_recon).
+#
+# Targets, all in the halld_recon:: namespace:
+#   halld_recon::plugin_deps   what a JANA plugin compiles and links against: the halld
+#                              headers and the external libraries; the halld libraries
+#                              themselves come from the executable that loads the plugin
+#   halld_recon::dana_deps     the full external dependency set of the halld libraries
+#   halld_recon::libraries     every halld static library, for an executable
+#   halld_recon::<NAME>        one static library: halld_recon::DANA, halld_recon::TRACKING, ...
+#   halld_recon::hddm_headers  the generated HDDM headers
+#
+# A minimal external plugin:
+#   find_package(halld_recon REQUIRED)
+#   add_library(my_plugin MODULE my_plugin.cc)
+#   set_target_properties(my_plugin PROPERTIES PREFIX "")
+#   target_link_libraries(my_plugin PRIVATE halld_recon::plugin_deps)
+#
+# The dependencies are found again the way the halld_recon build found them, so the
+# consumer needs the same environment (CMAKE_PREFIX_PATH, CCDB_HOME, RCDB_HOME, HDDS_HOME,
+# HDDM_DIR, ...). The optional features this install was built with are recorded below.
+
+@PACKAGE_INIT@
+
+set(HALLD_RECON_HAVE_EVIO @HALLD_HAVE_EVIO@)
+set(HALLD_RECON_HAVE_ET @HALLD_HAVE_ET@)
+set(HALLD_RECON_HAVE_HDF5 @HALLD_HAVE_HDF5@)
+set(HALLD_RECON_HAVE_TENSORFLOWLITE @HALLD_HAVE_TENSORFLOWLITE@)
+
+# The policy scope keeps CMP0074 (<Package>_ROOT hints) on for the searches below,
+# whatever the consumer's minimum CMake version.
+cmake_policy(PUSH)
+cmake_policy(VERSION 3.24)
+# Restored from a copy afterwards: a dependency's config may prepend to the path itself.
+set(_halld_recon_module_path "${CMAKE_MODULE_PATH}")
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/modules")
+include(halld_gluex_environment)
+
+# find_dependency returns from this file on the first missing package, which would skip
+# the clean-up below; this macro records the miss and carries on.
+set(_halld_recon_missing "")
+macro(_halld_recon_dependency package)
+  if(NOT _halld_recon_missing)
+    if(halld_recon_FIND_QUIETLY)
+      find_package(${package} ${ARGN} QUIET)
+    else()
+      find_package(${package} ${ARGN})
+    endif()
+    if(NOT ${package}_FOUND)
+      set(_halld_recon_missing ${package})
+    endif()
+  endif()
+endmacro()
+
+_halld_recon_dependency(ROOT CONFIG)
+_halld_recon_dependency(JANA CONFIG)
+_halld_recon_dependency(SQLiteCpp CONFIG)
+_halld_recon_dependency(XercesC)
+_halld_recon_dependency(EXPAT)
+_halld_recon_dependency(ZLIB)
+_halld_recon_dependency(BZip2)
+_halld_recon_dependency(MySQL)
+_halld_recon_dependency(CCDB)
+_halld_recon_dependency(RCDB)
+_halld_recon_dependency(HDDS)
+_halld_recon_dependency(HDDM)
+if(HALLD_RECON_HAVE_EVIO)
+  _halld_recon_dependency(EVIO)
+endif()
+if(HALLD_RECON_HAVE_ET)
+  _halld_recon_dependency(ET)
+endif()
+if(HALLD_RECON_HAVE_HDF5)
+  _halld_recon_dependency(HDF5 COMPONENTS C HL)
+endif()
+if(HALLD_RECON_HAVE_TENSORFLOWLITE)
+  _halld_recon_dependency(TensorFlowLite)
+endif()
+
+set(CMAKE_MODULE_PATH "${_halld_recon_module_path}")
+unset(_halld_recon_module_path)
+cmake_policy(POP)
+
+if(_halld_recon_missing)
+  set(halld_recon_NOT_FOUND_MESSAGE "halld_recon needs ${_halld_recon_missing}, which was not found")
+  set(halld_recon_FOUND FALSE)
+  unset(_halld_recon_missing)
+  return()
+endif()
+unset(_halld_recon_missing)
+
+include("${CMAKE_CURRENT_LIST_DIR}/halld_reconTargets.cmake")
+check_required_components(halld_recon)

@@ -1,8 +1,10 @@
 Linux_*
 Darwin_*
 SunOS_*
+src/build/
 src/.*
 src/SBMS/*.pyc
+__pycache__/
 *~
 *.os
 *.so

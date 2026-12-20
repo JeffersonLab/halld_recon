@@ -1,72 +1,44 @@
-
-# Copyright 2020, Jefferson Science Associates, LLC.
-# Subject to the terms in the LICENSE file found in the top-level directory.
-
-#[=======================================================================[.rst:
-
-Finds the EVIO library.
-
-Imported Targets
-^^^^^^^^^^^^^^^^
-
-This module provides the following imported targets, if found:
-
-``EVIO::evio``
-  The EVIO library
-
-Result Variables
-^^^^^^^^^^^^^^^^
-
-This will define the following variables:
-
-``EVIO_FOUND``
-  True if the system has the JANA library.
-``EVIO_VERSION``
-  The version of the JANA library which was found.
-``EVIO_INCLUDE_DIRS``
-  Include directories needed to use JANA.
-``EVIO_LIBRARIES``
-  Libraries needed to link to JANA.
-
-#]=======================================================================]
-
-
-if (DEFINED EVIOROOT)
-    set(EVIO_ROOT_DIR ${EVIOROOT})
-    message(STATUS "Using EVIO_ROOT_DIR = ${EVIO_ROOT_DIR} (From CMake EVIOROOT variable)")
-
-elseif (DEFINED ENV{EVIOROOT})
-    set(EVIO_ROOT_DIR $ENV{EVIOROOT})
-    message(STATUS "Using EVIO_ROOT_DIR = ${EVIO_ROOT_DIR} (From EVIOROOT environment variable)")
-
-else()
-    message(FATAL_ERROR "Missing $EVIOROOT")
-endif()
-
-set(EVIO_VERSION 4.4.6)
+# FindEVIO
+# --------
+# Locate EVIO 4, the CODA raw-data format library: libevio (C) and libevioxx (C++).
+#
+# EVIO ships no CMake support. The GlueX environment points at the install with
+# EVIOROOT (<prefix>/include, <prefix>/lib); EVIO_ROOT works as for any CMake package.
+# EVIO 6 renamed the C++ library to libeviocc and is not a drop-in replacement.
+#
+# Resulting target:
+#  EVIO::evio — libevioxx and libevio with their include directory and expat
 
 find_path(EVIO_INCLUDE_DIR
-        NAMES "evio.h"
-        PATHS ${EVIO_ROOT_DIR}/include
-        )
+  NAMES evio.h
+  HINTS ENV EVIOROOT
+  PATH_SUFFIXES include)
 
-find_library(EVIO_LIB
-        NAMES evio
-        PATHS ${EVIO_ROOT_DIR}/lib
-        )
+find_library(EVIO_LIBRARY
+  NAMES evio
+  HINTS ENV EVIOROOT
+  PATH_SUFFIXES lib)
 
-find_library(EVIOXX_LIB
-        NAMES evioxx
-        PATHS ${EVIO_ROOT_DIR}/lib
-        )
-
-set(EVIO_LIBS ${EVIO_LIB} ${EVIOXX_LIB})
-
-set(EVIO_INCLUDE_DIRS ${EVIO_INCLUDE_DIR})
+find_library(EVIO_CXX_LIBRARY
+  NAMES evioxx
+  HINTS ENV EVIOROOT
+  PATH_SUFFIXES lib)
 
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(EVIO
-        FOUND_VAR EVIO_FOUND
-        VERSION_VAR EVIO_VERSION
-        REQUIRED_VARS EVIO_ROOT_DIR EVIO_INCLUDE_DIR EVIO_LIBS
-        )
+  REQUIRED_VARS EVIO_INCLUDE_DIR EVIO_LIBRARY EVIO_CXX_LIBRARY)
+
+if(EVIO_FOUND AND NOT TARGET EVIO::evio)
+  find_package(EXPAT REQUIRED)
+  add_library(EVIO::evio_c UNKNOWN IMPORTED)
+  set_target_properties(EVIO::evio_c PROPERTIES
+    IMPORTED_LOCATION "${EVIO_LIBRARY}"
+    INTERFACE_INCLUDE_DIRECTORIES "${EVIO_INCLUDE_DIR}")
+  add_library(EVIO::evio UNKNOWN IMPORTED)
+  set_target_properties(EVIO::evio PROPERTIES
+    IMPORTED_LOCATION "${EVIO_CXX_LIBRARY}"
+    INTERFACE_INCLUDE_DIRECTORIES "${EVIO_INCLUDE_DIR}")
+  target_link_libraries(EVIO::evio INTERFACE EVIO::evio_c EXPAT::EXPAT)
+endif()
+
+mark_as_advanced(EVIO_INCLUDE_DIR EVIO_LIBRARY EVIO_CXX_LIBRARY)

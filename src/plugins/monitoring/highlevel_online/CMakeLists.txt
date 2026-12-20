@@ -1,0 +1,1 @@
+halld_add_plugin(highlevel_online ROOTSPY)

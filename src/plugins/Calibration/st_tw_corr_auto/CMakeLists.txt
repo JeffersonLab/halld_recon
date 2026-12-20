@@ -1,0 +1,1 @@
+halld_add_plugin(st_tw_corr_auto)

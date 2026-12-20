@@ -1,0 +1,1 @@
+halld_add_library(START_COUNTER)
