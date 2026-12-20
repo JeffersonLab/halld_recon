@@ -1,0 +1,1 @@
+halld_add_program(root2email)

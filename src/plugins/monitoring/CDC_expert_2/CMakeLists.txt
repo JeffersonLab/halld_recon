@@ -1,0 +1,1 @@
+halld_add_plugin(CDC_expert_2 ROOTSPY)

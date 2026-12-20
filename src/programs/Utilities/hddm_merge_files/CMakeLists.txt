@@ -1,0 +1,1 @@
+halld_add_program(hddm_merge_files)

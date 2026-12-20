@@ -1,0 +1,1 @@
+halld_add_plugin(FMWPC_Performance ROOTSPY)

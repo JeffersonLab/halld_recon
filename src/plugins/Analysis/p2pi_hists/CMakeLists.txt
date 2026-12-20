@@ -1,0 +1,1 @@
+halld_add_plugin(p2pi_hists)

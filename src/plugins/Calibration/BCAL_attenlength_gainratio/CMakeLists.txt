@@ -1,0 +1,1 @@
+halld_add_plugin(BCAL_attenlength_gainratio)

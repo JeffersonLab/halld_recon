@@ -1,0 +1,1 @@
+halld_add_plugin(mcthrown_tree)
