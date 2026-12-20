@@ -18,5 +18,12 @@ foreach(_halld_mapping IN ITEMS
   endif()
 endforeach()
 unset(_halld_mapping)
+
+# Trap: the GlueX JANA builds install into their own build directory, so <JANA_HOME>/cmake
+# holds a build-tree JANAConfig.cmake without the targets, and find_package searches
+# <prefix>/cmake before <prefix>/lib/JANA/cmake. Point JANA_DIR at the installed one.
+if(NOT DEFINED JANA_DIR AND EXISTS "$ENV{JANA_HOME}/lib/JANA/cmake/JANAConfig.cmake")
+  set(JANA_DIR "$ENV{JANA_HOME}/lib/JANA/cmake")
+endif()
 unset(_halld_package)
 unset(_halld_variable)
