@@ -74,8 +74,10 @@ void JEventProcessor_FCALpedestals::Init()
   gDirectory->mkdir("FCAL_pedestals")->cd();
   
   
+  // The pedestal per sample comes in steps of 0.25 (a sum over 4 samples), so use bins
+  // of that width, centered on the allowed values.
   for (int i = 0; i < nChan; ++i) {
-    pedestal[i] = new TH1I(Form("pedestal_%i",i),Form("Pedestal for Channel %i",i),500,90,120);
+    pedestal[i] = new TH1I(Form("pedestal_%i",i),Form("Pedestal for Channel %i",i),120,89.875,119.875);
   }
 
   main->cd();
