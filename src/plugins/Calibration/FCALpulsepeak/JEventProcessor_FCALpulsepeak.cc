@@ -73,6 +73,11 @@ void JEventProcessor_FCALpulsepeak::Init()
 {
 
 	//This is called once at program startup. 
+  auto app = GetApplication();
+  m_pedestal_margin = 5.;
+  app->SetDefaultParameter("FCALPULSEPEAK:PEDESTAL_MARGIN", m_pedestal_margin,
+      "Skip pulses whose pedestal per sample is this far or more below the CCDB value for the channel (ADC counts)");
+
 TDirectory *main = gDirectory;
   gDirectory->mkdir("FCAL_pulsepeak")->cd();
   
@@ -90,6 +95,9 @@ TDirectory *main = gDirectory;
 void JEventProcessor_FCALpulsepeak::BeginRun(const std::shared_ptr<const JEvent>& event)
 {
 	// This is called whenever the run number changes
+  // pedestal per sample, indexed by channel number
+  if( GetCalib(event, "/FCAL/pedestals", m_ccdb_pedestals) || m_ccdb_pedestals.size() < (size_t)nChan )
+    throw JException("FCALpulsepeak: cannot load /FCAL/pedestals");
 }
 //------------------
 // Process
@@ -121,11 +129,11 @@ void JEventProcessor_FCALpulsepeak::Process(const std::shared_ptr<const JEvent>&
         uint32_t m_peak = dHit.pulse_peak;
         if( !fcalGeom.isBlockActive( dHit.row, dHit.column ) ) continue;
         if( dHit.nsamples_pedestal == 0 ) continue;
-        // dHit.pedestal is a sum over nsamples_pedestal samples; the cut is on the value per sample
+        // dHit.pedestal is a sum over nsamples_pedestal samples; compare the value per sample to the CCDB one
         float m_pedestal = (float)dHit.pedestal / (float)dHit.nsamples_pedestal;
         //uint32_t m_integral = dHit.pulse_integral;
         
-        if (m_peak > 0 && m_pedestal > 95){
+        if (m_peak > 0 && m_pedestal > m_ccdb_pedestals[m_chan] - m_pedestal_margin){
             
             pulsepeak[m_chan]->Fill(m_peak); 
             

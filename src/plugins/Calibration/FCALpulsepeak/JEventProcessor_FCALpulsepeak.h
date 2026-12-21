@@ -8,6 +8,7 @@
 #ifndef _JEventProcessor_FCALpulsepeak_
 #define _JEventProcessor_FCALpulsepeak_
 
+#include <vector>
 #include <JANA/JEventProcessor.h>
 
 class JEventProcessor_FCALpulsepeak:public JEventProcessor{
@@ -25,6 +26,8 @@ class JEventProcessor_FCALpulsepeak:public JEventProcessor{
   		int m_y;
   		int m_chan;
 		double m_peak;
+		double m_pedestal_margin;
+		std::vector<double> m_ccdb_pedestals;
 
 
 };
