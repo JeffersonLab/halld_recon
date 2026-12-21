@@ -29,6 +29,7 @@ set (utilities_plugins
         cal_high_energy_skim
         syncskim
         Pi0Finder
+        ilreco
         dedx_tree
         cdc_scan
         cdc_goodtrack_skim
@@ -64,3 +65,5 @@ foreach (target_name ${utilities_plugins})
     install(TARGETS ${target_name} DESTINATION plugins)
 endforeach()
 
+# ilreco: the ilreco C library is compiled twice, once per calorimeter material
+target_sources(ilreco PRIVATE ilreco/ilreco_pwo.c ilreco/ilreco_lg.c)
