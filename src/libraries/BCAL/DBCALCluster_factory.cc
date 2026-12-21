@@ -288,8 +288,7 @@ DBCALCluster_factory::clusterize( vector< const DBCALPoint* > points , vector< c
     // were added to their closest cluster. If they weren't then we remove 
     // the point from its original cluster and add it to its closest cluster.
   
-    double point_reatten_E = 0.;  
-    merge( clusters, point_reatten_E );
+    merge( clusters );
     // lower the threshold to look for new seeds if none of 
     // the existing points were used as new clusters or assigned
     // to existing clusters
@@ -411,16 +410,13 @@ DBCALCluster_factory::recycle_points( vector<const DBCALPoint*> usedPoints, vect
 }
 
 void
-DBCALCluster_factory::merge( vector<DBCALCluster*>& clusters, double point_reatten_E ) const {
+DBCALCluster_factory::merge( vector<DBCALCluster*>& clusters ) const {
 
 	if( clusters.size() <= 1 ) return;
 
 	sort( clusters.begin(), clusters.end(), ClusterSort );
 
 	bool stillMerging = true;
-
-	float low_z_lim = -100.;
-	float high_z_lim = 500.;
 
 	while( stillMerging ){
 
@@ -429,111 +425,20 @@ DBCALCluster_factory::merge( vector<DBCALCluster*>& clusters, double point_reatt
 			hClust != clusters.end() - 1;
 			++hClust ){
 
-			vector<const DBCALPoint*>hClust_points=(**hClust).points();
-
 			for( vector<DBCALCluster*>::iterator lClust = hClust + 1;
 				lClust != clusters.end();
 				++lClust ){
 
-				vector<const DBCALPoint*>lClust_points=(**lClust).points();
-				vector<const DBCALPoint*>hClust_points=(**hClust).points();
-			
 				if( overlap( **hClust, **lClust ) ){
 
-					point_reatten_E = 0.;
-
-					if (hClust_points.size() == 1) {
-
-						for( unsigned int i = 0 ; i < hClust_points.size() ; i++){
-
-							if (hClust_points[i]->z() > low_z_lim && hClust_points[i]->z() < high_z_lim) point_reatten_E = 0.;
-							else {
-							      int channel_calib = 16*(hClust_points[i]->module()-1)+4*(hClust_points[i]->layer()-1)+hClust_points[i]->sector()-1;
-
-							      double fibLen = m_BCALGeom->GetBCAL_length();
-	
-							      double point_z = hClust_points[i]->z();
-							      double zLocal = point_z + m_z_target_center - m_BCALGeom->GetBCAL_center();
-
-							      double dUp = 0.5 * fibLen + zLocal;
-							      double dDown = 0.5 * fibLen - zLocal;
-							      if (dUp>fibLen)   dUp=fibLen;
-							      if (dUp<0)        dUp=0;
-							      if (dDown>fibLen) dDown=fibLen;
-							      if (dDown<0)      dDown=0;
-
-							      double lambda = attenuation_parameters[channel_calib][0];
-							      double attUp = exp( -dUp / lambda );
-							      double attDown = exp( -dDown / lambda );
-
-							      double US_unatten_E = hClust_points[i]->E_US()*attUp;
-							      double DS_unatten_E = hClust_points[i]->E_DS()*attDown;
-	
-							      double zLocal_clust = m_BCALGeom->GetBCAL_inner_rad()/tan((**lClust).theta()) + m_z_target_center - m_BCALGeom->GetBCAL_center();
-							      double dUp_clust = 0.5 * fibLen + zLocal_clust;
-							      double dDown_clust = 0.5 * fibLen - zLocal_clust;
-
-							     double attUp_clust = exp( -dUp_clust / lambda );
-							     double attDown_clust = exp( -dDown_clust / lambda );
-
-							     double US_reattn_E = US_unatten_E/attUp_clust;
-							     double DS_reattn_E = DS_unatten_E/attDown_clust;
-							     point_reatten_E = 0.5 * ( US_reattn_E + DS_reattn_E);
-
-							}
-						}
-					}
-
-	                                if (lClust_points.size() == 1) {
-
-                                                for( unsigned int i = 0 ; i < lClust_points.size() ; i++){
-
-                                                        if (lClust_points[i]->z() > low_z_lim && lClust_points[i]->z() < high_z_lim) point_reatten_E = 0.;
-                                                        else{
-                                                              int channel_calib = 16*(lClust_points[i]->module()-1)+4*(lClust_points[i]->layer()-1)+lClust_points[i]->sector()-1;
-
-                                                              double fibLen = m_BCALGeom->GetBCAL_length();
-
-                                                              double point_z = lClust_points[i]->z();
-                                                              double zLocal = point_z + m_z_target_center - m_BCALGeom->GetBCAL_center();
-
-                                                              double dUp = 0.5 * fibLen + zLocal;
-                                                              double dDown = 0.5 * fibLen - zLocal;
-                                                              if (dUp>fibLen)   dUp=fibLen;
-                                                              if (dUp<0)        dUp=0;
-                                                              if (dDown>fibLen) dDown=fibLen;
-                                                              if (dDown<0)      dDown=0;
-
-                                                              double lambda = attenuation_parameters[channel_calib][0];
-                                                              double attUp = exp( -dUp / lambda );
-                                                              double attDown = exp( -dDown / lambda );
-
-                                                              double US_unatten_E = lClust_points[i]->E_US()*attUp;
-                                                              double DS_unatten_E = lClust_points[i]->E_DS()*attDown;
-
-                                                              double zLocal_clust = m_BCALGeom->GetBCAL_inner_rad()/tan((**hClust).theta()) + m_z_target_center - m_BCALGeom->GetBCAL_center();
-                                                              double dUp_clust = 0.5 * fibLen + zLocal_clust;
-                                                              double dDown_clust = 0.5 * fibLen - zLocal_clust;
-
-                                                             double attUp_clust = exp( -dUp_clust / lambda );
-                                                             double attDown_clust = exp( -dDown_clust / lambda );
-
-                                                             double US_reattn_E = US_unatten_E/attUp_clust;
-                                                             double DS_reattn_E = DS_unatten_E/attDown_clust;
-                                                             point_reatten_E = 0.5 * ( US_reattn_E + DS_reattn_E);
-
-                                                        }
-                                                }
-                                       } 
-                                        
 						if( (**lClust).Q() == 1 && (**hClust).Q() == 0) {
-	                                                (**lClust).mergeClust(**hClust, point_reatten_E);
+	                                                (**lClust).mergeClust(**hClust);
         	                                        delete *hClust;
                 	                                clusters.erase( hClust );
                         	                }
         
 						else {
-							(**hClust).mergeClust(**lClust, point_reatten_E);
+							(**hClust).mergeClust(**lClust);
                                                 	delete *lClust;
                                                 	clusters.erase( lClust );
 						}

@@ -36,6 +36,9 @@ public:
   float E() const { return m_E; }
   float E_US() const { return m_E_US; }  ///< Return the attenuation corrected Energy of US Hit
   float E_DS() const { return m_E_DS; }  ///< Return the attenuation corrected Energy of DS Hit
+  /// Energy the point would have if the light came from z (cm, relative to the target center)
+  /// instead of from the point's own z. Used for points whose z is outside of the BCAL.
+  float E_at_z(float z) const;
   float t() const { return m_t; }
   float t_US() const { return m_t_US; }  ///< Return the time of US Hit
   float t_DS() const { return m_t_DS; }  ///< Return the time of DS Hit
@@ -85,6 +88,8 @@ private:
   float m_E;                     ///< Energy of the Point used in higher objects
   float m_E_US;                  ///< Attenuation corrected Energy of US Hit that contributed to the Point
   float m_E_DS;                  ///< Attenuation corrected Energy of DS Hit that contributed to the Point
+  float m_attenuation_length;    ///< Attenuation length used to correct the hit energies
+  float m_z_target_center;       ///< z of the target center used to define m_z
   float m_t;                     ///< Arrival time
   float m_t_US;                  ///< Time of DS Hit that contributed to the Point
   float m_t_DS;                  ///< Time of DS Hit that contributed to the Point

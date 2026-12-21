@@ -17,7 +17,8 @@ using namespace std;
 
 DBCALPoint::DBCALPoint(const DBCALUnifiedHit& hit1, const DBCALUnifiedHit& hit2, double z_target_center, 
 		double attenuation_length, double c_effective, double track_p0, double track_p1, 
-		double track_p2, const DBCALGeometry *locGeom) : m_BCALGeom(locGeom)
+		double track_p2, const DBCALGeometry *locGeom) : m_attenuation_length(attenuation_length),
+		m_z_target_center(z_target_center), m_BCALGeom(locGeom)
 {
   
   // this is a problem -- both hits are on the same end...
@@ -137,6 +138,25 @@ DBCALPoint::DBCALPoint(const DBCALUnifiedHit& hit1, const DBCALUnifiedHit& hit2,
   
   // recast in terms of spherical coordinates
   convertCylindricalToSpherical();
+}
+
+float
+DBCALPoint::E_at_z(float z) const {
+
+  float fibLen = m_BCALGeom->GetBCAL_length();
+
+  // distances to the two ends, limited to the length of the BCAL as in the constructor
+  auto distUp = [&]( float zLocal ){ return min( max( 0.5f * fibLen + zLocal, 0.f ), fibLen ); };
+
+  float dUp_point = distUp( m_zLocal );
+  float dDown_point = distUp( -m_zLocal );
+  float zLocal = z + m_z_target_center - m_BCALGeom->GetBCAL_center();
+  float dUp = distUp( zLocal );
+  float dDown = distUp( -zLocal );
+
+  // undo the attenuation correction for the point's own z and apply the one for the new z
+  return 0.5 * ( m_E_US * exp( ( dUp - dUp_point ) / m_attenuation_length ) +
+		 m_E_DS * exp( ( dDown - dDown_point ) / m_attenuation_length ) );
 }
 
 float
