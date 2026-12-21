@@ -120,7 +120,9 @@ void JEventProcessor_FCALpulsepeak::Process(const std::shared_ptr<const JEvent>&
         //uint32_t m_time = dHit.pulse_time;
         uint32_t m_peak = dHit.pulse_peak;
         if( !fcalGeom.isBlockActive( dHit.row, dHit.column ) ) continue;
-        uint32_t m_pedestal = dHit.pedestal;
+        if( dHit.nsamples_pedestal == 0 ) continue;
+        // dHit.pedestal is a sum over nsamples_pedestal samples; the cut is on the value per sample
+        float m_pedestal = (float)dHit.pedestal / (float)dHit.nsamples_pedestal;
         //uint32_t m_integral = dHit.pulse_integral;
         
         if (m_peak > 0 && m_pedestal > 95){
