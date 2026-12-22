@@ -252,6 +252,7 @@ DParticleID::DParticleID(const std::shared_ptr<const JEvent>& event)
 	TOF_E_THRESHOLD = tofparms["TOF_E_THRESHOLD"];
 	//TOF_HALFPADDLE = tofparms["TOF_HALFPADDLE"];   // REPLACE?  NOT USED?
 
+       
 	// Start counter calibration constants
 	// vector<map<string,double> > tvals;
 	vector< vector<double> > pt_vals;
@@ -268,74 +269,76 @@ DParticleID::DParticleID(const std::shared_ptr<const JEvent>& event)
 	//   }
 	// }
 
-	// Individual propagation speed calibrations (beam data)
-	if(jcalib->Get("/START_COUNTER/propagation_time_corr", pt_vals))
-	  jout << "Error loading /START_COUNTER/propagation_time_corr !" << jendl;
-	else
-	  {
-	    for(unsigned int i = 0; i < pt_vals.size(); i++)
-	      {
-		// Functional form is: A + B*x
-              //map<string, double> &row = pt_vals[i];
-		sc_pt_yint[SC_STRAIGHT].push_back(pt_vals[i][0]);
-		sc_pt_yint[SC_BEND].push_back(pt_vals[i][2]);
-		sc_pt_yint[SC_NOSE].push_back(pt_vals[i][4]);
-		    
-		sc_pt_slope[SC_STRAIGHT].push_back(pt_vals[i][1]);
-		sc_pt_slope[SC_BEND].push_back(pt_vals[i][3]);
-		sc_pt_slope[SC_NOSE].push_back(pt_vals[i][5]);
-	      }
-	  }
-
-	// Individual attenuation calibrations (FIU bench mark data) 
-	if(jcalib->Get("START_COUNTER/attenuation_factor", attn_vals))
-	  jout << "Error in loading START_COUNTER/attenuation_factor !" << jendl;
-	else
-	  {
-	    for(unsigned int i = 0; i < attn_vals.size(); i++)
-	      {
-		// Functional form is: A*exp(B*x) + C
-		map<string, double> &row = attn_vals[i];
-		sc_attn_A[SC_STRAIGHT_ATTN].push_back(row["SC_STRAIGHT_ATTENUATION_A"]);
-		sc_attn_A[SC_BENDNOSE_ATTN].push_back(row["SC_BENDNOSE_ATTENUATION_A"]); 
-
-		sc_attn_B[SC_STRAIGHT_ATTN].push_back(row["SC_STRAIGHT_ATTENUATION_B"]);
-		sc_attn_B[SC_BENDNOSE_ATTN].push_back(row["SC_BENDNOSE_ATTENUATION_B"]); 
-
-		sc_attn_C[SC_STRAIGHT_ATTN].push_back(row["SC_STRAIGHT_ATTENUATION_C"]);
-		sc_attn_C[SC_BENDNOSE_ATTN].push_back(row["SC_BENDNOSE_ATTENUATION_C"]); 
-	      }
-	  }
-
-    // Start counter individual paddle resolutions
-    vector< vector<double> > sc_paddle_resolution_params;
-    if(jcalib->Get("START_COUNTER/TRvsPL", sc_paddle_resolution_params))
-        jout << "Error in loading START_COUNTER/TRvsPL !" << jendl;
-	else {
-        if(sc_paddle_resolution_params.size() != MAX_SC_SECTORS) {
-            jerr << "Start counter paddle resolutions table has wrong number of entries:\n"
-                 << "  loaded = " << sc_paddle_resolution_params.size()
-                 << "  expected = " << MAX_SC_SECTORS << jendl;
-            throw JException("START_COUNTER/TRvsPL has %zu rows, %u expected", sc_paddle_resolution_params.size(), MAX_SC_SECTORS);
-        }
-        for(auto &row : sc_paddle_resolution_params)
-            if(row.size() < 11)
+	if (START_EXIST){
+	  // Individual propagation speed calibrations (beam data)
+	  if(jcalib->Get("/START_COUNTER/propagation_time_corr", pt_vals))
+	    jout << "Error loading /START_COUNTER/propagation_time_corr !" << jendl;
+	  else
+	    {
+	      for(unsigned int i = 0; i < pt_vals.size(); i++)
+		{
+		  // Functional form is: A + B*x
+		  //map<string, double> &row = pt_vals[i];
+		  sc_pt_yint[SC_STRAIGHT].push_back(pt_vals[i][0]);
+		  sc_pt_yint[SC_BEND].push_back(pt_vals[i][2]);
+		  sc_pt_yint[SC_NOSE].push_back(pt_vals[i][4]);
+		  
+		  sc_pt_slope[SC_STRAIGHT].push_back(pt_vals[i][1]);
+		  sc_pt_slope[SC_BEND].push_back(pt_vals[i][3]);
+		  sc_pt_slope[SC_NOSE].push_back(pt_vals[i][5]);
+		}
+	    }
+	  
+	  // Individual attenuation calibrations (FIU bench mark data) 
+	  if(jcalib->Get("START_COUNTER/attenuation_factor", attn_vals))
+	    jout << "Error in loading START_COUNTER/attenuation_factor !" << jendl;
+	  else
+	    {
+	      for(unsigned int i = 0; i < attn_vals.size(); i++)
+		{
+		  // Functional form is: A*exp(B*x) + C
+		  map<string, double> &row = attn_vals[i];
+		  sc_attn_A[SC_STRAIGHT_ATTN].push_back(row["SC_STRAIGHT_ATTENUATION_A"]);
+		  sc_attn_A[SC_BENDNOSE_ATTN].push_back(row["SC_BENDNOSE_ATTENUATION_A"]); 
+		  
+		  sc_attn_B[SC_STRAIGHT_ATTN].push_back(row["SC_STRAIGHT_ATTENUATION_B"]);
+		  sc_attn_B[SC_BENDNOSE_ATTN].push_back(row["SC_BENDNOSE_ATTENUATION_B"]); 
+		  
+		  sc_attn_C[SC_STRAIGHT_ATTN].push_back(row["SC_STRAIGHT_ATTENUATION_C"]);
+		  sc_attn_C[SC_BENDNOSE_ATTN].push_back(row["SC_BENDNOSE_ATTENUATION_C"]); 
+		}
+	    }
+	  
+	  // Start counter individual paddle resolutions
+	  vector< vector<double> > sc_paddle_resolution_params;
+	  if(jcalib->Get("START_COUNTER/TRvsPL", sc_paddle_resolution_params))
+	    jout << "Error in loading START_COUNTER/TRvsPL !" << jendl;
+	  else {
+	    if(sc_paddle_resolution_params.size() != MAX_SC_SECTORS) {
+	      jerr << "Start counter paddle resolutions table has wrong number of entries:\n"
+		   << "  loaded = " << sc_paddle_resolution_params.size()
+		   << "  expected = " << MAX_SC_SECTORS << jendl;
+	      throw JException("START_COUNTER/TRvsPL has %zu rows, %u expected", sc_paddle_resolution_params.size(), MAX_SC_SECTORS);
+	    }
+	    for(auto &row : sc_paddle_resolution_params)
+	      if(row.size() < 11)
                 throw JException("START_COUNTER/TRvsPL row has %zu columns, 11 expected", row.size());
-
-        for(int i=0; i<(int)MAX_SC_SECTORS; i++) {
-            SC_SECTION1_P0.push_back( sc_paddle_resolution_params[i][0] ); 
-            SC_SECTION1_P1.push_back( sc_paddle_resolution_params[i][1] );
-            SC_BOUNDARY1.push_back( sc_paddle_resolution_params[i][2] );
-            SC_SECTION2_P0.push_back( sc_paddle_resolution_params[i][3] ); 
-            SC_SECTION2_P1.push_back( sc_paddle_resolution_params[i][4] );
-            SC_BOUNDARY2.push_back( sc_paddle_resolution_params[i][5] );
-            SC_SECTION3_P0.push_back( sc_paddle_resolution_params[i][6] ); 
-            SC_SECTION3_P1.push_back( sc_paddle_resolution_params[i][7] );
-            SC_BOUNDARY3.push_back( sc_paddle_resolution_params[i][8] );
-            SC_SECTION4_P0.push_back( sc_paddle_resolution_params[i][9] ); 
-            SC_SECTION4_P1.push_back( sc_paddle_resolution_params[i][10] );
-        }
-    }
+	    
+	    for(int i=0; i<(int)MAX_SC_SECTORS; i++) {
+	      SC_SECTION1_P0.push_back( sc_paddle_resolution_params[i][0] ); 
+	      SC_SECTION1_P1.push_back( sc_paddle_resolution_params[i][1] );
+	      SC_BOUNDARY1.push_back( sc_paddle_resolution_params[i][2] );
+	      SC_SECTION2_P0.push_back( sc_paddle_resolution_params[i][3] ); 
+	      SC_SECTION2_P1.push_back( sc_paddle_resolution_params[i][4] );
+	      SC_BOUNDARY2.push_back( sc_paddle_resolution_params[i][5] );
+	      SC_SECTION3_P0.push_back( sc_paddle_resolution_params[i][6] ); 
+	      SC_SECTION3_P1.push_back( sc_paddle_resolution_params[i][7] );
+	      SC_BOUNDARY3.push_back( sc_paddle_resolution_params[i][8] );
+	      SC_SECTION4_P0.push_back( sc_paddle_resolution_params[i][9] ); 
+	      SC_SECTION4_P1.push_back( sc_paddle_resolution_params[i][10] );
+	    }
+	  }
+	}
 
 	//be sure that DRFTime_factory::init() and brun() are called
 	vector<const DTOFPoint*> locTOFPoints;
