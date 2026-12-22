@@ -14,17 +14,26 @@ void DTrigger_factory::Init()
 {
 	auto app = GetApplication();
 
-	EMULATE_FCAL_LED_TRIGGER = false;
-	EMULATE_BCAL_LED_TRIGGER = false;
+	EMULATE_FCAL_LED_TRIGGER = true;
+	EMULATE_BCAL_LED_TRIGGER = true;
 
     EMULATE_CAL_ENERGY_SUMS = true;
 	
-	BCAL_LED_NHITS_THRESHOLD = 200;
-	FCAL_LED_NHITS_THRESHOLD = 200;
+	FCAL_LED_NHITS_THRESHOLD = 250;  // same as FCAL:MAX_HITS_FOR_CLUSTERING: above it no FCAL clusters are made
 
-	string locUsageString = "Set BCAL LED front panel trigger bits if such events leak into other triggers (1/0, off by default)";
+	string locUsageString = "Set the BCAL LED front panel trigger bit (0x100 upstream, 0x200 downstream) for LED pulses that leak into other triggers (1/0, on by default; see DBCALLEDTag.h)";
 	app->SetDefaultParameter("TRIGGER:EMULATE_BCAL_LED_TRIGGER", EMULATE_BCAL_LED_TRIGGER, locUsageString);
-	locUsageString = "Set FCAL LED front panel trigger bits if such events leak into other triggers (1/0, off by default)";
+	app->SetDefaultParameter("TRIGGER:BCAL_LED_EMIN", dBCALLEDParameters.EMIN,
+		"BCAL LED tag: minimum raw DBCALHit energy summed over both ends (GeV)");
+	app->SetDefaultParameter("TRIGGER:BCAL_LED_DT_END", dBCALLEDParameters.DT_END,
+		"BCAL LED tag: |t_US - t_DS| (ns) above which a cell counts as lit from one end");
+	app->SetDefaultParameter("TRIGGER:BCAL_LED_NEND", dBCALLEDParameters.NEND,
+		"BCAL LED tag: minimum number of cells lit from the pulsed end");
+	app->SetDefaultParameter("TRIGGER:BCAL_LED_END_RATIO", dBCALLEDParameters.END_RATIO,
+		"BCAL LED tag: cells lit from the pulsed end must outnumber the other end by this factor");
+	app->SetDefaultParameter("TRIGGER:FCAL_LED_NHITS_THRESHOLD", FCAL_LED_NHITS_THRESHOLD,
+		"FCAL LED emulation: set 0x004 if there are more than this many DFCALHits");
+	locUsageString = "Set the FCAL LED front panel trigger bit (0x004) for FCAL LED pulses read out again by a physics trigger (1/0, on by default)";
 	app->SetDefaultParameter("TRIGGER:EMULATE_FCAL_LED_TRIGGER", EMULATE_FCAL_LED_TRIGGER, locUsageString);
 	locUsageString = "Calculate calorimter energy sums using emulated triggers (1/0, off by default)";
 	app->SetDefaultParameter("TRIGGER:EMULATE_CAL_ENERGY_SUMS", EMULATE_CAL_ENERGY_SUMS, locUsageString);
@@ -94,26 +103,26 @@ void DTrigger_factory::Process(const std::shared_ptr<const JEvent>& event)
 		// occupancies in the calorimeters.  So, we allow the option to exclude
 		// these events by setting the trigger bits when it looks like they are firing
 		
-		if(EMULATE_BCAL_LED_TRIGGER) {
+		uint32_t locEmulatedBits = 0;
+		const uint32_t locBCALLEDBits = DBCALLEDTag::kUpstreamLEDBit | DBCALLEDTag::kDownstreamLEDBit;
+		if(EMULATE_BCAL_LED_TRIGGER && (locFpTrigMask & locBCALLEDBits) == 0) {
 		    vector<const DBCALHit *> bcal_hits;
 			event->Get(bcal_hits);
-			
-			if( bcal_hits.size() > BCAL_LED_NHITS_THRESHOLD) {
-				// naively, not sure if this due to the up- or down-stream LEDs, so pick the upstream one
-				locFpTrigMask |= 0x100;
-			}
+			// unphysical BCAL energy with the light coming from one end: 0x100 (upstream) or 0x200 (downstream)
+			locEmulatedBits |= DBCALLEDTag::FromHits(bcal_hits, dBCALLEDParameters);
 		}
 		
-		if(EMULATE_FCAL_LED_TRIGGER) {
+		if(EMULATE_FCAL_LED_TRIGGER && (locFpTrigMask & 0x004) == 0) {
 		    vector<const DFCALHit *> fcal_hits;
 			event->Get(fcal_hits);
 			
 			if( fcal_hits.size() > FCAL_LED_NHITS_THRESHOLD) {
-				locFpTrigMask |= 0x004;
+				locEmulatedBits |= 0x004;
 			}
 		}
 		
-		locTrigger->Set_L1FrontPanelTriggerBits(locFpTrigMask);
+		locTrigger->Set_L1FrontPanelTriggerBits(locFpTrigMask | locEmulatedBits);
+		locTrigger->Set_EmulatedFrontPanelTriggerBits(locEmulatedBits);
 
         // use realistic trigger simulation to calculate what the BCAL & FCAL energies
         // used in the trigger decision were - hopefully this is good enough

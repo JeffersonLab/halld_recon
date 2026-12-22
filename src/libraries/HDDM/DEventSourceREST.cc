@@ -71,6 +71,12 @@ DEventSourceREST::DEventSourceREST(std::string source_name, JApplication* app)
    app->SetDefaultParameter("REST:USE_CCDB_FCAL_COVARIANCE", USE_CCDB_FCAL_COVARIANCE,
    		"Load REST BFAL Shower covariance matrices from CCDB instead of the file.");
    		
+   TAG_BCAL_LED = true;
+   app->SetDefaultParameter("REST:TAG_BCAL_LED", TAG_BCAL_LED,
+   		"Set the BCAL LED front-panel bit (0x100 upstream, 0x200 downstream) for events whose BCAL showers look like an LED pulse (see TRIGGER/DBCALLEDTag.h); on by default");
+   app->SetDefaultParameter("REST:BCAL_LED_EMIN", dBCALLEDParameters.EMIN, "BCAL LED tag: minimum summed BCAL shower energy (GeV)");
+   app->SetDefaultParameter("REST:BCAL_LED_NEND", dBCALLEDParameters.NEND, "BCAL LED tag: minimum number of showers at the pulsed end");
+
    app->SetDefaultParameter("REST:JANACALIBCONTEXT", REST_JANA_CALIB_CONTEXT);
    calib_generator = new JCalibrationGeneratorCCDB;  // keep this around in case we need to use it
    calib_generator->SetApplication(app);
@@ -1038,7 +1044,23 @@ bool DEventSourceREST::Extract_DTrigger(hddm_r::HDDM *record, JFactoryT<DTrigger
 
 		DTrigger *locTrigger = new DTrigger();
 		locTrigger->Set_L1TriggerBits(Convert_SignedIntToUnsigned(iter->getL1_trig_bits()));
-		locTrigger->Set_L1FrontPanelTriggerBits(Convert_SignedIntToUnsigned(iter->getL1_fp_trig_bits()));
+		uint32_t locFpBits = Convert_SignedIntToUnsigned(iter->getL1_fp_trig_bits());
+		const uint32_t locBCALLEDBits = DBCALLEDTag::kUpstreamLEDBit | DBCALLEDTag::kDownstreamLEDBit;
+		// LED pulses that leaked into a physics trigger: tag them from the BCAL showers (data only;
+		// REST files written with the hit-based tag in DTrigger_factory already carry the bit)
+		if(TAG_BCAL_LED && (locFpBits & locBCALLEDBits) == 0 && Convert_SignedIntToUnsigned(iter->getL1_trig_bits()) != 0
+		   && record->getReactions().empty()) {
+			vector<pair<double, double>> locShowers;
+			const hddm_r::BcalShowerList &locBcalShowers = record->getBcalShowers();
+			for (auto siter = locBcalShowers.begin(); siter != locBcalShowers.end(); ++siter) {
+				if (siter->getJtag() != "") continue;
+				locShowers.emplace_back(siter->getZ(), siter->getE());
+			}
+			uint32_t locLEDBit = DBCALLEDTag::FromShowers(locShowers, dBCALLEDParameters);
+			locFpBits |= locLEDBit;
+			locTrigger->Set_EmulatedFrontPanelTriggerBits(locLEDBit);
+		}
+		locTrigger->Set_L1FrontPanelTriggerBits(locFpBits);
 		
 		const hddm_r::TriggerEnergySumsList& locTriggerEnergySumsList = iter->getTriggerEnergySumses();
 		hddm_r::TriggerEnergySumsList::iterator locTriggerEnergySumsIterator = locTriggerEnergySumsList.begin();

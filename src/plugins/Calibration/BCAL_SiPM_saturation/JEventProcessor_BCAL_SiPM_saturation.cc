@@ -17,6 +17,7 @@
 // #include "BCAL/DBCALGeometry.h"
 #include "BCAL/DBCALShower.h"
 #include "DANA/DStatusBits.h"
+#include "TRIGGER/DTrigger.h"
 #include "DANA/DEvent.h"
 // #include "PID/DChargedTrack.h"
 // #include "PID/DEventRFBunch.h"
@@ -154,6 +155,9 @@ auto lockService = DEvent::GetLockService(event);
 
   // Check to see if this is a physics event
   if (DEvent::GetStatusBit(event, kSTATUS_PHYSICS_EVENT)) {
+  const DTrigger* locTrigger = nullptr; event->GetSingle(locTrigger);
+  if (locTrigger && locTrigger->Get_L1FrontPanelTriggerBits() != 0) return;  // skip LED and other front-panel triggers, incl. tagged leaked BCAL LED pulses
+
 
   // Check if thrown information is available
   vector<const DMCThrown*> MCThrowns;

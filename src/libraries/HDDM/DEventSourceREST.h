@@ -35,6 +35,7 @@
 #include <FMWPC/DCTOFPoint.h>
 #include <FMWPC/DFMWPCHit.h>
 #include <TRIGGER/DTrigger.h>
+#include <TRIGGER/DBCALLEDTag.h>
 #include <DANA/DEvent.h>
 #include <RF/DRFTime.h>
 #include <DIRC/DDIRCPmtHit.h>
@@ -121,6 +122,10 @@ class DEventSourceREST:public JEventSource
 	vector<int> Get_TrackIndexMap(hddm_r::HDDM *record, const string& tag) const;
 
 	bool USE_CCDB_BCAL_COVARIANCE;
+
+	bool TAG_BCAL_LED;   // set BCAL LED front-panel bits from the BCAL showers (DBCALLEDTag::FromShowers)
+
+	DBCALLEDTag::ShowerParameters dBCALLEDParameters;
 	bool USE_CCDB_FCAL_COVARIANCE;
 	
 	bool PRUNE_DUPLICATE_TRACKS;
