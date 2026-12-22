@@ -6,6 +6,7 @@ add_executable(halld_recon_unit_tests
         test_SplitString.cc
         test_particleType.cc
         test_DMatrix5x5.cc
+        test_DMatrixSmall.cc
         )
 target_include_directories(halld_recon_unit_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../../libraries/include

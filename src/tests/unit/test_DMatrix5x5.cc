@@ -5,6 +5,9 @@
 // is J*C*J^T, C.InvertSym() is C^-1 for a symmetric C), not how it is computed,
 // so any implementation - scalar, SSE2 or a future faster one - must pass them.
 
+#include <cmath>
+#include <cstdlib>
+
 #include <DMatrixSIMD.h>
 
 #include <JANA/external/catch2/catch.hpp>
@@ -131,4 +134,59 @@ TEST_CASE("DMatrix5x5 InvertSym gives the inverse", "[DMatrix5x5]") {
 	DMatrix5x5 inv = c.InvertSym();
 	RequireClose(ReferenceProduct(c, inv), Identity(), 1e-12);
 	RequireClose(ReferenceProduct(inv, c), Identity(), 1e-12);
+}
+
+TEST_CASE("DMatrix5x5 times a 5-vector is the matrix-vector product", "[DMatrix5x5]") {
+	DMatrix5x5 j = MakeJacobian();
+	DMatrix5x1 v(0.5, -1.0, 2.0, 0.25, -3.0);
+	DMatrix5x1 jv = j * v;
+	for (int i = 0; i < 5; i++) {
+		double expected = 0.0;
+		for (int k = 0; k < 5; k++) expected += j(i, k) * v(k);
+		INFO("row " << i);
+		CHECK(jv(i) == Approx(expected).margin(1e-14));
+	}
+}
+
+TEST_CASE("DMatrix5x5 AddSym and SubSym are the sum and difference of symmetric matrices", "[DMatrix5x5]") {
+	DMatrix5x5 c = MakeCovariance();
+	// A second symmetric matrix: a process-noise-like term
+	DMatrix5x5 q;
+	for (int i = 0; i < 5; i++)
+		for (int k = 0; k < 5; k++)
+			q(i, k) = 0.01 * (1 + i + k) + (i == k ? 0.1 : 0.0);
+
+	DMatrix5x5 sum = c.AddSym(q);
+	DMatrix5x5 diff = c.SubSym(q);
+	for (int i = 0; i < 5; i++) {
+		for (int k = 0; k < 5; k++) {
+			INFO("element (" << i << "," << k << ")");
+			CHECK(sum(i, k) == Approx(c(i, k) + q(i, k)).margin(1e-15));
+			CHECK(diff(i, k) == Approx(c(i, k) - q(i, k)).margin(1e-15));
+		}
+	}
+}
+
+TEST_CASE("DMatrix5x5 InvertSym holds for a covariance spanning many orders of magnitude", "[DMatrix5x5]") {
+	// Track covariances mix angles, curvature and positions: variances from
+	// 1e-6 to 1e2, with correlations. C(i,k) = rho^|i-k| * sigma_i * sigma_k.
+	const double variance[5] = {1e-6, 1e-4, 1e-2, 1.0, 1e2};
+	const double rho = 0.5;
+	DMatrix5x5 c;
+	for (int i = 0; i < 5; i++)
+		for (int k = 0; k < 5; k++)
+			c(i, k) = std::pow(rho, std::abs(i - k)) * std::sqrt(variance[i] * variance[k]);
+
+	DMatrix5x5 inv = c.InvertSym();
+
+	// Compare in the scale-free form: D^-1/2 (C C^-1) D^1/2 = 1 elementwise
+	// is the same as (C C^-1)(i,k) * sigma_k / sigma_i = delta_ik.
+	DMatrix5x5 p = ReferenceProduct(c, inv);
+	for (int i = 0; i < 5; i++) {
+		for (int k = 0; k < 5; k++) {
+			double scaled = p(i, k) * std::sqrt(variance[k] / variance[i]);
+			INFO("element (" << i << "," << k << ")");
+			CHECK(scaled == Approx(i == k ? 1.0 : 0.0).margin(1e-10));
+		}
+	}
 }

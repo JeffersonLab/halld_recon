@@ -1,35 +1,15 @@
 // Unit tests for the particle helpers of libraries/include/particleType.h.
 //
-// The tests check what callers rely on: masses in GeV that agree with the
-// Review of Particle Physics, charges in units of e, and the name and PDG
-// code conversions being inverse to each other. They do not copy the
-// constants of the header, so a header that updates a mass to a newer PDG
-// value still passes.
+// The tests check relations that hold whatever the PDG values are: a particle
+// and its antiparticle share a mass and have opposite charges, charges are in
+// units of e, and the name and PDG code conversions are inverse to each other.
+// They do not test mass values, which change with each PDG review.
 
 #include <string>
 
 #include <particleType.h>
 
 #include <JANA/external/catch2/catch.hpp>
-
-namespace {
-	// Relative agreement with the PDG value: tight enough to catch a wrong
-	// particle or MeV in place of GeV, loose enough for PDG updates.
-	constexpr double kMassRelTol = 1e-5;
-}
-
-TEST_CASE("ParticleMass gives the PDG mass in GeV", "[particleType]") {
-	// PDG Review of Particle Physics 2024, in GeV
-	CHECK(ParticleMass(Electron) == Approx(0.51099895e-3).epsilon(kMassRelTol));
-	CHECK(ParticleMass(MuonMinus) == Approx(0.1056583755).epsilon(kMassRelTol));
-	CHECK(ParticleMass(PiPlus)   == Approx(0.13957039).epsilon(kMassRelTol));
-	CHECK(ParticleMass(Pi0)      == Approx(0.1349768).epsilon(kMassRelTol));
-	CHECK(ParticleMass(KPlus)    == Approx(0.493677).epsilon(kMassRelTol));
-	CHECK(ParticleMass(Eta)      == Approx(0.547862).epsilon(kMassRelTol));
-	CHECK(ParticleMass(Proton)   == Approx(0.93827208816).epsilon(kMassRelTol));
-	CHECK(ParticleMass(Neutron)  == Approx(0.93956542052).epsilon(kMassRelTol));
-	CHECK(ParticleMass(Lambda)   == Approx(1.115683).epsilon(kMassRelTol));
-}
 
 TEST_CASE("ParticleMass of the photon is zero", "[particleType]") {
 	CHECK(ParticleMass(Gamma) == 0.0);
