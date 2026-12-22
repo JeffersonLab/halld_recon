@@ -14,13 +14,14 @@
 #include <TMath.h>
 
 DBCALCluster::DBCALCluster( const DBCALPoint* point, double z_target_center, double q, const DBCALGeometry *locGeom )
-  : m_points ( 0 ),  m_hit_E_unattenuated_sum(0.0), m_point_reatten_E_sum(0.0),  m_z_target_center(z_target_center), new_point_q(q), m_BCALGeom(locGeom) {
+  : m_points ( 0 ),  m_hit_E_unattenuated_sum(0.0), m_z_target_center(z_target_center), new_point_q(q), m_BCALGeom(locGeom) {
 
   m_points.push_back( point );
   makeFromPoints();
 }
 
-DBCALCluster::DBCALCluster(double z_target_center, const DBCALGeometry *locGeom) : m_z_target_center(z_target_center), m_BCALGeom(locGeom) {
+DBCALCluster::DBCALCluster(double z_target_center, const DBCALGeometry *locGeom)
+  : m_hit_E_unattenuated_sum(0.0), m_z_target_center(z_target_center), new_point_q(0), charge(0), m_BCALGeom(locGeom) {
   clear(); //initialize all values to zero
 }
 
@@ -46,8 +47,8 @@ DBCALCluster::addPoint( const DBCALPoint* point, int q ){
   }
   
   m_points.push_back( point );
+  // q = 2: a point moved by recycle_points; the cluster keeps its charge
   if( q!=2 ) new_point_q = q;
-  else new_point_q = 0; 
  
   makeFromPoints();
 }
@@ -89,7 +90,7 @@ DBCALCluster::addHit( const DBCALUnifiedHit* hit, double hit_E_unattenuated ){
 }
 
 void
-DBCALCluster::mergeClust( const DBCALCluster& clust, double point_reatten_E ){
+DBCALCluster::mergeClust( const DBCALCluster& clust ){
 
   vector< const DBCALPoint* > otherPoints = clust.points();
 
@@ -97,7 +98,9 @@ DBCALCluster::mergeClust( const DBCALCluster& clust, double point_reatten_E ){
       pt != otherPoints.end();
       ++pt ){
 
-    m_point_reatten_E_sum += point_reatten_E;
+    // recycle_points can leave one point in both clusters (two clusters at the same phi): count it once
+    if( find( m_points.begin(), m_points.end(), *pt ) != m_points.end() ) continue;
+
     // offset phi of the point by +- 2TMath::Pi() to match the cluster if needed
     if( phi() > (**pt).phi() ){
       
@@ -162,24 +165,51 @@ DBCALCluster::makeFromPoints(){
   //to calculate the cluster centroid or time.
 
   int n = m_points.size();
-  int min_z = -100;  
-  int max_z = 500;   // z limits to be included in the position and time averaging
+
+  // A point with bad timing can be reconstructed at a z far outside of the BCAL. If the cluster
+  // also has points inside, a point outside of these limits is not used in the position and time
+  // averages, and its energy is corrected for attenuation at the position of the cluster instead
+  // of at its own z. If all of the points are outside they are all used as they are.
+  // This is evaluated from the points each time, so it stays correct when points are added,
+  // moved or merged.
+  const float min_z = -100;
+  const float max_z = 500;
+  auto inside = [&]( const DBCALPoint* pt ){ return pt->z() > min_z && pt->z() < max_z; };
+  int n_inside = 0;
+  for( const DBCALPoint* pt : m_points ) if( inside( pt ) ) n_inside++;
+  // points used in the averages
+  auto use_in_average = [&]( const DBCALPoint* pt ){ return n_inside == 0 || inside( pt ); };
+  int n_used = ( n_inside == 0 ) ? n : n_inside;
+
   if (n==0) printf("0 point cluster\n");
-  int n4 = 0; //number of 4th layer points in the cluster
+  int n4 = 0; //number of 4th layer points among the points used in the averages
   for( vector< const DBCALPoint* >::const_iterator pt = m_points.begin();
        pt != m_points.end();
       ++pt ){
-    if ((**pt).layer() == 4) n4++;
+    if (use_in_average(*pt) && (**pt).layer() == 4) n4++;
   }
 
   bool average_layer4;
   int n_avg; //number of points involved in the average
-  if (n == n4) { //if all points are in the 4th layer
+  if (n_used == n4) { //if all of these points are in the 4th layer
     average_layer4 = true; //include 4th layer in average
     n_avg = n4;
   } else {
     average_layer4 = false;
-    n_avg = n - n4; //all points except 4th layer involved in average
+    n_avg = n_used - n4; //all points except 4th layer involved in average
+  }
+
+  // theta of the points used in the averages, for the energy of the points outside of the BCAL
+  double cluster_theta = 0;
+  if( n_used < n ){
+    double sum_wt = 0;
+    for( const DBCALPoint* pt : m_points ){
+      if( !use_in_average( pt ) || ( pt->layer() == 4 && !average_layer4 ) ) continue;
+      double wt = pt->E() * pt->E();
+      cluster_theta += pt->theta() * wt;
+      sum_wt += wt;
+    }
+    cluster_theta /= sum_wt;
   }
 
   double sum_wt1 = 0;
@@ -195,12 +225,12 @@ DBCALCluster::makeFromPoints(){
   for( vector< const DBCALPoint* >::const_iterator pt = m_points.begin();
        pt != m_points.end();
       ++pt ){
-    double E = (**pt).E();
-    double z = (**pt).z();
+    bool use_point = use_in_average( *pt );
+    // float, because E is compared to m_E_points below
+    float E = use_point ? (**pt).E() : (**pt).E_at_z( (**pt).r() / tan( cluster_theta ) );
 
-    if(m_point_reatten_E_sum == 0)  m_E_points += E;
-    else if (z > min_z && z < max_z ) m_E_points += E;  // if a point was reconstructed outside of the BCAL we want to add it's energy but not let it contribute to the time or position recon.
-    m_E = m_E_points + m_hit_E_unattenuated_sum + m_point_reatten_E_sum ;  // add the energy sum from points to the energy sum from single ended hits
+    m_E_points += E;
+    m_E = m_E_points + m_hit_E_unattenuated_sum;  // add the energy sum from points to the energy sum from single ended hits
     if( E == m_E_points || ( (**pt).layer()==1 && charge == 0 ) ) charge = new_point_q;
     	
     if ((**pt).layer() == 1) m_E_preshower += E;
@@ -209,12 +239,9 @@ DBCALCluster::makeFromPoints(){
     if ((**pt).layer() == 4) m_E_L4 += E;
 
     double wt1, wt2;
-    if ( ( m_point_reatten_E_sum == 0 && ( (**pt).layer() != 4 || average_layer4 ) ) ) {
+    if ( use_point && ( (**pt).layer() != 4 || average_layer4 ) ) {
       wt1 = E;
-      wt2 = E*E;
-    } else if ( ( (**pt).layer() != 4 || average_layer4 )  && z > min_z && z < max_z ) {
-      wt1 = E;
-      wt2 = E*E;
+      wt2 = (double)E*E;
     } else {
       wt1 = 0;
       wt2 = 0;
@@ -281,7 +308,7 @@ DBCALCluster::makeFromPoints(){
     double E = (**pt).E();
 
     double wt1;
-    if ((**pt).layer() != 4) {
+    if (use_in_average(*pt) && (**pt).layer() != 4) {
       wt1 = E;
     } else {
       wt1 = 0;
