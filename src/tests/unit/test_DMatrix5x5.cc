@@ -190,3 +190,26 @@ TEST_CASE("DMatrix5x5 InvertSym holds for a covariance spanning many orders of m
 		}
 	}
 }
+
+TEST_CASE("DMatrix5x5 transpose of a product is the reversed product of transposes", "[DMatrix5x5]") {
+	DMatrix5x5 c = MakeCovariance();
+	DMatrix5x5 j = MakeJacobian();
+	DMatrix5x5 jc = j * c;
+	DMatrix5x5 ct = c.Transpose();
+	DMatrix5x5 jt = j.Transpose();
+	DMatrix5x5 lhs = jc.Transpose();
+	DMatrix5x5 rhs = ct * jt;   // (J C)^T = C^T J^T
+	RequireClose(lhs, rhs, 1e-14);
+}
+
+TEST_CASE("DMatrix5x1 addition and subtraction are elementwise", "[DMatrix5x1]") {
+	DMatrix5x1 a(1.0, -2.0, 0.5, 4.0, -0.25);
+	DMatrix5x1 b(0.3, 0.7, -1.5, 2.0, 8.0);
+	DMatrix5x1 sum = a + b;
+	DMatrix5x1 diff = a - b;
+	for (int i = 0; i < 5; i++) {
+		INFO("row " << i);
+		CHECK(sum(i) == Approx(a(i) + b(i)));
+		CHECK(diff(i) == Approx(a(i) - b(i)));
+	}
+}
