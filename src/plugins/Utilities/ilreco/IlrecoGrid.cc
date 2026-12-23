@@ -13,6 +13,9 @@ ilreco_config* ilreco_lg_config_create(int32_t n_cols, int32_t n_rows, const cha
 void ilreco_lg_config_destroy(ilreco_config* cfg);
 int32_t ilreco_lg_config_set_cell_mask(ilreco_config* cfg, const unsigned char* mask);
 void ilreco_lg_config_set_seed_threshold(ilreco_config* cfg, double min_seed_gev);
+void ilreco_lg_config_set_split(ilreco_config* cfg, int32_t enabled);
+void ilreco_lg_config_set_split_threshold(ilreco_config* cfg, double delta);
+void ilreco_lg_config_set_zcal(ilreco_config* cfg, double zcal);
 ilreco_workspace* ilreco_lg_workspace_create(const ilreco_config* cfg);
 void ilreco_lg_workspace_destroy(ilreco_workspace* ws);
 int32_t ilreco_lg_reconstruct(ilreco_workspace* ws, const ilreco_hit* hits, int32_t n_hits, ilreco_cluster* out, int32_t max_out);
@@ -26,7 +29,7 @@ constexpr int kMaxClusters = 256;
 namespace ilreco {
 
 IlrecoGrid::IlrecoGrid(bool lead_glass, int n_cols, int n_rows, const std::string& profile_file,
-                       const std::vector<unsigned char>& mask, double seed_gev)
+                       const std::vector<unsigned char>& mask, double seed_gev, double split_threshold, double zcal)
     : m_lead_glass(lead_glass) {
     const std::string& path = profile_file;
     char err[256] = {0};
@@ -37,6 +40,11 @@ IlrecoGrid::IlrecoGrid(bool lead_glass, int n_cols, int n_rows, const std::strin
         throw JException("IlrecoGrid: invalid cell mask");
     if (lead_glass) ilreco_lg_config_set_seed_threshold(cfg, seed_gev);
     else ilreco_config_set_seed_threshold(cfg, seed_gev);
+    // the library's second-order two-gamma split of single-peak clusters (off unless split_threshold >= 0): accepted when
+    // the profile-fit chi2 per degree of freedom improves by more than split_threshold and the pair passes the library's
+    // invariant-mass cut, which uses zcal, the target-to-calorimeter distance
+    if (lead_glass) { ilreco_lg_config_set_zcal(cfg, zcal); ilreco_lg_config_set_split(cfg, split_threshold >= 0); if (split_threshold >= 0) ilreco_lg_config_set_split_threshold(cfg, split_threshold); }
+    else { ilreco_config_set_zcal(cfg, zcal); ilreco_config_set_split(cfg, split_threshold >= 0); if (split_threshold >= 0) ilreco_config_set_split_threshold(cfg, split_threshold); }
     m_config = cfg;
     m_workspace = lead_glass ? (void*)ilreco_lg_workspace_create(cfg) : (void*)ilreco_workspace_create(cfg);
 

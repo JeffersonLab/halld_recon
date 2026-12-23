@@ -19,6 +19,8 @@
 //   TIME_WINDOW        a time slice takes, per block, the pulse nearest its seed within this, ns (10)
 //   SLICE_SEED_E       a pulse above this starts a time slice, GeV (0.030)
 //   STITCH_DT          stitching 1 and 2: a crystal and a glass shower merge only if their times differ by at most this, ns (10)
+//   STITCH_CALIB       stitching 2: merged energy 0 = hit sum times the scale of the grid holding most energy; 1 = each grid's
+//                      hit energy times its own grid's scale, both read at the summed energy (1)
 //   MIN_BLOCKS         showers with fewer blocks, after stitching, are dropped (2, as the default showers)
 //   MIN_SHOWER_E       showers below this energy, after stitching and calibration, are dropped, GeV (0)
 //   TIME_CORRECTION    1: shower times corrected as the default showers' are (light path from the shower depth to the
@@ -28,6 +30,19 @@
 //                      energies, calibrated once (the recommended setting); default: the table's stitching, else 1
 //   MERGE_RADIUS       stitching 1 and 2: crystal and glass showers closer than this on the glass face merge, cm;
 //                      default: the table's merge_radius, else 8.94
+//   STITCH_MATCH       stitching 1 and 2: 0 = each crystal shower takes the nearest glass shower not yet taken (the first
+//                      version); 1 = each glass shower joins its nearest crystal shower; 2 = showers linked by
+//                      qualifying pairs, directly or through other showers, join (2)
+//   FLAG_JOINED        1 = joined showers carry isNearBorder, so DNeutralShower may join them again (0)
+//   FLAG_POSITION      isNearBorder by position, with the default factories' rules: 0 = never, 1 = without stitching (1),
+//                      2 = also on the showers stitching left alone
+//   JOIN_SPLIT         stitching 1 and 2: 1 = a crystal-glass pair joins only when the smaller piece's share of the energy
+//                      is at most JOIN_TOL * 0.5 * exp(-(d - JOIN_D0) / JOIN_LAMBDA), d the distance on the glass face
+//                      (what one shower leaks across the line at that distance); 0 = distance and time only (1)
+//   JOIN_D0, JOIN_LAMBDA, JOIN_TOL   the constants of that test (cm, cm, factor; 3.625, 1.8, 2)
+//   SPLIT_CRYSTAL, SPLIT_GLASS   the library's second-order two-gamma split of single-peak clusters per grid: accepted
+//                      when chi2/ndof improves by more than this and the pair passes the invariant-mass cut; < 0 = off
+//   ZCAL               target-to-calorimeter distance of that mass cut, cm (default 573; no effect with the split off)
 //
 // Calibration table /ECAL/ilreco/config (one row, run-ranged like every constant): profile_pwo, profile_lg, calib
 // (resource names, read through the resource manager; calib may be "none"), stitching, merge_radius. A parameter given
@@ -85,7 +100,27 @@ private:
     // border pairs of one photon: 98.5% of the crystal-glass pairs merged by the one-window rule lie within 10 ns
     // (crystal time 1.2 ns earlier at the median; run 132404); beyond that the pair comes from two time slices
     double STITCH_DT = 10.0;
+    int STITCH_CALIB = 1;   // stitching 2: 0 one scale (grid holding most energy); 1 each grid part with its own scale
     int STITCHING = -1;                     // < 0: from the table, else 1
+    // which crystal and glass showers join (see Init). 2 (linked groups) leaves no separate crystal-glass pair within
+    // MERGE_RADIUS and the fewest pieces beside joined showers; groups stay below 45 MeV invariant mass and 22 cm across,
+    // the pi0 peak is unchanged (run 132404, 37 301 events; 0 = the first version, 1 = one crystal shower per group)
+    int STITCH_MATCH = 2;
+    // isNearBorder is read only by DNeutralShower, which joins a flagged crystal shower into a flagged glass shower
+    // within 8.94 cm (no time cut); stitched showers are already joined
+    int FLAG_JOINED = 0;
+    int FLAG_POSITION = 1;
+    // energy-split test of a crystal-glass pair (stitching 1 and 2): a single photon at the line leaks less into the
+    // other detector the farther its pieces lie apart; the smaller piece's share of the pair energy must not exceed
+    // JOIN_TOL * 0.5 * exp(-(d - JOIN_D0) / JOIN_LAMBDA) at distance d (cm on the glass face). 0 = distance only.
+    // Defaults tuned on 14 775 simulated crystal-glass pairs (one photon or two): D0 3.625 cm, LAMBDA 1.8 cm; TOL 2 is the
+    // value that keeps single photons at the line unchanged (simulation, 2026-12-21)
+    int JOIN_SPLIT = 1;
+    // the library's two-gamma split of single-peak clusters per grid (chi2/ndof improvement threshold; negative = off)
+    // and the target-to-calorimeter distance of its invariant-mass cut (572.6 cm crystal face, 560.3 cm glass face +
+    // shower depth)
+    double SPLIT_CRYSTAL = -1, SPLIT_GLASS = -1, ZCAL = 573;
+    double JOIN_D0 = 3.625, JOIN_LAMBDA = 1.8, JOIN_TOL = 2.0;
     // same time convention as the default showers, so tracking, matching and the RF bunch read the same times under
     // DEFTAG (without it ILRECO times were 1.4 ns / 2.2 ns later; run 132404)
     bool TIME_CORRECTION = true;
