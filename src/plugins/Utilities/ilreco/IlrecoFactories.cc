@@ -15,6 +15,7 @@
 #include <cmath>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <map>
 #include <sstream>
 
@@ -56,16 +57,27 @@ void DIlrecoShower_factory::Init() {
     app->SetDefaultParameter("ILRECO:TIME_CORRECTION", TIME_CORRECTION, "1: shower times corrected as the default showers' are (depth to the back of the block; FCAL energy polynomial); 0: energy-weighted hit time");
     app->SetDefaultParameter("ILRECO:STITCHING", STITCHING, "0 separate grids, 1 separate and merge, 2 merge with the energy from the taken hit energies");
     app->SetDefaultParameter("ILRECO:MERGE_RADIUS", MERGE_RADIUS, "stitching 1 and 2: merge distance on the glass face, cm");
-    app->SetDefaultParameter("ILRECO:STITCH_MATCH", STITCH_MATCH, "stitching 1 and 2: 0 each crystal shower takes the nearest glass shower not yet taken (first version); 1 each glass shower joins its nearest crystal shower; 2 showers linked by qualifying pairs, directly or through others, join");
+    app->SetDefaultParameter("ILRECO:STITCH_MATCH", STITCH_MATCH, "stitching 1 and 2: 0 each crystal shower takes the nearest glass shower not yet taken; 1 each glass shower joins its nearest crystal shower; 2 showers linked by qualifying pairs, directly or through others, join");
     app->SetDefaultParameter("ILRECO:FLAG_JOINED", FLAG_JOINED, "1: joined showers carry isNearBorder (DNeutralShower may join them again); 0: they do not");
-    app->SetDefaultParameter("ILRECO:SPLIT_CRYSTAL", SPLIT_CRYSTAL, "crystals: the library's two-gamma split of single-peak clusters, accepted when chi2/ndof improves by more than this; negative = off");
+    app->SetDefaultParameter("ILRECO:SPLIT_CRYSTAL", SPLIT_CRYSTAL, "crystals: the library's two-gamma split of each cluster peak, accepted when chi2/ndof improves by more than this; negative = off");
     app->SetDefaultParameter("ILRECO:SPLIT_GLASS", SPLIT_GLASS, "lead glass: the same split; negative = off");
-    app->SetDefaultParameter("ILRECO:ZCAL", ZCAL, "target-to-calorimeter distance in the split's invariant-mass cut, cm (no effect with the split off)");
+    app->SetDefaultParameter("ILRECO:ZCAL", ZCAL, "target-to-calorimeter distance in the split's invariant-mass cut: sqrt(E1*E2)*d > 1.7e-3*ZCAL, d in blocks (no effect with the split off)");
     app->SetDefaultParameter("ILRECO:JOIN_SPLIT", JOIN_SPLIT, "stitching 1 and 2: 1 = a crystal-glass pair joins only if the smaller piece's energy share is at most JOIN_TOL*0.5*exp(-(d-JOIN_D0)/JOIN_LAMBDA); 0 = distance and time only");
     app->SetDefaultParameter("ILRECO:JOIN_D0", JOIN_D0, "energy-split test: distance at which one shower leaks half, cm");
     app->SetDefaultParameter("ILRECO:JOIN_LAMBDA", JOIN_LAMBDA, "energy-split test: fall of the leaked share with distance, cm");
     app->SetDefaultParameter("ILRECO:JOIN_TOL", JOIN_TOL, "energy-split test: allowed factor over the leaked share");
     app->SetDefaultParameter("ILRECO:FLAG_POSITION", FLAG_POSITION, "isNearBorder by position, as the default factories: 0 never; 1 without stitching; 2 also on showers stitching left alone");
+    auto check = [](const char* name, int value, int low, int high) {
+        if (value < low || value > high)
+            throw JException(std::string("ILRECO:") + name + " must be " + std::to_string(low) + " to " + std::to_string(high) +
+                             ", not " + std::to_string(value));
+    };
+    if (STITCHING >= 0) check("STITCHING", STITCHING, 0, 2);   // below 0: from the table
+    check("STITCH_MATCH", STITCH_MATCH, 0, 2);
+    check("STITCH_CALIB", STITCH_CALIB, 0, 1);
+    check("JOIN_SPLIT", JOIN_SPLIT, 0, 1);
+    check("FLAG_JOINED", FLAG_JOINED, 0, 1);
+    check("FLAG_POSITION", FLAG_POSITION, 0, 2);
     // constants of the method (crystal and glass grids)
     m_grid[0].detector = 1; m_grid[0].n_cols = m_grid[0].n_rows = 40; m_grid[0].face_z = 637.54; m_grid[0].depth_a = 4.0; m_grid[0].depth_b = 0.9;
     m_grid[0].stoch = 0.025; m_grid[0].constant = 0.010; m_grid[0].noise = 0.010; m_grid[0].pos_p0 = 0.15; m_grid[0].pos_p1 = 0.03; m_grid[0].time_ns = 0.3;
@@ -82,7 +94,8 @@ void DIlrecoShower_factory::ReadCalibFile(const std::string& path, Grid grids[2]
         if (line.empty() || line[0] == '#') continue;
         std::istringstream ss(line);
         std::string grid; CalibBin b;
-        ss >> grid >> b.logE >> b.scale >> b.sigma_E_rel >> b.sigma_x_cm;
+        if (!(ss >> grid >> b.logE >> b.scale >> b.sigma_E_rel >> b.sigma_x_cm))
+            throw JException("ILRECO: bad line in calibration " + path + ": " + line);
         grids[grid == "glass" ? 1 : 0].calib.push_back(b);
     }
     if (grids[0].calib.empty() || grids[1].calib.empty()) throw JException("ILRECO: calibration lacks a grid: " + path);
@@ -103,15 +116,26 @@ void DIlrecoShower_factory::Configure(const std::shared_ptr<const JEvent>& event
     else { m_profile_file[0] = PROFILE_DIR + "/prof_pwo.dat"; m_profile_file[1] = PROFILE_DIR + "/prof_lg.dat"; }
     const std::string calib = CALIB.empty() ? resource("calib") : CALIB;
     if (calib != "none") ReadCalibFile(calib, m_grid);
-    if (STITCHING < 0) STITCHING = cfg.count("stitching") ? std::stoi(cfg["stitching"]) : 1;
-    if (MERGE_RADIUS < 0) MERGE_RADIUS = cfg.count("merge_radius") ? std::stod(cfg["merge_radius"]) : 8.94;
-    jout << "ILRECO: stitching " << STITCHING << ", merge radius " << MERGE_RADIUS << " cm, profiles " << m_profile_file[0] << " "
-         << m_profile_file[1] << ", calibration " << calib << jendl;
+    else for (Grid& g : m_grid) g.calib.clear();
+    auto number = [&](const std::string& key, double fallback, double low, double high) {
+        auto it = cfg.find(key);
+        if (it == cfg.end()) return fallback;
+        std::istringstream ss(it->second);
+        double v;
+        if (!(ss >> v) || !(v >= low && v <= high))
+            throw JException("ILRECO: /ECAL/ilreco/config has " + key + " = \"" + it->second + "\" for run " +
+                             std::to_string(event->GetRunNumber()));
+        return v;
+    };
+    m_stitching = STITCHING >= 0 ? STITCHING : (int)number("stitching", 1, 0, 2);
+    m_merge_radius = MERGE_RADIUS >= 0 ? MERGE_RADIUS : number("merge_radius", 8.94, 0, 1e6);
+    jout << "ILRECO: run " << event->GetRunNumber() << ": stitching " << m_stitching << ", merge radius " << m_merge_radius
+         << " cm, profiles " << m_profile_file[0] << " " << m_profile_file[1] << ", calibration " << calib << jendl;
 }
 
 void DIlrecoShower_factory::BeginRun(const std::shared_ptr<const JEvent>& event) {
     if (event->GetRunNumber() == m_run) return;
-    if (!m_configured) { Configure(event); m_configured = true; }
+    Configure(event);   // every run: the table may name another calibration or profile for it
     const DECALGeometry* egeom = nullptr;
     const DFCALGeometry* fgeom = nullptr;
     { std::vector<const DECALGeometry*> g; event->Get(g); if (!g.empty()) egeom = g[0]; }
@@ -131,7 +155,12 @@ void DIlrecoShower_factory::BeginRun(const std::shared_ptr<const JEvent>& event)
         const int mid = g.n_rows / 2;
         g.pitch_x = (g.centre_x[mid * g.n_cols + g.n_cols - 1] - g.centre_x[mid * g.n_cols]) / (g.n_cols - 1);
         g.pitch_y = (g.centre_y[(g.n_rows - 1) * g.n_cols + mid] - g.centre_y[mid]) / (g.n_rows - 1);
-        if (!g.ilreco) g.ilreco = std::make_unique<ilreco::IlrecoGrid>(g.detector == 2, g.n_cols, g.n_rows, m_profile_file[g.detector - 1], g.exists, 0.010, g.detector == 1 ? SPLIT_CRYSTAL : SPLIT_GLASS, ZCAL);
+        const std::string& profile = m_profile_file[g.detector - 1];
+        if (!g.ilreco || g.profile != profile || g.built_exists != g.exists) {   // the library copies the cell mask
+            const double split = g.detector == 1 ? SPLIT_CRYSTAL : SPLIT_GLASS;
+            g.ilreco = std::make_unique<ilreco::IlrecoGrid>(g.detector == 2, g.n_cols, g.n_rows, profile, g.exists, 0.010, split, ZCAL);
+            g.profile = profile; g.built_exists = g.exists;
+        }
     }
     // bad blocks of the run, as the event record flags them
     std::vector<double> ecal_bad, fcal_quality;
@@ -272,28 +301,29 @@ void DIlrecoShower_factory::Process(const std::shared_ptr<const JEvent>& event) 
     }
 
     // ---- stitching 1 and 2: crystal and glass showers of one photon at the border become one shower -----------------
-    if (STITCHING == 1 || STITCHING == 2) {
+    if (m_stitching == 1 || m_stitching == 2) {
         // a crystal-glass pair qualifies when closer than MERGE_RADIUS on the glass face (positions projected along the
-        // line from the target) and within STITCH_DT
+        // line from the target), within STITCH_DT and, with JOIN_SPLIT 1, sharing their energy as one shower does
+        constexpr double no_pair = std::numeric_limits<double>::infinity();
         const double z_face = m_grid[1].face_z;
         const size_t nE = showers[0].size(), nG = showers[1].size();
         auto dist = [&](const DIlrecoShower* e, const DIlrecoShower* g) {
-            if (!(std::fabs(e->t - g->t) <= STITCH_DT)) return 1e9;   // other time slices (or a shower without a time)
+            if (!(std::fabs(e->t - g->t) <= STITCH_DT)) return no_pair;   // other time slices (or a shower without a time)
             const double se = (z_face - kTargetZ) / (e->z - kTargetZ), sg = (z_face - kTargetZ) / (g->z - kTargetZ);
             const double d = std::hypot(e->x * se - g->x * sg, e->y * se - g->y * sg);
             if (JOIN_SPLIT == 1 && e->E + g->E > 0) {
                 // a single shower leaks this share across the line at distance d; a larger share means two photons
                 const double share = std::min(e->E, g->E) / (e->E + g->E);
-                if (share > JOIN_TOL * 0.5 * std::exp(-(d - JOIN_D0) / JOIN_LAMBDA)) return 1e9;
+                if (share > JOIN_TOL * 0.5 * std::exp(-(d - JOIN_D0) / JOIN_LAMBDA)) return no_pair;
             }
             return d;
         };
         // group[k]: index of the group of crystal shower k (k < nE) or glass shower k - nE; -1 = alone
         std::vector<int> group(nE + nG, -1);
         if (STITCH_MATCH == 0) {
-            // first version: each crystal shower in turn takes the nearest glass shower not yet taken
+            // each crystal shower in turn takes the nearest glass shower not yet taken
             for (size_t ei = 0; ei < nE; ++ei) {
-                int best = -1; double best_d = MERGE_RADIUS;
+                int best = -1; double best_d = m_merge_radius;
                 for (size_t gi = 0; gi < nG; ++gi) {
                     if (group[nE + gi] >= 0) continue;
                     const double d = dist(showers[0][ei], showers[1][gi]);
@@ -304,7 +334,7 @@ void DIlrecoShower_factory::Process(const std::shared_ptr<const JEvent>& event) 
         } else if (STITCH_MATCH == 1) {
             // each glass shower goes to its nearest crystal shower; a crystal shower takes all that go to it
             for (size_t gi = 0; gi < nG; ++gi) {
-                int best = -1; double best_d = MERGE_RADIUS;
+                int best = -1; double best_d = m_merge_radius;
                 for (size_t ei = 0; ei < nE; ++ei) {
                     const double d = dist(showers[0][ei], showers[1][gi]);
                     if (d < best_d) { best = (int)ei; best_d = d; }
@@ -313,13 +343,14 @@ void DIlrecoShower_factory::Process(const std::shared_ptr<const JEvent>& event) 
             }
         } else {
             // linked groups: every qualifying pair links its two showers; showers linked directly or through others join
+            // (the pair tests hold per link: two pieces can join through a third although their own pair fails a test)
             std::vector<int> up(nE + nG);
             for (size_t k = 0; k < up.size(); ++k) up[k] = (int)k;
             std::function<int(int)> root = [&](int k) { return up[k] == k ? k : up[k] = root(up[k]); };
             std::vector<bool> linked(nE + nG, false);
             for (size_t ei = 0; ei < nE; ++ei)
                 for (size_t gi = 0; gi < nG; ++gi)
-                    if (dist(showers[0][ei], showers[1][gi]) < MERGE_RADIUS) {
+                    if (dist(showers[0][ei], showers[1][gi]) < m_merge_radius) {
                         up[root((int)ei)] = root((int)(nE + gi)); linked[ei] = linked[nE + gi] = true;
                     }
             for (size_t k = 0; k < up.size(); ++k) if (linked[k]) group[k] = root((int)k);
@@ -339,14 +370,14 @@ void DIlrecoShower_factory::Process(const std::shared_ptr<const JEvent>& event) 
             m->sigma_t = P[0]->sigma_t;
             for (auto* p : P) {
                 const double w = p->E / E;
-                m->x += w * p->x; m->y += w * p->y; m->z += w * p->z; m->t += w * p->t;   // all times defined: |dt| <= STITCH_DT
+                m->x += w * p->x; m->y += w * p->y; m->z += w * p->z; m->t += w * p->t;   // every linked shower has a time
                 var_E += p->sigma_E * p->sigma_E; var_x += std::pow(w * p->sigma_x, 2);
                 m->sigma_t = std::min(m->sigma_t, p->sigma_t);
                 m->nBlocks += p->nBlocks;
                 m->hits.insert(m->hits.end(), p->hits.begin(), p->hits.end());
             }
             m->sigma_E = std::sqrt(var_E); m->sigma_x = std::sqrt(var_x);
-            if (STITCHING == 2) {
+            if (m_stitching == 2) {
                 // stitching 2: each grid's containment correction counts the other detector as a hole, so the merged
                 // energy is built from the hit energies the showers take: STITCH_CALIB 1 (default) scales each grid's part with
                 // its own scale read at the summed energy; 0 scales the sum once with the grid holding most energy
@@ -369,7 +400,7 @@ void DIlrecoShower_factory::Process(const std::shared_ptr<const JEvent>& event) 
     // ---- isNearBorder by position, with the rules of the default factories (DECALCluster_factory: a crystal cluster
     // touching rows or columns 0 or 39; DFCALShower_factory: a glass shower whose blocks span rows and columns reaching
     // 18-40, the insert region): FLAG_POSITION 1 without stitching, 2 also on the showers stitching left alone
-    if (FLAG_POSITION == 2 || (FLAG_POSITION == 1 && STITCHING != 1 && STITCHING != 2)) {
+    if (FLAG_POSITION == 2 || (FLAG_POSITION == 1 && m_stitching != 1 && m_stitching != 2)) {
         for (int d = 0; d < 2; ++d)
             for (auto* s : showers[d]) {
                 if (s->merged) continue;

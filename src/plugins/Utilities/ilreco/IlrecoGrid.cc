@@ -40,11 +40,19 @@ IlrecoGrid::IlrecoGrid(bool lead_glass, int n_cols, int n_rows, const std::strin
         throw JException("IlrecoGrid: invalid cell mask");
     if (lead_glass) ilreco_lg_config_set_seed_threshold(cfg, seed_gev);
     else ilreco_config_set_seed_threshold(cfg, seed_gev);
-    // the library's second-order two-gamma split of single-peak clusters (off unless split_threshold >= 0): accepted when
+    // the library's second-order two-gamma split of each cluster peak (off unless split_threshold >= 0): accepted when
     // the profile-fit chi2 per degree of freedom improves by more than split_threshold and the pair passes the library's
-    // invariant-mass cut, which uses zcal, the target-to-calorimeter distance
-    if (lead_glass) { ilreco_lg_config_set_zcal(cfg, zcal); ilreco_lg_config_set_split(cfg, split_threshold >= 0); if (split_threshold >= 0) ilreco_lg_config_set_split_threshold(cfg, split_threshold); }
-    else { ilreco_config_set_zcal(cfg, zcal); ilreco_config_set_split(cfg, split_threshold >= 0); if (split_threshold >= 0) ilreco_config_set_split_threshold(cfg, split_threshold); }
+    // invariant-mass cut sqrt(E1*E2)*d > 1.7e-3*zcal, d in cells
+    const bool split = split_threshold >= 0;
+    if (lead_glass) {
+        ilreco_lg_config_set_zcal(cfg, zcal);
+        ilreco_lg_config_set_split(cfg, split);
+        if (split) ilreco_lg_config_set_split_threshold(cfg, split_threshold);
+    } else {
+        ilreco_config_set_zcal(cfg, zcal);
+        ilreco_config_set_split(cfg, split);
+        if (split) ilreco_config_set_split_threshold(cfg, split_threshold);
+    }
     m_config = cfg;
     m_workspace = lead_glass ? (void*)ilreco_lg_workspace_create(cfg) : (void*)ilreco_workspace_create(cfg);
 
