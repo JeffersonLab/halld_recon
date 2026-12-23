@@ -20,7 +20,7 @@ public:
     // lead_glass selects the build (seed scaling); profile_file is the grid's shower profile table (prof_pwo.dat or prof_lg.dat);
     // mask[row * n_cols + col] != 0 where a cell exists
     IlrecoGrid(bool lead_glass, int n_cols, int n_rows, const std::string& profile_file,
-               const std::vector<unsigned char>& mask, double seed_gev);
+               const std::vector<unsigned char>& mask, double seed_gev, double split_threshold = -1, double zcal = 573);
     ~IlrecoGrid();
     IlrecoGrid(const IlrecoGrid&) = delete;
     IlrecoGrid& operator=(const IlrecoGrid&) = delete;
