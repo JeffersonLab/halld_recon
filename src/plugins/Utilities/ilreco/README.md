@@ -192,7 +192,7 @@ detector read 0.38% above the default, 1.2-1.6% when the glass photon is within 
 simulation puts that difference in the default, which reads 2.2% low there while ILRECO is within 0.4% of the true mass.
 Below about 0.6 GeV the glass factor is held constant (the least supported part of the file).
 
-Planned database layout for this file (not loaded yet; tested on a private copy, 2026-12-21):
+Database layout for this file (loaded on 2026-12-23, assignments 839909-839912):
 resource entry `/ECAL/ilreco/calib_data_pk1_v1.txt`; `/ECAL/ilreco/config` in the `mc` variation for all runs with
 `calib_sim_v1`, and in the default variation for runs 132194-132467 and 133526-133606 (the runs with these
 gains in the database) with `calib_data_pk1_v1`. Other runs keep
