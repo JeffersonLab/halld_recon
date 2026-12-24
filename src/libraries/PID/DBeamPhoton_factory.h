@@ -44,6 +44,7 @@ class DBeamPhoton_factory:public JFactoryT<DBeamPhoton>
 		// config. parameters
 		double DELTA_T_DOUBLES_MAX;
 		double DELTA_E_DOUBLES_MAX;
+		bool USE_TDC_ONLY;
 
 		void Set_BeamPhoton(DBeamPhoton* gamma, const DTAGHHit* hit, uint64_t locEventNumber);
 		void Set_BeamPhoton(DBeamPhoton* gamma, const DTAGMHit* hit, uint64_t locEventNumber);

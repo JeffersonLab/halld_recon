@@ -46,7 +46,10 @@ void DBeamPhoton_factory::Init()
     app->SetDefaultParameter("BeamPhoton:DELTA_E_DOUBLES_MAX", DELTA_E_DOUBLES_MAX,
     "Maximum energy difference in GeV between a TAGM-TAGH pair of beam photons"
     " for them to be merged into a single photon");
-
+    USE_TDC_ONLY = false;
+    app->SetDefaultParameter("BeamPhoton:USE_TDC_ONLY", USE_TDC_ONLY,
+    "Add beam photons from low-energy TAGH hits without fADC (tag TDCONLY) to the default beam photons."
+    " The photon flux must be made with the same setting.");
 }
 
 //------------------
@@ -95,6 +98,13 @@ void DBeamPhoton_factory::Process(const std::shared_ptr<const JEvent>& event)
 	Set_BeamPhoton(gamma, tagh_hits[ih], locEventNumber);
         Insert(gamma);
 	   
+    }
+
+    if (USE_TDC_ONLY)
+    {
+        vector<const DBeamPhoton*> tdc_only_photons;
+        event->Get(tdc_only_photons, "TDCONLY");
+        for (auto photon : tdc_only_photons) Insert(new DBeamPhoton(*photon));
     }
 
 	sort(mData.begin(), mData.end(), DBeamPhoton_SortByTime);

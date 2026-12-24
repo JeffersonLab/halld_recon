@@ -182,6 +182,17 @@ void JEventProcessor_PS_flux::Init()
     locTreeBranchRegister.Register_FundamentalArray<Double_t>("TAGHtime", "NumTAGHhits", locNumTAGHhits);
     locTreeBranchRegister.Register_FundamentalArray<Int_t>("TAGHcounter", "NumTAGHhits", locNumTAGHhits);
 
+    // photons from TAGH hits without fADC, in branches of their own
+    TDC_ONLY = false;
+    GetApplication()->SetDefaultParameter("PS_FLUX:TDC_ONLY", TDC_ONLY,
+	"Add branches with the TAGH hits without fADC (DBeamPhoton tag TDCONLY), needed for the flux with BeamPhoton:USE_TDC_ONLY");
+    if(TDC_ONLY) {
+	    locTreeBranchRegister.Register_Single<Int_t>("NumTAGHTDConlyhits");
+	    locTreeBranchRegister.Register_FundamentalArray<Double_t>("TAGHTDConlyenergy", "NumTAGHTDConlyhits", locNumTAGHhits);
+	    locTreeBranchRegister.Register_FundamentalArray<Double_t>("TAGHTDConlytime", "NumTAGHTDConlyhits", locNumTAGHhits);
+	    locTreeBranchRegister.Register_FundamentalArray<Int_t>("TAGHTDConlycounter", "NumTAGHTDConlyhits", locNumTAGHhits);
+    }
+
     //REGISTER BRANCHES
     dTreeInterface->Create_Branches(locTreeBranchRegister);
 
@@ -297,6 +308,8 @@ void JEventProcessor_PS_flux::Process(const std::shared_ptr<const JEvent>& event
     // tagger hits
     vector<const DBeamPhoton*> beamPhotons;
     event->Get(beamPhotons);
+    vector<const DBeamPhoton*> tdcOnlyPhotons;
+    if(TDC_ONLY) event->Get(tdcOnlyPhotons, "TDCONLY");
 
     // extract the PS geometry
     vector<const DPSGeometry*> psGeomVect;
@@ -386,11 +399,26 @@ void JEventProcessor_PS_flux::Process(const std::shared_ptr<const JEvent>& event
 	    int locTAGMhits = 0;
 	    int locTAGHhits = 0;
 
+	    // TAGH hits without fADC
+	    if(TDC_ONLY) {
+		    int itdconly = 0;
+		    for(auto photon : tdcOnlyPhotons) {
+			    if(fabs(clhit->t-photon->time()) > 10.*dBeamBunchPeriod || fabs(E_pair-photon->energy()) > 4.0)
+				    continue;
+			    dTreeFillData.Fill_Array<Double_t>("TAGHTDConlyenergy", photon->energy(), itdconly);
+			    dTreeFillData.Fill_Array<Double_t>("TAGHTDConlytime", photon->time(), itdconly);
+			    dTreeFillData.Fill_Array<Int_t>("TAGHTDConlycounter", photon->dCounter, itdconly);
+			    itdconly++;
+		    }
+		    dTreeFillData.Fill_Single<Int_t>("NumTAGHTDConlyhits", itdconly);
+	    }
+
 	    // PSC,PS,TAGH coincidences
 	    for(unsigned int i=0; i < beamPhotons.size(); i++) {
 	        const DTAGHHit* tag;
 		beamPhotons[i]->GetSingle(tag);
 		if(!tag) continue;
+		if(beamPhotons[i]->dIsTDCOnly) continue; // in branches of their own
 		
 		// loose cuts on matching
 		double Ediff = E_pair-tag->E;

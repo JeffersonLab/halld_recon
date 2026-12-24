@@ -60,6 +60,10 @@ DEventWriterREST::DEventWriterREST(const std::shared_ptr<const JEvent>& locEvent
 	REST_WRITE_CCAL_SHOWERS = true;
 	app->SetDefaultParameter("REST:WRITE_CCAL_SHOWERS", REST_WRITE_CCAL_SHOWERS);
 
+	REST_WRITE_TDC_ONLY_TAGH = false;
+	app->SetDefaultParameter("REST:WRITE_TDC_ONLY_TAGH", REST_WRITE_TDC_ONLY_TAGH,
+		"Save beam photons from TAGH hits without fADC, under the jtag TDCONLY. Readers ignore them unless BeamPhoton:USE_TDC_ONLY is set.");
+
 	ADD_FCAL_DATA_FOR_CPP=false;
 	app->SetDefaultParameter("PID:ADD_FCAL_DATA_FOR_CPP",ADD_FCAL_DATA_FOR_CPP);
 
@@ -88,6 +92,10 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 
 	std::vector<const DBeamPhoton*> locBeamPhotons_TAGGEDMCGEN;
 	locEventLoop->Get(locBeamPhotons_TAGGEDMCGEN, "TAGGEDMCGEN");
+
+	std::vector<const DBeamPhoton*> locBeamPhotons_TDCONLY;
+	if(REST_WRITE_TDC_ONLY_TAGH)
+		locEventLoop->Get(locBeamPhotons_TDCONLY, "TDCONLY");
 
 	std::vector<const DFCALShower*> fcalshowers;
 	locEventLoop->Get(fcalshowers);
@@ -218,6 +226,8 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 	// push any DBeamPhoton objects to the output record
 	for(size_t loc_i = 0; loc_i < locBeamPhotons.size(); ++loc_i)
 	{
+		if(locBeamPhotons[loc_i]->dIsTDCOnly)
+			continue; // only saved under their own jtag, below, so that they can always be told apart
 		if(locBeamPhotons[loc_i]->dSystem == SYS_TAGM)
 		{
 			hddm_r::TagmBeamPhotonList locTagmBeamPhotonList = res().addTagmBeamPhotons(1);
@@ -234,6 +244,15 @@ bool DEventWriterREST::Write_RESTEvent(const std::shared_ptr<const JEvent>& locE
 			hddm_r::TaghChannelList locTaghChannelList = locTaghBeamPhotonList().addTaghChannels(1);
 			locTaghChannelList().setCounter(locBeamPhotons[loc_i]->dCounter);
 		}
+	}
+	for(auto locPhoton : locBeamPhotons_TDCONLY)
+	{
+		hddm_r::TaghBeamPhotonList locTaghBeamPhotonList = res().addTaghBeamPhotons(1);
+		locTaghBeamPhotonList().setJtag("TDCONLY");
+		locTaghBeamPhotonList().setT(locPhoton->time());
+		locTaghBeamPhotonList().setE(locPhoton->energy());
+		hddm_r::TaghChannelList locTaghChannelList = locTaghBeamPhotonList().addTaghChannels(1);
+		locTaghChannelList().setCounter(locPhoton->dCounter);
 	}
 	for(size_t loc_i = 0; loc_i < locBeamPhotons_TAGGEDMCGEN.size(); ++loc_i)
 	{

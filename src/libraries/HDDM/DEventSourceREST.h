@@ -124,6 +124,7 @@ class DEventSourceREST:public JEventSource
 	bool USE_CCDB_FCAL_COVARIANCE;
 	
 	bool PRUNE_DUPLICATE_TRACKS;
+	bool USE_TDC_ONLY_TAGH;
 	bool RECO_DIRC_CALC_LUT;
 	int dDIRCMaxChannels;
 	enum dirc_status_state {GOOD, BAD, NOISY};
