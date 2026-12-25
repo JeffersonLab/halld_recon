@@ -532,7 +532,7 @@ bool DCutAction_BDTSignalCombo::Perform_Action(const std::shared_ptr<const JEven
 					{
 						//these particles are not constrained: check their parent step instead
 						locSearchStepIndex = DAnalysis::Get_InitialParticleDecayFromIndices(Get_Reaction(), locSearchStepIndex).first;
-						locReactionStep = Get_Reaction()->Get_ReactionStep(locSearchStepIndex);
+						locParentSearchReactionStep = Get_Reaction()->Get_ReactionStep(locSearchStepIndex);
 						continue;
 					}
 					if(locInitPID != Gamma)
@@ -565,7 +565,7 @@ bool DCutAction_BDTSignalCombo::Perform_Action(const std::shared_ptr<const JEven
 				//HOWEVER, we need to determine whether the PARENT decayed from the correct particle (and on(back)wards until the production step)
 				locParentID = locMCThrownParent->parentid;
 				locSearchStepIndex = DAnalysis::Get_InitialParticleDecayFromIndices(Get_Reaction(), locSearchStepIndex).first;
-				locReactionStep = Get_Reaction()->Get_ReactionStep(locSearchStepIndex);
+				locParentSearchReactionStep = Get_Reaction()->Get_ReactionStep(locSearchStepIndex);
 			}
 			while(true);
 		}
