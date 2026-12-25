@@ -296,6 +296,13 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
   		// calculate time shifts
   		//cerr << "opening " << REFERENCE_FILE_NAME << endl;
   		auto ref_file = new TFile(REFERENCE_FILE_NAME.c_str());
+  		if(ref_file->IsZombie()) {
+  			cerr << "FCAL_LED_shifts: cannot open reference file " << REFERENCE_FILE_NAME
+  				<< ", no offsets file written for run " << m_runnumber << endl;
+  			delete ref_file;
+  			lockService->RootUnLock(); //RELEASE ROOT LOCK
+  			return;
+  		}
 	
 		ofstream outf(Form("fcal_adc_offsets_r%i.txt", m_runnumber));	
 		
@@ -316,12 +323,14 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 			// reference time
             double max = ref_hist->GetBinCenter(ref_hist->GetMaximumBin());
             TFitResultPtr ref_fr = ref_hist->Fit(fgaus, "SQ", "", max - 2.5, max + 2.5);
+            if(ref_fr.Get() == NULL) continue;  // no fit result, e.g. empty histogram
 			double reference_time = ref_fr->Parameter(1);
 
             if(m_crateTimes.find(crate) == m_crateTimes.end()) continue;
 
             max = m_crateTimes[crate]->GetBinCenter(m_crateTimes[crate]->GetMaximumBin());
             TFitResultPtr fr = m_crateTimes[crate]->Fit(fgaus, "SQ", "", max - 2.5, max + 2.5);
+            if(fr.Get() == NULL) continue;
 	  		double time = fr->Parameter(1);
 		
 			double adc_shift = CalcADCShift(reference_time, time);
@@ -346,10 +355,12 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 			// reference time
             double max = ref_hist->GetBinCenter(ref_hist->GetMaximumBin());
             TFitResultPtr ref_fr = ref_hist->Fit(fgaus, "SQ", "", max - 2.5, max + 2.5);
+            if(ref_fr.Get() == NULL) continue;  // no fit result, e.g. empty histogram
 			double reference_time = ref_fr->Parameter(1);
 
             max = slotTimeEntry.second->GetBinCenter(slotTimeEntry.second->GetMaximumBin());
             TFitResultPtr fr = slotTimeEntry.second->Fit(fgaus, "SQ", "", max - 2.5, max + 2.5);
+            if(fr.Get() == NULL) continue;
 	  		double time = fr->Parameter(1);
 		
 			double adc_shift = CalcADCShift(reference_time, time);
@@ -371,8 +382,17 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
   			channel_info.det_sys = DTranslationTable::FCAL;
   			channel_info.fcal.row = row;
   			channel_info.fcal.col = col;
-  			auto daq_index = m_ttab->GetDAQIndex(channel_info);
-  			pair<uint32_t,uint32_t> crate_slot(daq_index.rocid,daq_index.slot);
+  			// channels without a translation table entry (e.g. blocks replaced by the ECAL) keep their old offset
+  			pair<uint32_t,uint32_t> crate_slot(0,0);
+  			bool in_ttab = true;
+  			try {
+  				auto daq_index = m_ttab->GetDAQIndex(channel_info);
+  				crate_slot = make_pair(daq_index.rocid,daq_index.slot);
+  			} catch(const JException &e) {
+  				in_ttab = false;
+  				cout << "channel " << i << " (row " << row << ", column " << col
+  					<< ") not in translation table, keeping old offset" << endl;
+  			}
 			
     		//m_channelTimes.push_back( (new TH1I(Form("channel_times_%i",i),Form("Hit Times for Channel %i",i),50,60.,110.)) );
 
@@ -381,14 +401,19 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 			// 2) if the whole slot has shifted, use this value
 			// 3) use the individual channel
 			double adc_shift = 0.;
-			if(static_cast<int>(crate_shifts[daq_index.rocid]) != 0) {
-				adc_shift = crate_shifts[daq_index.rocid];
+			if(!in_ttab) {
+				adc_shift = 0.;
+			} else if(static_cast<int>(crate_shifts[crate_slot.first]) != 0) {
+				adc_shift = crate_shifts[crate_slot.first];
 			} else if(static_cast<int>(slot_shifts[crate_slot]) != 0) {
 				adc_shift = slot_shifts[crate_slot];
 			} else {
 				auto ref_hist = (TH1I*)ref_file->Get(Form("FCAL_LED_shifts/channel_times_%i",i));
                 if(ref_hist == NULL) {
-                    cout << "skipping channel " << i << " ..." <<endl;
+                    // still write a row, so that the offsets file keeps one row per channel
+                    cout << "no reference for channel " << i << ", keeping old offset" <<endl;
+                    m_fadcShifts->Fill(col,row,0.);
+                    outf << old_ADCoffsets[i] << endl;
                     continue;
                 }
 
@@ -421,10 +446,18 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 
   	}
   	
-  	if(CALC_NEW_CONSTANTS_LED) {
+  	// both modes write the same file, so beam mode takes precedence (LED mode is on by default)
+  	if(CALC_NEW_CONSTANTS_LED && !CALC_NEW_CONSTANTS_BEAM) {
   		// calculate time shifts
   		//cerr << "opening " << REFERENCE_FILE_NAME << endl;
   		auto ref_file = new TFile(REFERENCE_FILE_NAME.c_str());
+  		if(ref_file->IsZombie()) {
+  			cerr << "FCAL_LED_shifts: cannot open reference file " << REFERENCE_FILE_NAME
+  				<< ", no offsets file written for run " << m_runnumber << endl;
+  			delete ref_file;
+  			lockService->RootUnLock(); //RELEASE ROOT LOCK
+  			return;
+  		}
 	
 		ofstream outf(Form("fcal_adc_offsets_r%i.txt", m_runnumber));	
 		
@@ -434,6 +467,10 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 	  		uint32_t crate = firstCrate + i;
 	  		
 	  		auto ref_hist = (TH1I*)ref_file->Get(Form("FCAL_LED_shifts/crate_times_%i",crate));
+			if(ref_hist == NULL) {
+				cout << "skipping crate " << crate << " ..." <<endl;
+				continue;
+			}
 			// reference time
 			double reference_time = ref_hist->GetMean();
 	  		double time =  m_crateTimes[crate]->GetMean();
@@ -452,6 +489,10 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 	  		uint32_t slot = slotTimeEntry.first.second;
 	  		
 	  		auto ref_hist = (TH1I*)ref_file->Get(Form("FCAL_LED_shifts/slot_times_c%i_s%i",crate,slot));
+			if(ref_hist == NULL) {
+				cout << "skipping crate " << crate << " slot " << slot << " ..." <<endl;
+				continue;
+			}
 			// reference time
 			double reference_time = ref_hist->GetMean();
 	  		double time =  slotTimeEntry.second->GetMean();
@@ -475,8 +516,17 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
   			channel_info.det_sys = DTranslationTable::FCAL;
   			channel_info.fcal.row = row;
   			channel_info.fcal.col = col;
-  			auto daq_index = m_ttab->GetDAQIndex(channel_info);
-  			pair<uint32_t,uint32_t> crate_slot(daq_index.rocid,daq_index.slot);
+  			// channels without a translation table entry (e.g. blocks replaced by the ECAL) keep their old offset
+  			pair<uint32_t,uint32_t> crate_slot(0,0);
+  			bool in_ttab = true;
+  			try {
+  				auto daq_index = m_ttab->GetDAQIndex(channel_info);
+  				crate_slot = make_pair(daq_index.rocid,daq_index.slot);
+  			} catch(const JException &e) {
+  				in_ttab = false;
+  				cout << "channel " << i << " (row " << row << ", column " << col
+  					<< ") not in translation table, keeping old offset" << endl;
+  			}
 			
     		//m_channelTimes.push_back( (new TH1I(Form("channel_times_%i",i),Form("Hit Times for Channel %i",i),50,60.,110.)) );
 
@@ -485,16 +535,22 @@ void JEventProcessor_FCAL_LED_shifts::EndRun()
 			// 2) if the whole slot has shifted, use this value
 			// 3) use the individual channel
 			double adc_shift = 0.;
-			if(static_cast<int>(crate_shifts[daq_index.rocid]) != 0) {
-				adc_shift = crate_shifts[daq_index.rocid];
+			if(!in_ttab) {
+				adc_shift = 0.;
+			} else if(static_cast<int>(crate_shifts[crate_slot.first]) != 0) {
+				adc_shift = crate_shifts[crate_slot.first];
 			} else if(static_cast<int>(slot_shifts[crate_slot]) != 0) {
 				adc_shift = slot_shifts[crate_slot];
 			} else {
 				auto ref_hist = (TH1I*)ref_file->Get(Form("FCAL_LED_shifts/channel_times_%i",i));
-				// reference time
-				double reference_time = ref_hist->GetMean();
-	  			double time = m_channelTimes[i]->GetMean();
-	  			adc_shift = CalcADCShift(reference_time, time);
+				if(ref_hist == NULL) {
+					cout << "no reference for channel " << i << ", keeping old offset" <<endl;
+				} else {
+					// reference time
+					double reference_time = ref_hist->GetMean();
+					double time = m_channelTimes[i]->GetMean();
+					adc_shift = CalcADCShift(reference_time, time);
+				}
 			}
 			
 			// histogram the results for monitoring purposes
