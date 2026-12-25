@@ -33,6 +33,7 @@ private:
 
     DBeamCurrent_factory *dBeamCurrentFactory;
     double dBeamBunchPeriod;
+    bool TDC_ONLY;
     double t_start;
     double t_end;
     double t_fiducial;

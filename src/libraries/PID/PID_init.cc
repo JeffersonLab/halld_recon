@@ -4,6 +4,7 @@
 #include "DBeamPhoton_factory_TRUTH.h"
 #include "DBeamPhoton_factory_TAGGEDMCGEN.h"
 #include "DBeamPhoton_factory_MCGEN.h"
+#include "DBeamPhoton_factory_TDCOnly.h"
 #include "DParticleID_factory.h"
 #include "DParticleID_factory_PID1.h"
 #include "DChargedTrack_factory.h"
@@ -40,6 +41,7 @@ void PID_init(JFactorySet *factorySet)
 	factorySet->Add(new DBeamPhoton_factory_TRUTH);
 	factorySet->Add(new DBeamPhoton_factory_TAGGEDMCGEN);
 	factorySet->Add(new DBeamPhoton_factory_MCGEN);
+	factorySet->Add(new DBeamPhoton_factory_TDCOnly);
 	factorySet->Add(new DParticleID_factory);
 	factorySet->Add(new DParticleID_factory_PID1);
 	factorySet->Add(new DChargedTrack_factory);

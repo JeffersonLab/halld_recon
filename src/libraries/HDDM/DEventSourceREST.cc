@@ -55,6 +55,11 @@ DEventSourceREST::DEventSourceREST(std::string source_name, JApplication* app)
    app->SetDefaultParameter("REST:PRUNE_DUPLICATE_TRACKS", PRUNE_DUPLICATE_TRACKS,
    								"Turn on/off cleaning up multiple tracks with the same hypothesis from the same candidate. Set to \"0\" to turn off (it's on by default)");
 
+   USE_TDC_ONLY_TAGH = false;
+   app->SetDefaultParameter("BeamPhoton:USE_TDC_ONLY", USE_TDC_ONLY_TAGH,
+    "Add beam photons from low-energy TAGH hits without fADC (tag TDCONLY) to the default beam photons."
+    " The photon flux must be made with the same setting.");
+
    RECO_DIRC_CALC_LUT = true;
    app->SetDefaultParameter("REST:DIRC_CALC_LUT", RECO_DIRC_CALC_LUT, "Turn on/off DIRC LUT reconstruction");
 
@@ -710,7 +715,9 @@ bool DEventSourceREST::Extract_DBeamPhoton(hddm_r::HDDM *record,
    hddm_r::TaghBeamPhotonList::iterator locTAGHiter;
    for(locTAGHiter = locTaghBeamPhotonList.begin(); locTAGHiter != locTaghBeamPhotonList.end(); ++locTAGHiter)
    {
-      if (locTAGHiter->getJtag() != tag)
+      // photons from TAGH hits without fADC have their own jtag, and are added to the default photons on request
+      bool locIsTDCOnly = (locTAGHiter->getJtag() == "TDCONLY");
+      if (locTAGHiter->getJtag() != tag && !(tag == "" && locIsTDCOnly && USE_TDC_ONLY_TAGH))
          continue;
 
 		// load the counter number (if it exists) and set the energy based on the counter
@@ -762,6 +769,7 @@ bool DEventSourceREST::Extract_DBeamPhoton(hddm_r::HDDM *record,
 		gamma->setTime(locTAGHiter->getT());
 		gamma->dSystem = SYS_TAGH;
 		gamma->dCounter = counter;
+		gamma->dIsTDCOnly = locIsTDCOnly;
 
 	      auto locCovarianceMatrix = dResourcePool_TMatrixFSym->Get_SharedResource();
 	      locCovarianceMatrix->ResizeTo(7, 7);

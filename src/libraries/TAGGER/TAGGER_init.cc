@@ -17,6 +17,7 @@
 #include "DTAGMHit_factory_Calib.h"
 #include "DTAGHHit_factory.h"
 #include "DTAGHHit_factory_Calib.h"
+#include "DTAGHHit_factory_TDCOnly.h"
 
 
 void TAGGER_init(JFactorySet *factorySet)
@@ -30,6 +31,7 @@ void TAGGER_init(JFactorySet *factorySet)
   factorySet->Add(new DTAGMHit_factory_Calib());
   factorySet->Add(new DTAGHHit_factory());
   factorySet->Add(new DTAGHHit_factory_Calib());
+  factorySet->Add(new DTAGHHit_factory_TDCOnly());
   factorySet->Add(new JFactoryT<DTAGMHit>("TRUTH"));
   factorySet->Add(new JFactoryT<DTAGHHit>("TRUTH"));
   factorySet->Add(new DTAGMGeometry_factory());

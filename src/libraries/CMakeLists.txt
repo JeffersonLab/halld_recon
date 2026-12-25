@@ -426,6 +426,8 @@ set(HALLD_RECON_SOURCES
         PID/DBeamPhoton_factory.h
         PID/DBeamPhoton_factory_MCGEN.cc
         PID/DBeamPhoton_factory_MCGEN.h
+        PID/DBeamPhoton_factory_TDCOnly.cc
+        PID/DBeamPhoton_factory_TDCOnly.h
         PID/DBeamPhoton_factory_TAGGEDMCGEN.cc
         PID/DBeamPhoton_factory_TAGGEDMCGEN.h
         PID/DBeamPhoton_factory_TRUTH.cc
@@ -547,6 +549,8 @@ set(HALLD_RECON_SOURCES
         TAGGER/DTAGHHit_factory.h
         TAGGER/DTAGHHit_factory_Calib.cc
         TAGGER/DTAGHHit_factory_Calib.h
+        TAGGER/DTAGHHit_factory_TDCOnly.cc
+        TAGGER/DTAGHHit_factory_TDCOnly.h
         TAGGER/DTAGHTDCDigiHit.h
         TAGGER/DTAGMDigiHit.h
         TAGGER/DTAGMTDCDigiHit.h
