@@ -946,7 +946,8 @@ void DEventWriterROOT::Create_Branches_Combo(DTreeBranchRegister& locBranchRegis
 		//initial particle
 		Particle_t locInitialPID = locReactionStep->Get_InitialPID();
 		//should check to make sure the beam particle isn't missing...
-		if((loc_i == 0) && (locReactionStep->Get_InitialPID() != UnknownParticle))
+		//a beam only if the reaction has one, as for the beam array above: an open-ended step 0 (e.g. Lambda -> p pi-) is a decaying particle
+		if((loc_i == 0) && DAnalysis::Get_IsFirstStepBeam(locReaction))
 			Create_Branches_BeamComboParticle(locBranchRegister, locInitialPID, locKinFitType);
 		else //decaying
 		{
