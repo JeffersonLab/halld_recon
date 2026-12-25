@@ -1,5 +1,6 @@
 #include "DKinFitter.h"
 #include "DKinFitUtils.h"
+#include <algorithm>
 
 //MAGNETIC FIELD
 	//If the particle is charged, the magnetic field is taken into account if a common vertex is simultaneously kinematically fit
@@ -901,7 +902,13 @@ bool DKinFitter::Calc_dS(void)
 		return false; // matrix is not invertible
 	}
 	dS_Inverse = dS;
-	dS_Inverse.Invert();
+	//TMatrixTSym::Invert() leaves the matrix as it is when the inversion fails (pivot below tolerance after the
+	//determinant check passed): invert as TMatrixTSym::Invert does (TDecompLU::InvertLU on a copy, elements copied
+	//back), but keep the status InvertLU reports
+	TMatrixD locInverse_S(dS);
+	bool locInvertedFlag = TDecompLU::InvertLU(locInverse_S, dS_Inverse.GetTol(), nullptr);
+	if(locInvertedFlag)
+		std::copy(locInverse_S.GetMatrixArray(), locInverse_S.GetMatrixArray() + locInverse_S.GetNoElements(), dS_Inverse.GetMatrixArray());
 	if(dDebugLevel > 20)
 	{
 		dKinFitUtils->Get_DebugStream() << "DKinFitter: dS_Inverse: " << endl;
@@ -912,6 +919,12 @@ bool DKinFitter::Calc_dS(void)
 	dS.SetTol(2.22044604925031308e-16);
 	dS_Inverse.SetTol(2.22044604925031308e-16);
 
+	if(!locInvertedFlag)
+	{
+		if(dDebugLevel > 10)
+			dKinFitUtils->Get_DebugStream() << "DKinFitter: dS inversion failed.  Returning false." << endl;
+		return false; // matrix is not invertible
+	}
 	return true;
 }
 
