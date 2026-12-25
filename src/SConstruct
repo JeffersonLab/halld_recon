@@ -145,6 +145,10 @@ SConscript(dirs=program_subdirs, variant_dir=".%s/programs" % (osname), exports=
 program_subdirs = ['plugins']
 SConscript(dirs=program_subdirs, variant_dir=".%s/plugins" % (osname), exports='env osname', duplicate=0)
 
+# build and run the unit tests, only when asked for: "scons tests" or "scons check"
+if 'tests' in COMMAND_LINE_TARGETS or 'check' in COMMAND_LINE_TARGETS:
+	SConscript('tests/unit/SConscript', variant_dir=".%s/tests/unit" % (osname), exports='env osname', duplicate=0)
+
 # Make install target
 env.Alias('install', installdir)
 

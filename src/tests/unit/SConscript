@@ -1,0 +1,25 @@
+# Unit tests of halld_recon (Catch2 v2 from JANA2, no new dependency).
+#   scons tests    builds the test program
+#   scons check    builds and runs it; the build fails if a test fails
+
+import os
+import sbms
+
+Import('env osname')
+
+tenv = env.Clone()
+jana_home = os.getenv('JANA_HOME', '/no/default/jana/path')
+tenv.AppendUnique(CPPPATH = ['#libraries/include', '#libraries/HDGEOMETRY', os.path.join(jana_home, 'include')])
+sbms.AddROOT(tenv)
+sbms.AddJANA(tenv)
+
+# Library sources under test that need no calibration database, geometry or map file
+library_sources = ['HDGEOMETRY/DMagneticFieldMapConst.cc', 'HDGEOMETRY/DMagneticFieldMapNoField.cc']
+library_objects = [tenv.Object(target = 'lib_' + os.path.basename(s).replace('.cc', ''), source = '#libraries/' + s)
+                   for s in library_sources]
+
+tests = tenv.Program(target = 'halld_recon_unit_tests', source = tenv.Glob('*.cc') + library_objects)
+tenv.Alias('tests', tests)
+
+check = tenv.Alias('check', tests, tests[0].abspath)
+tenv.AlwaysBuild(check)

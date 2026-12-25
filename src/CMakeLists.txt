@@ -69,3 +69,9 @@ target_link_libraries(xstream ${ZLIB_LIBRARIES} ${BZIP2_LIBRARIES})
 add_subdirectory(libraries)
 add_subdirectory(programs)
 add_subdirectory(plugins)
+
+# Unit tests: on by default (BUILD_TESTING from CTest), off with -DBUILD_TESTING=OFF
+include(CTest)
+if (BUILD_TESTING)
+    add_subdirectory(tests/unit)
+endif()
