@@ -119,10 +119,13 @@ void JEventProcessor_FCALpulsepeak::Process(const std::shared_ptr<const JEvent>&
         int m_chan = fcalGeom.channel( dHit.row, dHit.column );
         //uint32_t m_time = dHit.pulse_time;
         uint32_t m_peak = dHit.pulse_peak;
-        uint32_t m_pedestal = dHit.pedestal;
+        if( !fcalGeom.isBlockActive( dHit.row, dHit.column ) ) continue;
         //uint32_t m_integral = dHit.pulse_integral;
         
-        if (m_peak > 0 && m_pedestal > 95){
+        // There used to be a cut here, dHit.pedestal > 95, probably meant to reject pulses with a missing
+        // or low pedestal (nominal value about 100 per sample). It had almost no effect because dHit.pedestal
+        // is a sum over nsamples_pedestal samples (about 400), so it was removed.
+        if (m_peak > 0){
             
             pulsepeak[m_chan]->Fill(m_peak); 
             

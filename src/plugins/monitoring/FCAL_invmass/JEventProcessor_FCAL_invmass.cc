@@ -153,7 +153,7 @@ void JEventProcessor_FCAL_invmass::Process(const std::shared_ptr<const JEvent> &
 	DVector3 pos,mom;
 
 	for (unsigned int i=0; i < locTrackTimeBased.size() ; ++i){
-		if(locTrackTimeBased[i]->extrapolations.size() < SYS_FCAL ) continue;
+		if(locTrackTimeBased[i]->extrapolations.count(SYS_FCAL) == 0) continue;
 		vector<DTrackFitter::Extrapolation_t>extrapolations=locTrackTimeBased[i]->extrapolations.at(SYS_FCAL);
 		if (extrapolations.size()>0){
 			for (unsigned int j=0; j< locFCALShowers.size(); ++j){

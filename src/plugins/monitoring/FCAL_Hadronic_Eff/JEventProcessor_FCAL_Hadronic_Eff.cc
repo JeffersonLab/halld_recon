@@ -196,7 +196,10 @@ void JEventProcessor_FCAL_Hadronic_Eff::Process(const std::shared_ptr<const JEve
 		//Predict FCAL Surface Hit Location
 		DVector3 locProjectedFCALIntersection;
 		unsigned int locProjectedFCALRow = 0, locProjectedFCALColumn = 0;
-		vector<DTrackFitter::Extrapolation_t>extrapolations=locTrackTimeBased->extrapolations.at(SYS_FCAL);
+		// REST tracks carry only the extrapolations that were written; a track without an FCAL entry is skipped
+		auto fcal_extrapolations=locTrackTimeBased->extrapolations.find(SYS_FCAL);
+		if(fcal_extrapolations==locTrackTimeBased->extrapolations.end()) continue;
+		vector<DTrackFitter::Extrapolation_t>extrapolations=fcal_extrapolations->second;
 		if(!locParticleID->PredictFCALHit(extrapolations, locProjectedFCALRow, locProjectedFCALColumn, &locProjectedFCALIntersection))
 		{
 			if(locTrackTimeBased->momentum().Theta()*180.0/TMath::Pi() > dMaxFCALThetaCut)

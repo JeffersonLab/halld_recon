@@ -74,8 +74,10 @@ void JEventProcessor_FCALpedestals::Init()
   gDirectory->mkdir("FCAL_pedestals")->cd();
   
   
+  // The pedestal per sample comes in steps of 0.25 (a sum over 4 samples), so use bins
+  // of that width, centered on the allowed values.
   for (int i = 0; i < nChan; ++i) {
-    pedestal[i] = new TH1I(Form("pedestal_%i",i),Form("Pedestal for Channel %i",i),500,90,120);
+    pedestal[i] = new TH1I(Form("pedestal_%i",i),Form("Pedestal for Channel %i",i),120,89.875,119.875);
   }
 
   main->cd();
@@ -140,7 +142,7 @@ void JEventProcessor_FCALpedestals::Process(const std::shared_ptr<const JEvent> 
     m_c = dHit.column ;   
     if( !fcalGeom.isBlockActive( m_r, m_c ) ) continue;
     m_chan = fcalGeom.channel( dHit.row, dHit.column );
-    m_pedestal = dHit.pedestal / dHit.nsamples_pedestal;
+    m_pedestal = (float)dHit.pedestal / (float)dHit.nsamples_pedestal;
 
     if( m_pedestal > 0 ) {
       pedestal[m_chan]->Fill(m_pedestal); 

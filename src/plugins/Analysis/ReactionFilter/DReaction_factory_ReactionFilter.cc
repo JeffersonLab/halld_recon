@@ -10,6 +10,7 @@
  * Reaction Form 2: DecayPID_TargetPID__FS1PID_FS2PID_FS3PID
  * Reaction Form 3: DecayPID__FS1PID_FS2PID_FS3PID
  * To distinguish between forms 1 & 2: If first step, form 1 is assumed
+ * The first step (Reaction<N>=...) must have a beam and a target (form 1): a first step of form 3 is reported and the job stops
  *
  * PID: Geant PID
  * parentheses around any means missing, UnknownParticle means inclusive
@@ -110,6 +111,13 @@ void DReaction_factory_ReactionFilter::Set_Flags(DReaction* locReaction, string 
 		auto locThisFlagString = (locUnderscoreIndex != string::npos) ? locRemainingFlagString.substr(0, locUnderscoreIndex) : locRemainingFlagString;
 
 		//Get the type char
+		if(locThisFlagString.empty()) //e.g. doubled underscore
+		{
+			if(locUnderscoreIndex == string::npos)
+				break;
+			locRemainingFlagString = locRemainingFlagString.substr(locUnderscoreIndex + 1);
+			continue;
+		}
 		auto locFlagTypeChar = locThisFlagString[0];
 
 		//Get the value
@@ -121,6 +129,7 @@ void DReaction_factory_ReactionFilter::Set_Flags(DReaction* locReaction, string 
 			cout << "BUILDING DREACTION, FLAG " << locThisFlagString << " NOT RECOGNIZED." << endl;
 			if(locUnderscoreIndex == string::npos)
 				break;
+			locRemainingFlagString = locRemainingFlagString.substr(locUnderscoreIndex + 1);
 			continue;
 		}
 
@@ -330,6 +339,17 @@ vector<DReaction*> DReaction_factory_ReactionFilter::Create_Reactions(const map<
 		auto locReaction = new DReaction(locReactionName);
 		auto locPrimaryStep = Create_ReactionStep(locFirstStepTuple);
 		locReaction->Add_ReactionStep(locPrimaryStep);
+
+		//a first step without beam and target (form 3, e.g. 18__14_9) is not supported: the analysis actions and the kinematic fit
+		//read the beam of step 0. report it and stop the job
+		if(!DAnalysis::Get_IsFirstStepBeam(locReaction))
+		{
+			string locMessage = string("ReactionFilter: reaction ") + locReactionName + " (" + locFirstStepString + ") has no beam and target in its first step."
+				+ " ReactionFilter supports only reactions of the form BeamPID_TargetPID__FS1PID_FS2PID... (e.g. 1_14__14_8_9). Stopping.";
+			JException locException(locMessage);
+			locException.show_stacktrace = false; //the message says it all
+			throw locException;
+		}
 
 		//create following steps
 		Create_Steps(locReaction, locPrimaryStep, locDecayStepTuples);
