@@ -1364,6 +1364,7 @@ void DEventWriterROOT::Fill_DataTree(const std::shared_ptr<const JEvent>& locEve
 	{
 		locChargedTrackHypotheses = Get_ChargedHypotheses(locEvent);
 		locNeutralParticleHypotheses = Get_NeutralHypotheses(locEvent, locReactionPIDs);
+		Add_MissingUsedNeutralHypos(locReaction, locParticleCombos, locNeutralParticleHypotheses);
 	}
 	else
 	{
@@ -1649,7 +1650,6 @@ vector<const DNeutralParticleHypothesis*> DEventWriterROOT::Get_NeutralHypothese
 
 	//get used showers
 	set<pair<const DNeutralShower*, Particle_t> > locUsedNeutralShowers;
-	map<pair<const DNeutralShower*, Particle_t>, const DNeutralParticleHypothesis*> locUsedHypos; //the combo's own hypothesis of each used pair
 	for(auto& locCombo : locParticleCombos)
 	{
 		auto locNeutralParticles = locCombo->Get_FinalParticles_Measured(locReaction, d_Neutral);
@@ -1658,7 +1658,6 @@ vector<const DNeutralParticleHypothesis*> DEventWriterROOT::Get_NeutralHypothese
 			const DNeutralShower* locNeutralShower = static_cast<const DNeutralParticleHypothesis*>(locParticle)->Get_NeutralShower();
 			pair<const DNeutralShower*, Particle_t> locShowerPair(locNeutralShower, locParticle->PID());
 			locUsedNeutralShowers.insert(locShowerPair);
-			locUsedHypos.emplace(locShowerPair, static_cast<const DNeutralParticleHypothesis*>(locParticle));
 		}
 	}
 
@@ -1673,18 +1672,28 @@ vector<const DNeutralParticleHypothesis*> DEventWriterROOT::Get_NeutralHypothese
 			++locIterator;
 	}
 
+	Add_MissingUsedNeutralHypos(locReaction, locParticleCombos, locAllHypos);
+	return locAllHypos;
+}
+
+void DEventWriterROOT::Add_MissingUsedNeutralHypos(const DReaction* locReaction, const deque<const DParticleCombo*>& locParticleCombos, vector<const DNeutralParticleHypothesis*>& locNeutralHypos) const
+{
 	//a used (shower, PID) pair that no DNeutralParticle:Combo hypothesis has (e.g. the hypothesis of the event RF bunch was not made,
 	//while the combo made its own): save the combo's hypothesis, else the combo's neutral index has no entry in the array
+	//needed whether or not the unused hypotheses are saved
 	set<pair<const DNeutralShower*, Particle_t> > locSavedPairs;
-	for(auto& locHypo : locAllHypos)
+	for(auto& locHypo : locNeutralHypos)
 		locSavedPairs.emplace(locHypo->Get_NeutralShower(), locHypo->PID());
-	for(auto& locUsedPair : locUsedHypos)
-	{
-		if(locSavedPairs.find(locUsedPair.first) == locSavedPairs.end())
-			locAllHypos.push_back(locUsedPair.second);
-	}
 
-	return locAllHypos;
+	for(auto& locCombo : locParticleCombos)
+	{
+		for(auto& locParticle : locCombo->Get_FinalParticles_Measured(locReaction, d_Neutral))
+		{
+			auto locHypo = static_cast<const DNeutralParticleHypothesis*>(locParticle);
+			if(locSavedPairs.emplace(locHypo->Get_NeutralShower(), locHypo->PID()).second)
+				locNeutralHypos.push_back(locHypo);
+		}
+	}
 }
 
 ULong64_t DEventWriterROOT::Calc_ParticleMultiplexID(Particle_t locPID) const

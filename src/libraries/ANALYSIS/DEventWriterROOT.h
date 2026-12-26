@@ -165,6 +165,7 @@ class DEventWriterROOT : public JObject
 		vector<const DChargedTrackHypothesis*> Get_ChargedHypotheses_Used(const std::shared_ptr<const JEvent>& locEvent, const DReaction* locReaction, const deque<const DParticleCombo*>& locParticleCombos) const;
 		vector<const DNeutralParticleHypothesis*> Get_NeutralHypotheses(const std::shared_ptr<const JEvent>& locEvent, const set<Particle_t>& locReactionPIDs) const;
 		vector<const DNeutralParticleHypothesis*> Get_NeutralHypotheses_Used(const std::shared_ptr<const JEvent>& locEvent, const DReaction* locReaction, const set<Particle_t>& locReactionPIDs, const deque<const DParticleCombo*>& locParticleCombos) const;
+		void Add_MissingUsedNeutralHypos(const DReaction* locReaction, const deque<const DParticleCombo*>& locParticleCombos, vector<const DNeutralParticleHypothesis*>& locNeutralHypos) const;
 
 		//TREE FILLING: INDEPENDENT PARTICLES
 		void Fill_BeamData(DTreeFillData* locTreeFillData, unsigned int locArrayIndex, const DBeamPhoton* locBeamPhoton, const DVertex* locVertex, const DMCThrownMatching* locMCThrownMatching) const;
