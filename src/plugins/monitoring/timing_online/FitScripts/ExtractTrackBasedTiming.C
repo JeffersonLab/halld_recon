@@ -226,7 +226,7 @@ void ExtractTrackBasedTiming(TString fileName = "hd_root.root", int runNumber = 
          }
          //In the case there is RF, our job is to pick just the number of the correct beam bunch, so that's really all we need.
          if(useRF) {
-            int beamBucket = int((maxMean / RF_Period) + 0.5); // +0.5 to handle rounding correctly
+            int beamBucket = TMath::Nint(maxMean / RF_Period); // nearest bucket, also for negative times
             selectedTAGMOffset->SetBinContent(i, beamBucket);
             TAGMOffsetDistribution->Fill(beamBucket);
          }

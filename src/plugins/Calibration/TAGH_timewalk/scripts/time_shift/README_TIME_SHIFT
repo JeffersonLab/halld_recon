@@ -3,6 +3,10 @@ TAGH channels, for which the wrong RF bunch was selected.
 The PSC time is used as an external reference for these
 channels.
 
+Constants are changed by whole RF buckets, and only for counters
+with a clear PS coincidence peak in tagh_time_rf. If the PSC crate has
+no RF signal the plugin uses the TAGH RF. Use enough files.
+
 bash run_time_shift.sh  run_number root_file
 
 bash run_time_shift.sh 90221 run_90221_test.root 

@@ -175,19 +175,17 @@ void JEventProcessor_TAGH_timewalk::Process(const std::shared_ptr<const JEvent>&
     double t_rf_psc     =  0.;
     int    psc_found    =  0.;
 
-    if(psc_rftime_found) {
-    
-        if((ps_pairs.size() > 0) && (psc_pairs.size() > 0)){
-            
-            double psc_time  = (psc_pairs[0]->ee.first->t  +  psc_pairs[0]->ee.second->t)/2.;
-            t_rf_psc = dRFTimeFactory->Step_TimeToNearInputTime(rfTimePSC->dTime, psc_time);      
-            
-            psc_found = 1;
-        }
+    // The PSC crate has no RF signal in some run periods (e.g. 2026-03): use the TAGH RF then.
+    // Both are times at the target center modulo the beam period.
+    const DRFTime* rfTimePair = psc_rftime_found ? rfTimePSC : rfTime;
+
+    if((ps_pairs.size() > 0) && (psc_pairs.size() > 0)){
+
+        double psc_time  = (psc_pairs[0]->ee.first->t  +  psc_pairs[0]->ee.second->t)/2.;
+        t_rf_psc = dRFTimeFactory->Step_TimeToNearInputTime(rfTimePair->dTime, psc_time);
+
+        psc_found = 1;
     }
-
-
-
 
 
     // FILL HISTOGRAMS
@@ -218,7 +216,7 @@ void JEventProcessor_TAGH_timewalk::Process(const std::shared_ptr<const JEvent>&
         hTAGHRF_tdcTimeDiffVsPulseHeight[id]->Fill(pulse_height,t_tdc-t_RF);
         hTAGHRF_correctedTdcTimeDiffVsPulseHeight[id]->Fill(pulse_height,t-t_RF);
 
-	if(psc_found && psc_rftime_found) {
+	if(psc_found) {
 
 	  double Elow  = taghGeom.getElow(id);
 	  double Ehigh = taghGeom.getEhigh(id);
