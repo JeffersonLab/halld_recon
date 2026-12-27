@@ -5,7 +5,7 @@ channels.
 
 Constants are changed by whole RF buckets, and only for counters
 with a clear PS coincidence peak in tagh_time_rf. If the PSC crate has
-no RF signal the plugin uses the TAGH RF. Use enough files.
+no RF signal the plugin uses its reference RF (TOF). Use enough files.
 
 bash run_time_shift.sh  run_number root_file
 

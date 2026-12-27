@@ -19,6 +19,7 @@ public:
 
 private:
     DRFTime_factory *dRFTimeFactory;
+    std::string dRFTag = "TOF"; // RF signal used as the reference
     void Init() override;
     void BeginRun(const std::shared_ptr<const JEvent>& event) override;
     void Process(const std::shared_ptr<const JEvent>& event) override;
