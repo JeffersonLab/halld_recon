@@ -1,8 +1,8 @@
 namespace ExtractTrackBasedTimingNS {
    TFile * thisFile;
 
-   TH1I * Get1DHistogram(const char * plugin, const char * directoryName, const char * name){
-      TH1I * histogram;
+   TH1 * Get1DHistogram(const char * plugin, const char * directoryName, const char * name){
+      TH1 * histogram;
       TString fullName = TString(plugin) + "/" + TString(directoryName) + "/" + TString(name);
       thisFile->GetObject(fullName, histogram);
       if (histogram == 0){
@@ -12,8 +12,8 @@ namespace ExtractTrackBasedTimingNS {
       return histogram;
    }
 
-   TH2I * Get2DHistogram(const char * plugin, const char * directoryName, const char * name){
-      TH2I * histogram;
+   TH2 * Get2DHistogram(const char * plugin, const char * directoryName, const char * name){
+      TH2 * histogram;
       TString fullName = TString(plugin) + "/" + TString(directoryName) + "/" + TString(name);
       thisFile->GetObject(fullName, histogram);
       if (histogram == 0){
@@ -249,13 +249,13 @@ void AdjustTiming(TString fileName = "hd_root.root", int runNumber = 10390, TStr
    //When the RF is present we can try to simply pick out the correct beam bucket for each of the runs
    //First just a simple check to see if we have the appropriate data
    bool useRF = false;
-   TH1I *testHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", trigger_dir+"/TAGH_TDC_RF_Compare","Counter ID 001");
+   TH1 *testHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", trigger_dir+"/TAGH_TDC_RF_Compare","Counter ID 001");
    if (testHist != NULL){ // Not great since we rely on channel 1 working, but can be craftier later.
       cout << "Using RF Times for Calibration" << endl;
       useRF = true;
    }
    ofstream outFile;
-   TH2I *thisHist; 
+   TH2 *thisHist;
    thisHist = ExtractTrackBasedTimingNS::Get2DHistogram("HLDetectorTiming", trigger_dir+"/TRACKING", "TAGM - SC Target Time");
 
 
@@ -296,7 +296,7 @@ void AdjustTiming(TString fileName = "hd_root.root", int runNumber = 10390, TStr
          }
          //In the case there is RF, our job is to pick just the number of the correct beam bunch, so that's really all we need.
          if(useRF) {
-            int beamBucket = int((maxMean / RF_Period) + 0.5); // +0.5 to handle rounding correctly
+            int beamBucket = TMath::Nint(maxMean / RF_Period); // nearest bucket, also for negative times
             selectedTAGMOffset->SetBinContent(i, beamBucket);
             TAGMOffsetDistribution->Fill(beamBucket);
          }
@@ -307,7 +307,9 @@ void AdjustTiming(TString fileName = "hd_root.root", int runNumber = 10390, TStr
       }
       double meanOffset = TAGMOffsetDistribution->GetMean();
       // This might be in units of beam bunches, so we need to convert
-      if (useRF) meanOffset *= RF_Period;
+      // In RF mode the shifts are whole bunches and the base time comes from the fit of "TAGM - RFBunch 1D Time" below,
+      // so nothing would compensate for a mean subtracted here.
+      if (useRF) meanOffset = 0.0;
       if (verbose) {
          cout << "Dumping TAGM results...\n=======================================" << endl;
          cout << "TAGM mean Offset = " << meanOffset << endl;
@@ -380,7 +382,7 @@ void AdjustTiming(TString fileName = "hd_root.root", int runNumber = 10390, TStr
    }
 
 
-   TH1I *tagmRFalignHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", trigger_dir+"/TRACKING", "TAGM - RFBunch 1D Time");
+   TH1 *tagmRFalignHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", trigger_dir+"/TRACKING", "TAGM - RFBunch 1D Time");
    if(tagmRFalignHist != NULL) {
      double maximum = tagmRFalignHist->GetBinCenter(tagmRFalignHist->GetMaximumBin());
      TFitResultPtr fr = tagmRFalignHist->Fit("gaus", "SQ", "", maximum - 0.3, maximum + 0.4);
@@ -406,7 +408,7 @@ void AdjustTiming(TString fileName = "hd_root.root", int runNumber = 10390, TStr
 
       // Also realign ADCs and TDCs
       // assuming anything larger than 28 ns is due to a TDC shift, otherwise the ADCs are shifted
-      TH2I *taghADCTDCHist = ExtractTrackBasedTimingNS::Get2DHistogram("HLDetectorTiming", trigger_dir+"/TAGH", "TAGHHit TDC_ADC Difference");
+      TH2 *taghADCTDCHist = ExtractTrackBasedTimingNS::Get2DHistogram("HLDetectorTiming", trigger_dir+"/TAGH", "TAGHHit TDC_ADC Difference");
       int nBinsX = thisHist->GetNbinsX();
       double taghAdcOffsets[274] = { 0. };
       double taghTdcOffsets[274] = { 0. };
@@ -597,7 +599,7 @@ void AdjustTiming(TString fileName = "hd_root.root", int runNumber = 10390, TStr
       // assuming anything larger than 28 ns is due to a TDC shift, otherwise the ADCs are shifted
       double scAdcOffsets[30] = { 0. };
       double scTdcOffsets[30] = { 0. };
-      TH2I *scADCTDCHist = ExtractTrackBasedTimingNS::Get2DHistogram("HLDetectorTiming", trigger_dir+"/SC", "SCHit TDC_ADC Difference");
+      TH2 *scADCTDCHist = ExtractTrackBasedTimingNS::Get2DHistogram("HLDetectorTiming", trigger_dir+"/SC", "SCHit TDC_ADC Difference");
 
       for (int sector = 1; sector <= 30; sector++){
 	 // first realign ADCs and TDCs
@@ -633,7 +635,7 @@ void AdjustTiming(TString fileName = "hd_root.root", int runNumber = 10390, TStr
 
 	 // now align RF times
      if(!DONT_SHIFT_SC_RF) { 
-         TH1I *scRFHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", trigger_dir+"/SC_Target_RF_Compare", Form("Sector %.2i", sector));
+         TH1 *scRFHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", trigger_dir+"/SC_Target_RF_Compare", Form("Sector %.2i", sector));
          if (scRFHist == NULL) continue;
          //Do the fit
          TFitResultPtr fr = scRFHist->Fit("pol0", "SQ", "", -2, 2);
@@ -657,7 +659,7 @@ void AdjustTiming(TString fileName = "hd_root.root", int runNumber = 10390, TStr
       meanSCOffset = selectedSCSectorOffsetDistribution->GetMean();
       // Move mean SC time around if we want it to end up in a particular location
       if(FIX_START_COUNTER) {  // experimental
-	TH1I *scHitTimeHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", trigger_dir+"/SC", "SCHitMatchedTime");
+	TH1 *scHitTimeHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", trigger_dir+"/SC", "SCHitMatchedTime");
 	double scMax = scHitTimeHist->GetBinCenter(scHitTimeHist->GetMaximumBin());
 	TFitResultPtr fr = scHitTimeHist->Fit("gaus", "S", "", scMax - 5., scMax + 5.);
 
@@ -697,7 +699,7 @@ void AdjustTiming(TString fileName = "hd_root.root", int runNumber = 10390, TStr
       outFile.close();
    }
 
-   TH1I *this1DHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", "TRACKING", "TOF - RF Time");
+   TH1 *this1DHist = ExtractTrackBasedTimingNS::Get1DHistogram("HLDetectorTiming", "TRACKING", "TOF - RF Time");
    if(this1DHist != NULL){
       //Gaussian
       Double_t maximum = this1DHist->GetBinCenter(this1DHist->GetMaximumBin());

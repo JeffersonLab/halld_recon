@@ -46,6 +46,8 @@ static TH2I* h_t_adc_all_ind;
 //    adc - rf
 static TH2I* h_adc_rf_all;
 static TH2I* h_adc_rf_all_ind;
+//    TAGH RF - TOF RF
+static TH1I* h_taghrf_tofrf;
 
 // Define RFTime_factory
 DRFTime_factory* dRFTimeFactory;
@@ -81,6 +83,9 @@ void JEventProcessor_TAGM_TW::Init()
 {
    auto app = GetApplication();
    lockService = app->GetService<JLockService>();
+
+   // The reconstruction uses the TOF RF, so the tagger has to be aligned to it. No other RF is used if it is missing.
+   app->SetDefaultParameter("TAGM_TW:RF_TAG", dRFTag, "RF signal used as the reference: TOF (default), TAGH, PSC or FDC");
 
    TDirectory *main = gDirectory;
 
@@ -142,6 +147,9 @@ void JEventProcessor_TAGM_TW::Init()
    h_adc_rf_all_ind =   new TH2I("adc_rf_all_ind","Individual channels;ADC - RF (ns);Column",
                                   TBIN_RF, TMIN_RF, TMAX_RF, NSINGLES,1, NSINGLES+1);
 
+   h_taghrf_tofrf =     new TH1I("taghrf_tofrf","TAGH RF - TOF RF, whole periods removed;TAGH RF - TOF RF (ns);events",
+                                  420, -2.1, 2.1);
+
    main->cd();
 
 }
@@ -173,7 +181,7 @@ void JEventProcessor_TAGM_TW::Process(const std::shared_ptr<const JEvent>& event
    event->Get(hits, "Calib");
 
    vector<const DRFTime*>	locRFTimes;
-   event->Get(locRFTimes, "TAGH");
+   event->Get(locRFTimes, dRFTag);
    const DRFTime* locRFTime = NULL;
 
    if (locRFTimes.size() > 0)
@@ -181,7 +189,17 @@ void JEventProcessor_TAGM_TW::Process(const std::shared_ptr<const JEvent>& event
    else
       return;
 
+   // Check of the TAGH RF offset in CCDB: should peak at zero
+   vector<const DRFTime*> locRFTimesTAGH, locRFTimesTOF;
+   event->Get(locRFTimesTAGH, "TAGH");
+   event->Get(locRFTimesTOF, "TOF");
+
    lockService->RootFillLock(this); //ACQUIRE ROOT FILL LOCK
+
+   if (!locRFTimesTAGH.empty() && !locRFTimesTOF.empty()) {
+      double t_tof = locRFTimesTOF[0]->dTime;
+      h_taghrf_tofrf->Fill(dRFTimeFactory->Step_TimeToNearInputTime(locRFTimesTAGH[0]->dTime, t_tof) - t_tof);
+   }
 
    for (uint32_t i = 0; i < hits.size(); ++i) {
       if (!hits[i]->has_TDC || !hits[i]->has_fADC) continue;

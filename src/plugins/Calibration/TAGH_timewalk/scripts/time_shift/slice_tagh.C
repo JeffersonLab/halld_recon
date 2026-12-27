@@ -3,9 +3,13 @@ void slice_tagh(){
 
   int plot_fit = 0;
 
-  // Number of counters inside the PS energy range
+  // All counters are checked; those without a clear PS coincidence peak (e.g. outside
+  // the PS energy range, which depends on the PS field) keep their constants
 
-  int max_count = 200;
+  const int max_count = 274;
+
+  const double rf_period = 4.008;    // ns
+  const double min_signif = 6.;      // peak above the median of the other RF buckets
 
   // ID = 2 is the first counter
 
@@ -26,9 +30,8 @@ void slice_tagh(){
   gStyle->SetOptFit(1);
 
 
-  double calib_time  =  0.;
-
   double  time_tagh[300];
+  int     bucket_tagh[300];
   float   adc_time_db_tagh[300];
   float   tdc_time_db_tagh[300];
 
@@ -40,6 +43,7 @@ void slice_tagh(){
   memset(ex,0,sizeof(ex));
 
   memset(time_tagh,0.,sizeof(time_tagh));
+  memset(bucket_tagh,0,sizeof(bucket_tagh));
 
   memset(adc_time_db_tagh,0,sizeof(adc_time_db_tagh));
   memset(tdc_time_db_tagh,0,sizeof(tdc_time_db_tagh));
@@ -103,6 +107,11 @@ void slice_tagh(){
   TH2F *htagh_hit_time   =  (TH2F*)file->Get("TAGH_timewalk/Offsets/tagh_time_rf");
 
 
+  if(!htagh_hit_time){
+    cout << "tagh_time_rf not found" << endl;
+    return;
+  }
+
   TH1 *htagh[max_count + 2];
 
 
@@ -134,19 +143,29 @@ void slice_tagh(){
 
     if(entries > 0){
 
-      // I. Search for peak
-      Int_t max_bin = 0;
-      Int_t max_amp = 0;
+      // I. Hits per RF bucket; the bucket with the most hits must stand out from the accidentals
+      const int nb = 10;                   // -10 ... 10
+      double cont_b[2*nb + 1];
+      for(int kk = 0; kk < 2*nb + 1; kk++){
+	int b1 = htagh[ii]->GetXaxis()->FindBin((kk - nb - 0.5)*rf_period);
+	int b2 = htagh[ii]->GetXaxis()->FindBin((kk - nb + 0.5)*rf_period) - 1;
+	cont_b[kk] = htagh[ii]->Integral(b1,b2);
+      }
+      int imax = TMath::LocMax(2*nb + 1,cont_b);
+      double acc    = TMath::Median(2*nb + 1,cont_b);
+      double signif = (cont_b[imax] - acc)/sqrt(cont_b[imax] + acc + 1.);
 
-      for(int jj = 1; jj < nbins - 1 ; jj++){
-	Int_t cont = htagh[ii]->GetBinContent(jj);
-	if(cont > max_amp){
-	  max_amp = cont;
-	  max_bin = jj;
-	}
+      if(signif < min_signif){
+	cout << " NO CLEAR PEAK, ID = " << ii - 1 << "  significance = " << signif << endl;
+	continue;
       }
 
-      double xbin = htagh[ii]->GetXaxis()->GetBinCenter(max_bin);
+      bucket_tagh[ii] = imax - nb;
+
+      // II. Position of the peak in this bucket
+      htagh[ii]->GetXaxis()->SetRangeUser((imax - nb - 0.5)*rf_period,(imax - nb + 0.5)*rf_period);
+      double xbin = htagh[ii]->GetXaxis()->GetBinCenter(htagh[ii]->GetMaximumBin());
+      htagh[ii]->GetXaxis()->SetRange(0,0);
 
       double xmin = xbin - 1.;
       double xmax = xbin + 1.;
@@ -226,21 +245,20 @@ void slice_tagh(){
     
     int counter = ii + 1;
     
-    if(counter < max_count){  // Update counters
-      
-      double new_db_time_adc = adc_time_db_tagh[ii] - (calib_time - time_tagh[ii + 2]);
-      double new_db_time_tdc = tdc_time_db_tagh[ii] - (calib_time - time_tagh[ii + 2]);
-      
-      double dt_tagh = calib_time - time_tagh[ii + 2];
-      
-      
-      if(fabs(dt_tagh) > 2){
-	cout << "TAGH:    " <<  counter << "   " <<   dt_tagh <<   "  Old DB   " <<  adc_time_db_tagh[ii] << 
-	  "   New DB  " <<  new_db_time_adc  << endl;
+    if(counter <= max_count){  // Update counters
+
+      // Whole buckets only: the alignment within the bucket comes from the RF (scripts/offsets)
+      double dt_tagh = bucket_tagh[ii + 2]*rf_period;
+
+      double new_db_time_adc = adc_time_db_tagh[ii] + dt_tagh;
+      double new_db_time_tdc = tdc_time_db_tagh[ii] + dt_tagh;
+
+      if(bucket_tagh[ii + 2] != 0){
+	cout << "TAGH:    " <<  counter << "   " <<  bucket_tagh[ii + 2] << " buckets, peak at " << time_tagh[ii + 2] <<
+	  "  Old DB   " <<  adc_time_db_tagh[ii] << "   New DB  " <<  new_db_time_adc  << endl;
 	bad_ch++;
       }
-      
-    
+
       if(fabs(new_db_time_adc) > 1000.) new_db_time_adc = 0.;
       if(fabs(new_db_time_tdc) > 1000.) new_db_time_tdc = 0.;
             

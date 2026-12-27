@@ -28,6 +28,7 @@ static TH2I *hTAGHRF_tdcTimeDiffVsSlotID;
 static TH2I *hTAGHRF_tdcTimeDiffVsPulseHeight[1+Nslots];
 static TH2I *hTAGHRF_correctedTdcTimeDiffVsPulseHeight[1+Nslots];
 static TH2I *htagh_rf_psc;
+static TH1I *hTAGHRF_TOFRF;
 
 // Define RFTime_factory
 // DRFTime_factory* dRFTimeFactory;
@@ -65,6 +66,9 @@ void JEventProcessor_TAGH_timewalk::Init()
     auto app = GetApplication();
     lockService = app->GetService<JLockService>();
 
+    // The reconstruction uses the TOF RF, so the tagger has to be aligned to it. No other RF is used if it is missing.
+    app->SetDefaultParameter("TAGH_timewalk:RF_TAG", dRFTag, "RF signal used as the reference: TOF (default), TAGH, PSC or FDC");
+
     // This is called once at program startup. If you are creating
     // and filling historgrams in this plugin, you should lock the
     // ROOT mutex like this:
@@ -80,6 +84,7 @@ void JEventProcessor_TAGH_timewalk::Init()
 
     htagh_rf_psc = new TH2I("tagh_time_rf", "tagh_time_rf",  300, -0.5, 299.5,1600,-50.,50.);
 
+    hTAGHRF_TOFRF = new TH1I("TAGHRF_TOFRF","TAGH RF - TOF RF, whole periods removed;time(TAGH RF) - time(TOF RF) [ns];events",420,-2.1,2.1);
     hTAGH_tdcadcTimeDiffVsSlotID = new TH2I("TAGH_tdcadcTimeDiffVsSlotID","TAGH TDC-ADC time difference vs. counter ID;counter ID;time(TDC) - time(ADC) [ns]",Nslots,0.5,0.5+Nslots,NTb,Tl,Th);
     hTAGHRF_tdcTimeDiffVsSlotID = new TH2I("TAGHRF_tdcTimeDiffVsSlotID","TAGH-RF TDC time difference vs. counter ID;counter ID;time(TDC) - time(RF) [ns]",Nslots,0.5,0.5+Nslots,NTb,Tl,Th);
     taghDir->cd();
@@ -162,12 +167,17 @@ void JEventProcessor_TAGH_timewalk::Process(const std::shared_ptr<const JEvent>&
       psc_rftime_found = true;
     }
 
-    event->Get(rfTimes,"TAGH");
+    event->Get(rfTimes,dRFTag);
 
     if (rfTimes.size() > 0)
         rfTime = rfTimes[0];
     else
         return;
+
+    // Check of the TAGH RF offset in CCDB: should peak at zero
+    vector <const DRFTime*> rfTimesTAGH, rfTimesTOF;
+    event->Get(rfTimesTAGH,"TAGH");
+    event->Get(rfTimesTOF,"TOF");
 
     
 
@@ -175,19 +185,17 @@ void JEventProcessor_TAGH_timewalk::Process(const std::shared_ptr<const JEvent>&
     double t_rf_psc     =  0.;
     int    psc_found    =  0.;
 
-    if(psc_rftime_found) {
-    
-        if((ps_pairs.size() > 0) && (psc_pairs.size() > 0)){
-            
-            double psc_time  = (psc_pairs[0]->ee.first->t  +  psc_pairs[0]->ee.second->t)/2.;
-            t_rf_psc = dRFTimeFactory->Step_TimeToNearInputTime(rfTimePSC->dTime, psc_time);      
-            
-            psc_found = 1;
-        }
+    // The PSC crate has no RF signal in some run periods (e.g. 2026-03): use the reference RF then.
+    // Both are times at the target center modulo the beam period.
+    const DRFTime* rfTimePair = psc_rftime_found ? rfTimePSC : rfTime;
+
+    if((ps_pairs.size() > 0) && (psc_pairs.size() > 0)){
+
+        double psc_time  = (psc_pairs[0]->ee.first->t  +  psc_pairs[0]->ee.second->t)/2.;
+        t_rf_psc = dRFTimeFactory->Step_TimeToNearInputTime(rfTimePair->dTime, psc_time);
+
+        psc_found = 1;
     }
-
-
-
 
 
     // FILL HISTOGRAMS
@@ -195,6 +203,11 @@ void JEventProcessor_TAGH_timewalk::Process(const std::shared_ptr<const JEvent>&
     lockService->RootFillLock(this); //ACQUIRE ROOT FILL LOCK
 
     double t_RF = rfTime->dTime;
+
+    if (!rfTimesTAGH.empty() && !rfTimesTOF.empty()) {
+        double t_TOF = rfTimesTOF[0]->dTime;
+        hTAGHRF_TOFRF->Fill(dRFTimeFactory->Step_TimeToNearInputTime(rfTimesTAGH[0]->dTime,t_TOF) - t_TOF);
+    }
 
     for (unsigned int i = 0; i < taghhits.size(); i++) {
 
@@ -218,7 +231,7 @@ void JEventProcessor_TAGH_timewalk::Process(const std::shared_ptr<const JEvent>&
         hTAGHRF_tdcTimeDiffVsPulseHeight[id]->Fill(pulse_height,t_tdc-t_RF);
         hTAGHRF_correctedTdcTimeDiffVsPulseHeight[id]->Fill(pulse_height,t-t_RF);
 
-	if(psc_found && psc_rftime_found) {
+	if(psc_found) {
 
 	  double Elow  = taghGeom.getElow(id);
 	  double Ehigh = taghGeom.getEhigh(id);

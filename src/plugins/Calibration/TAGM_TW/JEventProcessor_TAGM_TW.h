@@ -20,6 +20,8 @@ class JEventProcessor_TAGM_TW:public JEventProcessor{
 		~JEventProcessor_TAGM_TW();
 
 	private:
+		std::string dRFTag = "TOF"; // RF signal used as the reference
+
 		// For the timewalk
 		double tw_c0[TAGM_MAX_ROW+1][TAGM_MAX_COLUMN+1];
 		double tw_c1[TAGM_MAX_ROW+1][TAGM_MAX_COLUMN+1];

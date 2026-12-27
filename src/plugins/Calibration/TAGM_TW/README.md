@@ -22,8 +22,10 @@ Be aware that the CCDB table /PHOTON_BEAM/microscope/integral_cuts can
 interfere with the pulse height distributions. To set these values to 0 
 on the fly, run with the option -PTAGMHit:CUT_FACTOR=0.
 
-Also, be aware that the reference RF source for this plugin is the TAGH. 
-Make sure that the TAGH RF signal is calibrated before proceeding.
+The reference is the TOF RF signal, which the reconstruction also uses. Without a
+TOF RF signal in the data the histograms stay empty; choose another one with
+`-PTAGM_TW:RF_TAG=TAGH`. The histogram `taghrf_tofrf` (TAGH RF - TOF RF) should
+peak at zero. If it does not, the TAGH value in /PHOTON_BEAM/RF/time_offset is wrong.
 
 Follow these steps after running `hd_root`. 
 
@@ -44,7 +46,7 @@ when running TAGM_TW. Occasionally, the initial time difference is very large.**
 The timewalk corrections are to be performed after the initial ADC-RF and 
 raw TDC-ADC calibrations have been performed.
 
-The timewalk plugin uses the TAGH RF as a reference. For a given hit, the 
+The timewalk plugin uses the TOF RF as a reference. For a given hit, the 
 RF time closest to the ADC time is selected and set as the RF time. The time 
 difference between the TDC time and the RF time is taken. By doing it this 
 way, there are not multiple timewalk distributions every beam period. This 
