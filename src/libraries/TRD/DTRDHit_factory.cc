@@ -44,9 +44,9 @@ void DTRDHit_factory::Init()
     app->SetDefaultParameter("TRD:HIT_SIZE_MAX", HIT_SIZE_MAX, 
                   "Maximum number of hits on a strip in either X or Y in an event, for noise cleaning (default: 100000.)");
 	
-	CDIFF_MIN = 17;
+	CDIFF_MIN = 2;   // the circular phase difference is at most nfreq/2 = 8, so 17 never passed
     app->SetDefaultParameter("TRD:CDIFF_MIN", CDIFF_MIN, 
-                  "Maximum circular difference between phases for X or Y hits (default: 17)");
+                  "Maximum circular difference between phases for X or Y hits (default: 2)");
 	
 	FREQ_COUNT = 10;
     app->SetDefaultParameter("TRD:FREQ_COUNT", FREQ_COUNT,
@@ -113,7 +113,7 @@ void DTRDHit_factory::Process(const std::shared_ptr<const JEvent>& event)
 				if (abs(hits_plane[0][i]->t - hits_plane[1][j]->t) < XY_TIME_DIFF) {
 					if (hits_plane[0].size()>HIT_SIZE_MAX) continue;
 					//Determine which pre-amp the hit is in
-					int pamp=(hits_plane[0][i]->strip)/120; //120 strips per pre-amp
+					int pamp=(hits_plane[0][i]->strip-1)/120; //120 strips per pre-amp
 					hits_pamp[0][pamp].push_back(hits_plane[0][i]);
 					int ph=((int)hits_plane[0][i]->t/8)%nfreq; //signal phase
 					phase[0][pamp][ph]+=1;
@@ -128,7 +128,7 @@ void DTRDHit_factory::Process(const std::shared_ptr<const JEvent>& event)
 				if (abs(hits_plane[1][i]->t - hits_plane[0][j]->t) < XY_TIME_DIFF) {
 					if (hits_plane[1].size()>HIT_SIZE_MAX) continue;
 					//Determine which pre-amp the hit is in
-                    int pamp=(hits_plane[1][i]->strip)/120; //120 strips per pre-amp
+                    int pamp=(hits_plane[1][i]->strip-1)/120; //120 strips per pre-amp
                     hits_pamp[1][pamp].push_back(hits_plane[1][i]);
                     int ph=((int)hits_plane[1][i]->t/8)%nfreq; //signal phase
                     phase[1][pamp][ph]+=1;
