@@ -1481,8 +1481,12 @@ bool DEventSourceHDDM::Extract_DFDCHit(hddm_s::HDDM *record,
          newHit->layer   = chiter->getLayer();
          newHit->module  = chiter->getModule();
          newHit->element = chiter->getStrip();
-         if (newHit->element > 1000)
+         newHit->type    = DFDCHit::FullCathodeStrip;
+         if (newHit->element > 1000) {
+            // second half of a split strip (strip_type B), numbered strip + 1000
             newHit->element -= 1000;
+            newHit->type = DFDCHit::HalfCathodeStripB;
+         }
          newHit->plane   = chiter->getPlane();
          newHit->q       = chiter->getQ();
          newHit->pulse_height = newHit->q;
@@ -1493,7 +1497,6 @@ bool DEventSourceHDDM::Extract_DFDCHit(hddm_s::HDDM *record,
          newHit->d       = 0.; // Initialize to zero to avoid any NaN
          newHit->itrack  = 0;  // track information is in TRUTH tag
          newHit->ptype   = 0;  // ditto
-         newHit->type    = 1;
          newHit->gPlane  = DFDCGeometry::gPlane(newHit);    
          newHit->gLayer  = DFDCGeometry::gLayer(newHit);
          newHit->r       = DFDCGeometry::getStripR(newHit);
@@ -1532,8 +1535,12 @@ bool DEventSourceHDDM::Extract_DFDCHit(hddm_s::HDDM *record,
          newHit->layer   = ctiter->getLayer();
          newHit->module  = ctiter->getModule();
          newHit->element = ctiter->getStrip();
-         if (newHit->element > 1000)
+         newHit->type    = DFDCHit::FullCathodeStrip;
+         if (newHit->element > 1000) {
+            // second half of a split strip (strip_type B), numbered strip + 1000
             newHit->element -= 1000;
+            newHit->type = DFDCHit::HalfCathodeStripB;
+         }
          newHit->plane   = ctiter->getPlane();
          newHit->q       = ctiter->getQ();
 	 newHit->pulse_height = newHit->q;
@@ -1541,7 +1548,6 @@ bool DEventSourceHDDM::Extract_DFDCHit(hddm_s::HDDM *record,
          newHit->d       = 0.; // Initialize to zero to avoid any NaN
          newHit->itrack  = ctiter->getItrack();
          newHit->ptype   = ctiter->getPtype();
-         newHit->type    = 1;
          newHit->gPlane  = DFDCGeometry::gPlane(newHit);    
          newHit->gLayer  = DFDCGeometry::gLayer(newHit);
          newHit->r       = DFDCGeometry::getStripR(newHit);

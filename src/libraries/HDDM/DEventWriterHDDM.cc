@@ -317,8 +317,15 @@ bool DEventWriterHDDM::Write_HDDMEvent(const std::shared_ptr<const JEvent>& locE
 			FDC_AnodeWireHitIterator->setDE(0);//FDC does not have fADCs on the anodes
 
 		}
-		else//this is a cathode hit.  Agnostic about being half length or not
+		else//this is a cathode hit
 		{
+			// The second half of a split strip (strip_type B, DFDCHit::type 3) is
+			// written as strip number + 1000, so that the two halves of a split
+			// strip stay distinct in hddm_s (e.g. in random-trigger files merged
+			// into MC); DEventSourceHDDM maps it back to the strip number.
+			int stripNo = int(FDCHits[i]->element);
+			if (FDCHits[i]->type == DFDCHit::HalfCathodeStripB)
+				stripNo += 1000;
 			bool found=false;
 
 			hddm_s::FdcCathodeStripList* FDC_CathodeStripList = &FDC_ChamberIterator->getFdcCathodeStrips();
@@ -326,7 +333,7 @@ bool DEventWriterHDDM::Write_HDDMEvent(const std::shared_ptr<const JEvent>& locE
 			//look in the chamber to see if the cathode has already been hit
 			for(FDC_CathodeStripIterator = FDC_CathodeStripList->begin(); FDC_CathodeStripIterator != FDC_CathodeStripList->end(); FDC_CathodeStripIterator++)
 			{
-				if(int(FDCHits[i]->element) == FDC_CathodeStripIterator->getStrip() && FDCHits[i]->plane == FDC_CathodeStripIterator->getPlane() )
+				if(stripNo == FDC_CathodeStripIterator->getStrip() && FDCHits[i]->plane == FDC_CathodeStripIterator->getPlane() )
 				{
 					found = true;
 					break;
@@ -338,7 +345,7 @@ bool DEventWriterHDDM::Write_HDDMEvent(const std::shared_ptr<const JEvent>& locE
 
 				FDC_ChamberIterator->addFdcCathodeStrips();
 				FDC_CathodeStripIterator=FDC_CathodeStripList->end()-1;
-				FDC_CathodeStripIterator->setStrip(FDCHits[i]->element);
+				FDC_CathodeStripIterator->setStrip(stripNo);
 				FDC_CathodeStripIterator->setPlane(FDCHits[i]->plane);
 
 			}
