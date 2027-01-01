@@ -1273,7 +1273,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
       dTreeFillData.Fill_Array<Float_t>("psEright",(*ipair)->right->E,npairps);
       dTreeFillData.Fill_Array<Float_t>("pstleft",(*ipair)->left->t,npairps);
       dTreeFillData.Fill_Array<Float_t>("pstright",(*ipair)->right->t,npairps);
-      dTreeFillData.Fill_Array<Int_t>("nleft_ps",(*ipair)->right->ntiles,npairps);
+      dTreeFillData.Fill_Array<Int_t>("nleft_ps",(*ipair)->left->ntiles,npairps);
       dTreeFillData.Fill_Array<Int_t>("nright_ps",(*ipair)->right->ntiles,npairps);
       ++npairps;
    }
