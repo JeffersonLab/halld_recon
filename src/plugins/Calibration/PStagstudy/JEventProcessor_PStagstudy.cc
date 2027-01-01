@@ -887,7 +887,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
    dTreeFillData.Fill_Single<Int_t>("ntagm",ntagm);
    int tagm_nraw = 0;
    for (unsigned int col=0; col < tagm_raw_waveform.size(); ++col) {
-      for (unsigned int i=0; i < tagm_raw_waveform[i].size(); ++i) {
+      for (unsigned int i=0; i < tagm_raw_waveform[col].size(); ++i) {
          dTreeFillData.Fill_Array<UShort_t>("tagm_raw_waveform",
                                             tagm_raw_waveform[col][i],
                                             tagm_nraw);
@@ -1071,7 +1071,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
    dTreeFillData.Fill_Single<Int_t>("ntagh",ntagh);
    int tagh_nraw = 0;
    for (unsigned int col=0; col < tagh_raw_waveform.size(); ++col) {
-      for (unsigned int i=0; i < tagh_raw_waveform[i].size(); ++i) {
+      for (unsigned int i=0; i < tagh_raw_waveform[col].size(); ++i) {
          dTreeFillData.Fill_Array<UShort_t>("tagh_raw_waveform",
                                             tagh_raw_waveform[col][i],
                                             tagh_nraw);
@@ -1146,7 +1146,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
    dTreeFillData.Fill_Single<Int_t>("nps",nps);
    int ps_nraw = 0;
    for (unsigned int col=0; col < ps_raw_waveform.size(); ++col) {
-      for (unsigned int i=0; i < ps_raw_waveform[i].size(); ++i) {
+      for (unsigned int i=0; i < ps_raw_waveform[col].size(); ++i) {
          dTreeFillData.Fill_Array<UShort_t>("ps_raw_waveform",
                                             ps_raw_waveform[col][i],
                                             ps_nraw);
@@ -1234,10 +1234,10 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
    dTreeFillData.Fill_Single<Int_t>("npsc",npsc);
    int psc_nraw = 0;
    for (unsigned int col=0; col < psc_raw_waveform.size(); ++col) {
-      for (unsigned int i=0; i < psc_raw_waveform[i].size(); ++i) {
+      for (unsigned int i=0; i < psc_raw_waveform[col].size(); ++i) {
          dTreeFillData.Fill_Array<UShort_t>("psc_raw_waveform",
                                             psc_raw_waveform[col][i],
-                                            psc_nraw++);
+                                            psc_nraw);
          psc_nraw++;
       }
    }
