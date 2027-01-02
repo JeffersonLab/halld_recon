@@ -1019,7 +1019,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
 	 dTreeFillData.Fill_Array<Int_t>("tagh_nint",999,ntagh);
          (*jtagh)->Get(digi_hits);
          for (atagh = digi_hits.begin(); atagh != digi_hits.end(); ++atagh) {
-            if ((*atagh)->counter_id == (*itagh)->counter_id) {
+            if ((*atagh)->counter_id == (*jtagh)->counter_id) {
 	       dTreeFillData.Fill_Array<Float_t>("tagh_pmax",(*atagh)->pulse_peak,ntagh);
 	       float tagh_ped_loc = (*atagh)->pedestal / (*atagh)->nsamples_pedestal;
 	       dTreeFillData.Fill_Array<Float_t>("tagh_ped",tagh_ped_loc,ntagh);
