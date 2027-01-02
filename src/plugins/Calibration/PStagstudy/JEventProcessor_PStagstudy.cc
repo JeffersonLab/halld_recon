@@ -448,7 +448,6 @@ void JEventProcessor_PStagstudy::Init() {
    locTreeBranchRegister.Register_FundamentalArray<Float_t>("psc_ped", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_multi", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_qf", "npsc");
-   locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_bg", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_has_adc", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_has_tdc", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_nped", "npsc");
@@ -887,7 +886,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
    dTreeFillData.Fill_Single<Int_t>("ntagm",ntagm);
    int tagm_nraw = 0;
    for (unsigned int col=0; col < tagm_raw_waveform.size(); ++col) {
-      for (unsigned int i=0; i < tagm_raw_waveform[i].size(); ++i) {
+      for (unsigned int i=0; i < tagm_raw_waveform[col].size(); ++i) {
          dTreeFillData.Fill_Array<UShort_t>("tagm_raw_waveform",
                                             tagm_raw_waveform[col][i],
                                             tagm_nraw);
@@ -1001,7 +1000,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
          peaklist[channel].push_back((*jtagh)->pulse_peak);
 	 dTreeFillData.Fill_Array<Float_t>("tagh_rothr",tagh_fadc250_readout_threshold[channel],ntagh);
 	 dTreeFillData.Fill_Array<Int_t>("tagh_seqno",ntagh_per_counter[(*jtagh)->counter_id]++,ntagh);
-	 dTreeFillData.Fill_Array<Int_t>("tagh_counter",(*jtagh)->counter_id,ntagm);
+	 dTreeFillData.Fill_Array<Int_t>("tagh_counter",(*jtagh)->counter_id,ntagh);
 	 dTreeFillData.Fill_Array<Float_t>("tagh_peak",(*jtagh)->pulse_peak,ntagh);
 	 dTreeFillData.Fill_Array<Float_t>("tagh_pint",(*jtagh)->integral,ntagh);
 	 dTreeFillData.Fill_Array<Float_t>("tagh_tadc",(*jtagh)->time_fadc,ntagh);
@@ -1020,7 +1019,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
 	 dTreeFillData.Fill_Array<Int_t>("tagh_nint",999,ntagh);
          (*jtagh)->Get(digi_hits);
          for (atagh = digi_hits.begin(); atagh != digi_hits.end(); ++atagh) {
-            if ((*atagh)->counter_id == (*itagh)->counter_id) {
+            if ((*atagh)->counter_id == (*jtagh)->counter_id) {
 	       dTreeFillData.Fill_Array<Float_t>("tagh_pmax",(*atagh)->pulse_peak,ntagh);
 	       float tagh_ped_loc = (*atagh)->pedestal / (*atagh)->nsamples_pedestal;
 	       dTreeFillData.Fill_Array<Float_t>("tagh_ped",tagh_ped_loc,ntagh);
@@ -1071,7 +1070,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
    dTreeFillData.Fill_Single<Int_t>("ntagh",ntagh);
    int tagh_nraw = 0;
    for (unsigned int col=0; col < tagh_raw_waveform.size(); ++col) {
-      for (unsigned int i=0; i < tagh_raw_waveform[i].size(); ++i) {
+      for (unsigned int i=0; i < tagh_raw_waveform[col].size(); ++i) {
          dTreeFillData.Fill_Array<UShort_t>("tagh_raw_waveform",
                                             tagh_raw_waveform[col][i],
                                             tagh_nraw);
@@ -1146,7 +1145,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
    dTreeFillData.Fill_Single<Int_t>("nps",nps);
    int ps_nraw = 0;
    for (unsigned int col=0; col < ps_raw_waveform.size(); ++col) {
-      for (unsigned int i=0; i < ps_raw_waveform[i].size(); ++i) {
+      for (unsigned int i=0; i < ps_raw_waveform[col].size(); ++i) {
          dTreeFillData.Fill_Array<UShort_t>("ps_raw_waveform",
                                             ps_raw_waveform[col][i],
                                             ps_nraw);
@@ -1234,10 +1233,10 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
    dTreeFillData.Fill_Single<Int_t>("npsc",npsc);
    int psc_nraw = 0;
    for (unsigned int col=0; col < psc_raw_waveform.size(); ++col) {
-      for (unsigned int i=0; i < psc_raw_waveform[i].size(); ++i) {
+      for (unsigned int i=0; i < psc_raw_waveform[col].size(); ++i) {
          dTreeFillData.Fill_Array<UShort_t>("psc_raw_waveform",
                                             psc_raw_waveform[col][i],
-                                            psc_nraw++);
+                                            psc_nraw);
          psc_nraw++;
       }
    }
@@ -1273,7 +1272,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
       dTreeFillData.Fill_Array<Float_t>("psEright",(*ipair)->right->E,npairps);
       dTreeFillData.Fill_Array<Float_t>("pstleft",(*ipair)->left->t,npairps);
       dTreeFillData.Fill_Array<Float_t>("pstright",(*ipair)->right->t,npairps);
-      dTreeFillData.Fill_Array<Int_t>("nleft_ps",(*ipair)->right->ntiles,npairps);
+      dTreeFillData.Fill_Array<Int_t>("nleft_ps",(*ipair)->left->ntiles,npairps);
       dTreeFillData.Fill_Array<Int_t>("nright_ps",(*ipair)->right->ntiles,npairps);
       ++npairps;
    }
