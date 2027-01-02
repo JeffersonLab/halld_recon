@@ -448,7 +448,6 @@ void JEventProcessor_PStagstudy::Init() {
    locTreeBranchRegister.Register_FundamentalArray<Float_t>("psc_ped", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_multi", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_qf", "npsc");
-   locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_bg", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_has_adc", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_has_tdc", "npsc");
    locTreeBranchRegister.Register_FundamentalArray<Int_t>("psc_nped", "npsc");
