@@ -1000,7 +1000,7 @@ void JEventProcessor_PStagstudy::Process(const std::shared_ptr<const JEvent>& ev
          peaklist[channel].push_back((*jtagh)->pulse_peak);
 	 dTreeFillData.Fill_Array<Float_t>("tagh_rothr",tagh_fadc250_readout_threshold[channel],ntagh);
 	 dTreeFillData.Fill_Array<Int_t>("tagh_seqno",ntagh_per_counter[(*jtagh)->counter_id]++,ntagh);
-	 dTreeFillData.Fill_Array<Int_t>("tagh_counter",(*jtagh)->counter_id,ntagm);
+	 dTreeFillData.Fill_Array<Int_t>("tagh_counter",(*jtagh)->counter_id,ntagh);
 	 dTreeFillData.Fill_Array<Float_t>("tagh_peak",(*jtagh)->pulse_peak,ntagh);
 	 dTreeFillData.Fill_Array<Float_t>("tagh_pint",(*jtagh)->integral,ntagh);
 	 dTreeFillData.Fill_Array<Float_t>("tagh_tadc",(*jtagh)->time_fadc,ntagh);
